@@ -1,0 +1,19 @@
+# Developer page (DEVELOPMENT_TOOLS builds): a test score goes through the native store
+# into the score WebView; page 1 is engraved, then 20 staff thumbnails.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Developer pages'
+- tapOn: 'Developer pages'
+- tapOn: 'Notation proof'
+- extendedWaitUntil:
+    visible: 'first page.*'
+    timeout: 30000
+- tapOn: 'Thumbnails'
+- extendedWaitUntil:
+    visible: '20 thumbnails.*'
+    timeout: 60000

@@ -1,0 +1,294 @@
+// The score page inside the app's WebView: the engine and Verovio run here
+// and engrave straight into the page, which CSS recolours with the tokens.
+// The app calls window.score through the WebView's JavaScript bridge; score
+// files arrive as base64, since the bridge carries only strings.
+import createVerovioModule from 'verovio/wasm'
+import { VerovioToolkit } from 'verovio/esm'
+import type {
+  ExportFormat,
+  Layout,
+  NotationRenderer,
+  PageImageType,
+  PageView,
+} from '@piano-staff/core'
+import {
+  engraver,
+  loadScore,
+  notePositions,
+  renderPage,
+} from '@piano-staff/engine'
+import { smplrNoteSound } from '@piano-staff/engine/player'
+import { browserScoreExporter } from '@piano-staff/platform-web/score-exporter'
+import { base64 as toBase64 } from '../score-webview-host'
+import { practiceSheet, readFile } from './practice'
+
+const started = performance.now()
+// one toolkit holds the loaded score, the other draws thumbnails and drill
+// staves beside it (engine, engraver)
+const toolkits = createVerovioModule().then((m) => ({
+  score: new VerovioToolkit(m),
+  sketch: new VerovioToolkit(m),
+}))
+const engrave = toolkits.then((t) => engraver(t.score, t.sketch))
+const sheet = practiceSheet(engrave)
+const noteSound = smplrNoteSound('piano', readFile)
+// the browser exporter needs only the printed score from the renderer
+const exporter = browserScoreExporter({
+  printed: async (file: ArrayBuffer) => (await engrave).printed(file),
+} as NotationRenderer)
+// a piece's formats come one after another with the same file; the same
+// buffer lets the exporter engrave it once for them
+let exported: { base64: string; file: ArrayBuffer } | undefined
+let verovioMs = 0
+void toolkits.then(() => (verovioMs = performance.now() - started))
+
+const bytes = (base64: string) =>
+  Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer
+
+// Verovio's staff space is 18 units at scale 100; laying the page out this
+// wide puts the staff space at about 7 CSS pixels on any screen width
+const pageWidth = () => Math.round((innerWidth * 18) / 7)
+
+const score = {
+  /** Practice on the visible score WebView (practice.ts). */
+  practice: sheet.practice,
+  player: sheet.player,
+  /** Asks for every frame, for the app's steadyFrames adapter. */
+  steadyFrames: sheet.steadyFrames,
+
+  /** Single notes and chords outside a score, for the app's NoteSound
+   * adapter. Loading answers at once and goes on here, so it never holds
+   * up the calls queued behind it; a note not loaded yet sounds as soon as
+   * its sample is in. */
+  sound: {
+    load(sounds?: number[][]) {
+      noteSound.load(sounds).catch((error: unknown) => {
+        console.warn('Could not load the piano', error)
+      })
+    },
+    play: (pitches: number[]) => noteSound.play(pitches),
+  },
+
+  /** Engraves page 1 of a score into the page. */
+  async show(base64: string, theme: 'light' | 'dark') {
+    document.documentElement.dataset.theme = theme
+    const tk = (await toolkits).score
+    const t0 = performance.now()
+    tk.setOptions({ pageWidth: pageWidth() })
+    const loaded = loadScore(tk, bytes(base64))
+    const t1 = performance.now()
+    document.getElementById('score')!.innerHTML = renderPage(tk, 1, 'page')
+    const t2 = performance.now()
+    return {
+      pageCount: loaded.pageCount,
+      verovioMs: Math.round(verovioMs),
+      loadMs: Math.round(t1 - t0),
+      renderMs: Math.round(t2 - t1),
+    }
+  },
+
+  /** Staff thumbnails: `count` snippets of three bars each, engraved in the
+   * thumbnail colours and drawn to PNG (base64) `width` CSS px wide, so the
+   * app shows them as plain images. */
+  async thumbnails(
+    base64: string,
+    count: number,
+    theme: 'light' | 'dark',
+    width: number,
+  ) {
+    document.documentElement.dataset.theme = theme
+    const tk = (await toolkits).sketch
+    const t0 = performance.now()
+    const { playback } = loadScore(tk, bytes(base64))
+    tk.setOptions({ breaks: 'none' })
+    const role = (name: string) =>
+      getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+    const [note, staff] = [role('--note'), role('--staff')]
+    // shortcut: playback bars count repeated bars again, so a score with
+    // repeats can ask for bars past its end; count written bars from the MEI
+    // when thumbnails pick real passages
+    const bars = playback.measures.length
+    const svgs: string[] = []
+    for (let i = 0; i < count; i++) {
+      const first = (i % Math.max(bars - 2, 1)) + 1
+      tk.select({
+        measureRange: `${first}-${Math.min(first + 2, bars)}`,
+      })
+      tk.redoLayout()
+      svgs.push(coloured(tk.renderToSVG(1), note, staff))
+    }
+    const t1 = performance.now()
+    const thumbnails = await Promise.all(svgs.map((s) => toPng(s, width)))
+    return {
+      thumbnails,
+      engraveMs: Math.round(t1 - t0),
+      rasterMs: Math.round(performance.now() - t1),
+    }
+  },
+
+  /** A score's files in an export format, for the app's ScoreExporter
+   * adapter (webViewScoreExporter); each file's bytes as base64. */
+  async export(
+    base64: string,
+    format: ExportFormat,
+    options: { name: string; image: PageImageType },
+  ) {
+    if (exported?.base64 !== base64) exported = { base64, file: bytes(base64) }
+    const files = await exporter.export(exported.file, format, options)
+    return files.map((f) => ({
+      name: f.name,
+      type: f.type,
+      data: toBase64(f.data.slice().buffer),
+    }))
+  },
+
+  // The NotationRenderer port, for the app's adapter (webViewNotationRenderer)
+  async load(base64: string) {
+    return (await engrave).load(bytes(base64))
+  },
+  async page(page: number, layout: Layout) {
+    return (await engrave).page(page, layout)
+  },
+  async pages(layout: Layout, view: PageView) {
+    return (await engrave).pages(layout, view)
+  },
+  async notesAt(timeMs: number) {
+    return (await engrave).notesAt(timeMs)
+  },
+  async thumbnail(base64: string) {
+    return (await engrave).thumbnail(bytes(base64))
+  },
+  async firstPage(base64: string) {
+    return (await engrave).firstPage(bytes(base64))
+  },
+  async duration(base64: string) {
+    return (await engrave).duration(bytes(base64))
+  },
+  async snippet(mei: string) {
+    return (await engrave).snippet(mei)
+  },
+
+  /** The staff thumbnail on white paper (or in the dark theme's colours),
+   * as a PNG (base64) `width` CSS px wide, for the app's ThumbnailImages
+   * adapter. */
+  async thumbnailPng(base64: string, width: number, dark = false) {
+    const [note, staff] = notationRoles(dark, '--note', '--staff')
+    const svg = (await engrave).thumbnail(bytes(base64))
+    return toPng(coloured(svg, note, staff), width)
+  },
+
+  /** A drill staff (an MEI snippet) on white paper (or in the dark theme's
+   * colours) as a PNG (base64)
+   * `width` CSS px wide, each note coloured by its state class as the web
+   * app's drill staff does. `crop` trims it to the music (thumbnails);
+   * otherwise it keeps the game's fixed room and says where each note sits,
+   * as fractions of the image. */
+  async snippetPng(mei: string, width: number, crop: boolean, dark = false) {
+    const svg = (await engrave).snippet(mei)
+    const [note, staff, accent, warn] = notationRoles(
+      dark,
+      '--note',
+      '--staff',
+      '--accent',
+      '--warn',
+    )
+    const id = svg.match(/<svg[^>]*\bid="([^"]+)"/)![1]
+    const states =
+      `#${id} g.note.slot{visibility:hidden}` +
+      `#${id} g.note.right,#${id} g.note.landmark{color:${accent};fill:${accent}}` +
+      `#${id} g.note.wrong{color:${warn};fill:${warn}}` +
+      `#${id} g.note.next{opacity:.32}#${id} g.note.later{opacity:.14}`
+    let drawn = coloured(svg, note, staff).replace(
+      '</style>',
+      `${states}</style>`,
+    )
+    let positions = notePositions(svg)
+    if (crop) {
+      // the notes' places move with the view box, into the cropped one
+      const [, , fullW, fullH] = viewBox(drawn)
+      drawn = cropped(drawn)
+      const [x0, y0, cw, ch] = viewBox(drawn)
+      positions = Object.fromEntries(
+        Object.entries(positions).map(([id, p]) => [
+          id,
+          { x: (p.x * fullW - x0) / cw, y: (p.y * fullH - y0) / ch },
+        ]),
+      )
+    }
+    const [, , w, h] = viewBox(drawn)
+    return { png: await toPng(drawn, width), ratio: h / w, positions }
+  },
+}
+
+/** Role colours as White Paper declares them (DESIGN.md), or as the dark
+ * theme does. */
+function notationRoles<T extends string[]>(dark: boolean, ...names: T) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  const probe = document.createElement('div')
+  if (!dark) probe.className = 'paper'
+  document.body.append(probe)
+  const style = getComputedStyle(probe)
+  const values = names.map((n) => style.getPropertyValue(n).trim())
+  probe.remove()
+  return values as { [K in keyof T]: string }
+}
+
+const viewBox = (svg: string): [number, number, number, number] =>
+  svg
+    .match(/viewBox="([^"]+)"/)![1]!
+    .split(' ')
+    .map(Number) as [number, number, number, number]
+
+/** The SVG trimmed to what is drawn: its view box shrinks to the music, the
+ * engraving inside keeping its size. */
+function cropped(svg: string) {
+  const host = document.createElement('div')
+  host.style.cssText = 'position:absolute;left:-10000px;width:1000px'
+  host.innerHTML = svg
+  document.body.append(host)
+  const el = host.querySelector('svg')!
+  const [, , w, h] = viewBox(svg)
+  el.querySelector('svg')?.setAttribute('width', String(w))
+  el.querySelector('svg')?.setAttribute('height', String(h))
+  const b = el.getBBox()
+  el.setAttribute(
+    'viewBox',
+    `${b.x - 4} ${b.y - 4} ${b.width + 8} ${b.height + 8}`,
+  )
+  const out = el.outerHTML
+  host.remove()
+  return out
+}
+
+/** Verovio's SVG with its notation in `note` and its staff lines in `staff`
+ * (an image cannot take the page's CSS). */
+function coloured(svg: string, note: string, staff: string) {
+  const id = svg.match(/<svg[^>]*\bid="([^"]+)"/)![1]
+  return svg
+    .replace('<svg ', `<svg color="${note}" fill="${note}" `)
+    .replace('</style>', `#${id} g.staff > path {stroke:${staff}}</style>`)
+}
+
+async function toPng(svg: string, width: number) {
+  const [, , w, h] = viewBox(svg)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(width * devicePixelRatio)
+  canvas.height = Math.round((canvas.width * h!) / w!)
+  const img = new Image()
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    svg.replace(
+      '<svg ',
+      `<svg width="${canvas.width}" height="${canvas.height}" `,
+    ),
+  )}`
+  await img.decode()
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/png').slice('data:image/png;base64,'.length)
+}
+
+declare global {
+  interface Window {
+    score: typeof score
+  }
+}
+window.score = score

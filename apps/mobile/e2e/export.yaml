@@ -1,0 +1,85 @@
+# Export: a piece's sheet opens the export sheet with the six formats; PDF
+# alone names the file; adding MIDI makes a .zip; Share… makes the files in
+# the score WebView and opens the Android share sheet. Several pieces export
+# from the choosing bar into one .zip. Push the test score first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+#   adb push packages/engine/test/fixtures/schumann-op25-18-venetianische-lieder-2.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '1 score.*'
+    timeout: 30000
+
+# one piece: its sheet's Export…
+- tapOn: 'More for Scheiden.*'
+- waitForAnimationToEnd
+- tapOn: 'Export…'
+- waitForAnimationToEnd
+- assertVisible: 'Export Scheiden.*'
+- assertVisible: 'Choose one or more formats.*'
+- assertVisible:
+    id: 'format-musicxml'
+- assertVisible:
+    id: 'format-images'
+- takeScreenshot: export
+# PDF is chosen at first; MIDI with it makes a .zip
+- assertVisible: 'Scheiden.*\.pdf · send it with Mail, or save it to Files'
+- tapOn:
+    id: 'format-midi'
+- assertVisible: 'Music export .*\.zip · 2 files · send it with Mail, or save it to Files'
+- takeScreenshot: export-two
+- tapOn: 'Share…'
+# the Android share sheet takes the .zip
+- extendedWaitUntil:
+    visible: '.*Music export .*'
+    timeout: 60000
+- takeScreenshot: export-shared
+- back
+- waitForAnimationToEnd
+- assertNotVisible: 'Choose one or more formats.*'
+
+# several pieces from the choosing bar
+# the + opens Import's choice
+- tapOn: 'Import'
+- waitForAnimationToEnd
+- tapOn: 'Choose a MusicXML file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'schumann-op25-18-venetianische-lieder-2.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '2 scores.*'
+    timeout: 30000
+# the Library opens on Learning; both pieces are in Backlog
+- tapOn: 'All 2'
+- tapOn: 'More'
+- tapOn: 'Select'
+- tapOn: 'Select all.*'
+- tapOn: 'Export…'
+- waitForAnimationToEnd
+- assertVisible: 'Export 2 pieces'
+- assertVisible: 'Music export .*\.zip · 4 files.*'
+- tapOn: 'Share…'
+- extendedWaitUntil:
+    visible: '.*Music export .*'
+    timeout: 90000
+- back
+- waitForAnimationToEnd
+- assertNotVisible: '2 selected'

@@ -1,0 +1,25 @@
+{
+  "name": "@piano-staff/platform-web",
+  "private": true,
+  "type": "module",
+  "description": "Browser adapters for the core ports.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./score-exporter": "./src/score-exporter.ts",
+    "./pdf-renderer": "./src/pdf-renderer.ts"
+  },
+  "dependencies": {
+    "@piano-staff/core": "workspace:*",
+    "@piano-staff/engine": "workspace:*",
+    "fflate": "0.8.3",
+    "idb": "^8.0.4",
+    "jspdf": "4.2.1",
+    "pdfjs-dist": "6.4.299",
+    "svg2pdf.js": "2.8.1",
+    "verovio": "^6.3.0"
+  },
+  "devDependencies": {
+    "@piano-staff/platform-fake": "workspace:*",
+    "fake-indexeddb": "^6.2.6"
+  }
+}

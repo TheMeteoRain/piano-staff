@@ -1,0 +1,40 @@
+# OpenTelemetry Collector for the development captures of photo imports
+# (README, Photo import captures): OTLP/HTTP in, JSON lines out.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        # the app reaches the collector through the Vite dev server's proxy;
+        # these let a dev page post to it directly too
+        cors:
+          allowed_origins:
+            - http://localhost:*
+            - http://127.0.0.1:*
+            - https://*
+
+processors:
+  batch: {}
+  # everything through this collector is local development
+  resource/development:
+    attributes:
+      - key: deployment.environment.name
+        value: development
+        action: insert
+
+exporters:
+  file/traces:
+    path: /data/traces.jsonl
+  file/metrics:
+    path: /data/metrics.jsonl
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [resource/development, batch]
+      exporters: [file/traces]
+    metrics:
+      receivers: [otlp]
+      processors: [resource/development, batch]
+      exporters: [file/metrics]

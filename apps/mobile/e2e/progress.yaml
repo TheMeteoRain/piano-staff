@@ -1,0 +1,58 @@
+# Progress: empty before the first round, then the drill's score, best and
+# misses after a played round. The launch arguments fix the round
+# (developer builds only): seed 5 asks the bass clef F3, A3, G2; length 3
+# ends it there; 60 seconds a question keep a slow emulator from timing out.
+# Pieces' practice time is checked in practice-stages.yaml.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      seed: 5
+      length: 3
+      seconds: 60
+- tapOn: 'Progress'
+- assertVisible: 'Last 14 days · no practice yet'
+- assertVisible: 'Play a drill to see its score here.'
+- assertVisible: 'No pieces yet. Import one in the Library'
+
+# the empty state's Exercises button opens the deck
+- tapOn: 'Exercises'
+- assertVisible: 'Topic: Note reading'
+- tapOn: 'Next: Bass clef'
+- tapOn: 'E2 to C4, ledger lines included'
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Name the note on the line'
+    timeout: 30000
+# F3 right, A3 wrong (C4 on the piano), G2 right
+- tapOn:
+    text: 'F'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Question 2 of 3'
+    timeout: 10000
+- tapOn: 'C4'
+- extendedWaitUntil:
+    visible: 'Question 3 of 3'
+    timeout: 10000
+- tapOn: 'G4'
+- extendedWaitUntil:
+    visible: '2 of 3 correct'
+    timeout: 15000
+- tapOn: 'Back to exercises'
+
+- tapOn: 'Progress'
+- assertVisible: '.*practised on 1 day'
+- assertVisible: 'Bass clef: 67%, best 67%, 1 round'
+# a tap on a day shows its time, a second one lets go
+- tapOn: 'Today, .*: .*'
+- assertVisible:
+    id: 'chart-detail'
+- takeScreenshot: progress-day
+- tapOn: 'Today, .*: .*'
+- assertNotVisible:
+    id: 'chart-detail'
+- scrollUntilVisible:
+    element: 'A3'
+- assertVisible: 'Missed most.*'

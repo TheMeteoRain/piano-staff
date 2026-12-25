@@ -1,0 +1,132 @@
+# Settings: the theme, the paper for notation and the drill settings change
+# straight away and are kept after a restart (a drill asks as many questions
+# as Round length says); the MIDI keyboard, tips and AI models have their
+# rows (midi.yaml plays a keyboard); the search and the category chips narrow the page;
+# About lists the open-source licences. Screenshots of the dark theme with
+# Match theme are kept for a look (Maestro cannot read colours).
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Profile'
+
+# the profile's name, kept after the restart below
+- tapOn: 'Edit profile'
+- inputText: 'Akash Singh'
+- tapOn: 'Save'
+- assertVisible: 'Akash Singh'
+
+- tapOn: 'Settings'
+- assertVisible: 'Practice & drills'
+
+- tapOn: 'Ask my misses more often'
+
+# rounds and the note drills' speeds
+- tapOn: 'Round length, 20'
+- tapOn: '10'
+- assertVisible: 'Round length, 10'
+- tapOn: 'Note travel time, 3 seconds'
+- tapOn: '5 s'
+- assertVisible: 'Note travel time, 5 seconds'
+- tapOn: 'Wait between notes, 1 second'
+- tapOn: '0 s'
+- assertVisible: 'Wait between notes, 0 seconds'
+# falling notes count a measure in after every pause
+- tapOn: 'Get ready after a pause'
+- scrollUntilVisible:
+    element: 'Check the connection'
+
+- scrollUntilVisible:
+    element: 'Theme, System'
+- tapOn: 'Theme, System'
+- tapOn: 'Dark'
+- assertVisible: 'Theme, Dark'
+- tapOn: 'Music in dark mode, White paper'
+- tapOn: 'Match theme'
+- assertVisible: 'Music in dark mode, Match theme'
+- tapOn: 'Measure numbers, Each line'
+- tapOn: 'Every measure'
+- assertVisible: 'Measure numbers, Every measure'
+- takeScreenshot: settings-dark
+
+# kept after a restart
+- stopApp
+- launchApp
+- tapOn: 'Exercises'
+- assertVisible: 'C4 to C6, ledger lines included'
+- takeScreenshot: exercises-dark-match
+- tapOn: 'C4 to C6, ledger lines included'
+- waitForAnimationToEnd
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Question 1 of 10'
+    timeout: 30000
+- tapOn: 'Close drill'
+- tapOn: 'Library'
+- assertVisible: 'AS'
+- tapOn: 'Profile'
+- assertVisible: 'Akash Singh'
+- tapOn: 'Settings'
+- assertVisible: 'Round length, 10'
+- assertVisible: 'Note travel time, 5 seconds'
+- assertVisible: 'Wait between notes, 0 seconds'
+
+# the search: typing narrows to the matches, on the All chip with counts;
+# a word with no match says so and Clear search brings the page back
+- tapOn: 'Search settings'
+- inputText: 'note'
+- assertVisible: 'All, 7'
+- assertVisible: 'Note sounds'
+- assertVisible: 'No time limit: answer the next note right away.'
+- assertNotVisible: 'Theme, Dark'
+- eraseText: 4
+- inputText: 'zzz'
+- assertVisible: 'No settings match “zzz”'
+- tapOn:
+    text: 'Clear search'
+    index: 1
+- assertVisible: 'Round length, 10'
+
+# a category chip shows only its group; About opens the licences
+- tapOn:
+    id: 'chip-appearance'
+- assertVisible: 'Theme, Dark'
+- assertVisible: 'Music in dark mode, Match theme'
+- assertNotVisible: 'Round length, 10'
+# the chip row scrolls sideways
+- swipe:
+    start: '90%,24%'
+    end: '10%,24%'
+- tapOn:
+    id: 'chip-about'
+- tapOn: 'Open-source licences'
+- assertVisible: 'Open-source licences'
+- scrollUntilVisible:
+    element: 'verovio'
+    timeout: 60000
+- back
+- swipe:
+    start: '10%,24%'
+    end: '90%,24%'
+- tapOn:
+    id: 'chip-all'
+
+# the tips
+- scrollUntilVisible:
+    element: 'Tips and guides'
+- assertVisible: 'Show tips again'
+
+# back to the device's theme, and every setting to its default
+- scrollUntilVisible:
+    element: 'Theme, Dark'
+    direction: UP
+- tapOn: 'Theme, Dark'
+- tapOn: 'System'
+- assertVisible: 'Theme, System'
+- scrollUntilVisible:
+    element: 'Reset…'
+- tapOn: 'Reset…'
+- tapOn: 'Reset settings'
+- scrollUntilVisible:
+    element: 'Round length, 20'
+    direction: UP

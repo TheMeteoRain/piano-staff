@@ -1,0 +1,17 @@
+# Picks ${FILE} from Downloads in the open system file picker. The picker
+# opens on Recent; a tap during its drawer animation can miss, so it retries. (The
+# picker's own search is no way in: its tap can miss without a sign, and Enter
+# then picks the first file.)
+appId: fi.akash.piano.mobile
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: 'Show roots'
+      - waitForAnimationToEnd
+      - tapOn: 'Downloads'
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: ${FILE}
+          timeout: 10000
+- tapOn: ${FILE}

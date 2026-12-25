@@ -1,0 +1,73 @@
+# Builds every platform in Docker. One service per target, run one at a time:
+#   docker compose -f docker/build/compose.yaml run --rm <target>
+# with <target> one of web, desktop-linux, desktop-windows, android.
+# Output lands in the repo's usual paths (docker/build/run.sh); named volumes
+# keep the dependencies and build caches, so a second build is quick.
+name: piano-staff-build
+
+x-repo: &repo ../..:/src
+x-store: &store pnpm-store:/pnpm/store
+x-registry: &registry cargo-registry:/usr/local/cargo/registry
+x-git: &git cargo-git:/usr/local/cargo/git
+# set in the shell for a release build (docs/desktop-updates.md)
+x-signing: &signing [TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD]
+
+services:
+  web:
+    build: { context: ., dockerfile: web.Dockerfile }
+    image: piano-staff-build/web
+    command: [sh, /src/docker/build/run.sh, web]
+    volumes: [*repo, *store, web-work:/work]
+
+  desktop-linux:
+    build: { context: ., dockerfile: desktop-linux.Dockerfile }
+    image: piano-staff-build/desktop-linux
+    command: [sh, /src/docker/build/run.sh, desktop-linux]
+    environment: *signing
+    volumes:
+      - *repo
+      - *store
+      - *registry
+      - *git
+      - desktop-linux-work:/work
+      - desktop-linux-target:/work/apps/desktop/src-tauri/target
+
+  desktop-windows:
+    build: { context: ., dockerfile: desktop-windows.Dockerfile }
+    image: piano-staff-build/desktop-windows
+    command: [sh, /src/docker/build/run.sh, desktop-windows]
+    environment: *signing
+    volumes:
+      - *repo
+      - *store
+      - *registry
+      - *git
+      - xwin-cache:/xwin-cache
+      - desktop-windows-work:/work
+      - desktop-windows-target:/work/apps/desktop/src-tauri/target
+
+  android:
+    build: { context: ., dockerfile: android.Dockerfile }
+    image: piano-staff-build/android
+    command: [sh, /src/docker/build/run.sh, android]
+    volumes:
+      - *repo
+      - *store
+      - gradle:/root/.gradle
+      # the debug signing key: a new one could not update an installed app
+      - android-home:/root/.android
+      - android-work:/work
+
+volumes:
+  pnpm-store:
+  cargo-registry:
+  cargo-git:
+  xwin-cache:
+  gradle:
+  web-work:
+  desktop-linux-work:
+  desktop-linux-target:
+  desktop-windows-work:
+  desktop-windows-target:
+  android-home:
+  android-work:

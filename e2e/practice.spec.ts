@@ -1,0 +1,2016 @@
+import { writeFileSync } from 'node:fs'
+import { expect, test, type Page } from './test'
+import { countSounds } from './fake-midi'
+import {
+  PIECES,
+  openFromLibrary,
+  player,
+  tile,
+  openPiece,
+  openPieceToPlay,
+  storedPieces,
+} from './pieces'
+import { expectNoMusicalBars } from './wording'
+
+const playheadX = (page: Page) =>
+  page
+    .getByTestId('playhead')
+    .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41)
+
+// engraving and loading the piano samples take a while on a cold start
+test.describe.configure({ timeout: 120_000 })
+// every test starts with the stored pieces in the library
+test.use(storedPieces)
+
+// the controls leave while the music plays; moving the mouse brings them back
+const reveal = (page: Page) => page.mouse.move(400 + Math.random() * 200, 400)
+
+/** Waits until `read` gives the same value twice in a row (the layout has
+ * settled) and returns it. */
+async function settled(read: () => Promise<number>) {
+  let last = NaN
+  await expect
+    .poll(
+      async () => {
+        // NaN, never the same, while the element is away being redrawn
+        const now = await read().catch(() => NaN)
+        const same = now === last
+        last = now
+        return same
+      },
+      { intervals: [150] },
+    )
+    .toBe(true)
+  return last
+}
+
+/** Waits until the sheet is engraved for its size and layout. */
+const laidOut = (page: Page) =>
+  expect(page.getByTestId('score')).toHaveAttribute('aria-busy', 'false')
+
+const bar = async (page: Page) =>
+  Number(await page.getByTestId('progress').getAttribute('aria-valuenow'))
+
+test('opens a piece from the library and shows its sheet', async ({ page }) => {
+  await openPiece(page)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Scheiden und Meiden',
+  )
+  await expect(page.getByTestId('bar-readout')).toContainText('Measure 1 of')
+  await expect(page.getByTestId('playhead')).toBeVisible()
+})
+
+test('plays and pauses, the playhead following the music', async ({ page }) => {
+  await openPieceToPlay(page)
+  const start = await playheadX(page)
+  await page.getByTestId('play').click()
+  await expect
+    .poll(() => playheadX(page), { timeout: 15_000 })
+    .toBeGreaterThan(start + 20)
+  await reveal(page)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  const paused = await playheadX(page)
+  // still there a few frames later
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 300))),
+  )
+  expect(await playheadX(page)).toBe(paused)
+})
+
+test('records the time played on Progress', async ({ page }) => {
+  await page.clock.install()
+  await openPieceToPlay(page)
+  await page.getByTestId('play').click()
+  await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
+  // four seconds of practice on the page's clock
+  await page.clock.fastForward(4_000)
+  await reveal(page)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  // the record is saved once the Library shows the piece practised
+  await reveal(page)
+  await page.getByRole('button', { name: 'Library' }).click()
+  await expect(page.getByText(/practised today/)).toBeVisible()
+  await page.goto('/progress')
+  const time = page.getByTestId('piece-time')
+  await expect(time).toHaveText(/^\d+ s$/)
+  expect(parseInt((await time.textContent())!)).toBeGreaterThanOrEqual(3)
+  await expect(page.getByText(/practised on 1 day/)).toBeVisible()
+})
+
+test('loops between measures', async ({ page }) => {
+  await openPieceToPlay(page)
+  await page.getByTestId('tool-loop').click()
+  await page
+    .getByRole('group', { name: 'End measure' })
+    .getByLabel('Decrease')
+    .click()
+  await page
+    .getByRole('group', { name: 'End measure' })
+    .getByLabel('Decrease')
+    .click()
+  // bars 1–2
+  await page.getByLabel('Loop these measures').click()
+  await expect(page.getByTestId('loop-label')).toHaveText('1–2')
+  // the sheet, its controls and the loop tool say measure, never bar
+  await expectNoMusicalBars(page)
+  await page.keyboard.press('Escape')
+  await page.getByTestId('play').click()
+  // with the controls gone, a pill says the loop is on and how to stop it
+  await page.mouse.move(5, 5)
+  await expect(page.getByTestId('looping')).toHaveText(
+    /Looping measures 1–2\s*L\s*stops the loop/,
+  )
+  await reveal(page)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.getByTestId('play').click()
+  // every frame, the playhead stays in bars 1–2 and goes from bar 2 back to
+  // bar 1 (sampled in the page, from the first frame after play)
+  const seen = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const bars: number[] = []
+        const progress = document.querySelector('[data-testid="progress"]')!
+        const sample = () => {
+          bars.push(Number(progress.getAttribute('aria-valuenow')))
+          const wrapped = bars.at(-2) === 2 && bars.at(-1) === 1
+          if (wrapped || bars.length > 3000) resolve(bars)
+          else requestAnimationFrame(sample)
+        }
+        sample()
+      }),
+  )
+  expect(seen.slice(-2)).toEqual([2, 1])
+  expect(Math.max(...seen)).toBe(2)
+})
+
+test('the shortcuts act whatever control was used last', async ({ page }) => {
+  await openPieceToPlay(page)
+  // the last control touched: the timeline, which has arrow keys of its own
+  const line = (await page.getByTestId('timeline').boundingBox())!
+  await page.mouse.click(line.x + 2, line.y + line.height / 2)
+  await expect(page.getByTestId('timeline')).toBeFocused()
+
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => bar(page)).toBe(3)
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(() => bar(page)).toBe(2)
+  await page.keyboard.press('r')
+  await expect.poll(() => bar(page)).toBe(1)
+
+  const tempo = page.getByTestId('tool-tempo')
+  const value = async () =>
+    Number((await tempo.textContent())!.replace(/\D+/g, ' ').trim())
+  const before = await value()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(value).toBeLessThan(before)
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(value).toBe(before)
+
+  const sound = page.getByRole('button', { name: 'App sound' })
+  await page.keyboard.press('s')
+  await expect(sound).toHaveAttribute('aria-pressed', 'false')
+  await page.keyboard.press('s')
+  await expect(sound).toHaveAttribute('aria-pressed', 'true')
+
+  // Space plays and pauses even with a button focused
+  await page.getByRole('button', { name: 'Next measure' }).focus()
+  await page.keyboard.press(' ')
+  await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
+  await page.keyboard.press(' ')
+  await expect(page.getByTestId('play')).toHaveAccessibleName('Play')
+  // the focused Next measure button never acted on it
+  await expect.poll(() => bar(page)).toBeLessThanOrEqual(2)
+
+  // with the playhead focused, Space still plays and pauses, and the music
+  // doesn't scroll
+  await page.getByTestId('playhead').focus()
+  const top = () => page.getByTestId('score').evaluate((el) => el.scrollTop)
+  const scrolled = await top()
+  await page.keyboard.press(' ')
+  await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
+  await page.keyboard.press(' ')
+  await expect(page.getByTestId('play')).toHaveAccessibleName('Play')
+  expect(await top()).toBe(scrolled)
+})
+
+test('a shortcut presses its control and names what it did', async ({
+  page,
+}) => {
+  await openPieceToPlay(page)
+  const pill = page.getByTestId('shortcut-pill')
+  const said = page.getByTestId('shortcut-status')
+  const next = page.getByRole('button', { name: 'Next measure' })
+
+  // the control shows the press while the key is down, as a click would
+  await page.keyboard.down('ArrowRight')
+  await expect(next).toHaveAttribute('data-pressed', 'true')
+  await expect
+    .poll(() => next.evaluate((el) => getComputedStyle(el).scale))
+    .toBe('0.92')
+  await expect(pill).toHaveText('Measure 2')
+  await expect(said).toHaveText('Measure 2')
+  await page.keyboard.up('ArrowRight')
+  await expect(next).not.toHaveAttribute('data-pressed')
+
+  // each shortcut replaces the last one's pill
+  await page.keyboard.down('ArrowDown')
+  await expect(page.getByTestId('tool-tempo')).toHaveAttribute(
+    'data-pressed',
+    'true',
+  )
+  await page.keyboard.up('ArrowDown')
+  // the beat unit is drawn; its name is what the page's text says
+  await expect(pill).toHaveText(/Tempo 95% · quarter = 76$/)
+  await expect(said).toHaveText('Tempo 95%, 76 quarter notes per minute')
+  await page.keyboard.press('s')
+  await expect(pill).toHaveText('Sound off')
+  await page.keyboard.press('l')
+  await expect(pill).toHaveText(/Loop \d+–\d+$/)
+  await page.keyboard.press('r')
+  await expect(pill).toHaveText('Back to the loop start')
+  await page.keyboard.press('l')
+  await expect(pill).toHaveText('Loop off')
+  await page.keyboard.press('r')
+  await expect(pill).toHaveText('Back to measure 1')
+  await expect(pill).toHaveCount(1)
+  await page.keyboard.press(' ')
+  await expect(pill).toHaveText('Playing')
+  await page.keyboard.press(' ')
+  await expect(pill).toHaveText('Paused')
+  await expect(pill).toHaveCount(0, { timeout: 5_000 })
+
+  // a click answers on the control itself
+  await next.click()
+  await page.waitForTimeout(300)
+  await expect(pill).toHaveCount(0)
+
+  // the focused timeline announces its own value; the pill stays quiet
+  const line = (await page.getByTestId('timeline').boundingBox())!
+  await page.mouse.click(line.x + 2, line.y + line.height / 2)
+  await page.keyboard.press('ArrowRight')
+  await expect(pill).toHaveText('Measure 2')
+  await expect(said).toHaveText('')
+})
+
+test("counts the tempo in the score's beat unit: dotted quarters in 6/8", async ({
+  page,
+}, testInfo) => {
+  // four bars of 6/8 marked "♩. = 51"
+  const bar = (n: number) =>
+    `<measure number="${n}">${n === 1 ? '<attributes><divisions>2</divisions><key><fifths>0</fifths></key><time><beats>6</beats><beat-type>8</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>51</per-minute></metronome></direction-type><sound tempo="76.5"/></direction>' : ''}<note><pitch><step>C</step><octave>5</octave></pitch><duration>3</duration><type>quarter</type><dot/></note><note><pitch><step>G</step><octave>4</octave></pitch><duration>3</duration><type>quarter</type><dot/></note></measure>`
+  const file = testInfo.outputPath('barcarolle.musicxml')
+  writeFileSync(
+    file,
+    `<?xml version="1.0"?><score-partwise version="3.1"><work><work-title>Barcarolle</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${[1, 2, 3, 4].map(bar).join('')}</part></score-partwise>`,
+  )
+  await openPiece(page, file)
+  const tempo = page.getByTestId('tool-tempo')
+  // the tool shows the number alone
+  await expect(tempo).toHaveText(/Tempo\s*51$/)
+  await page.keyboard.press('ArrowDown')
+  const pill = page.getByTestId('shortcut-pill')
+  await expect(pill).toHaveText(/Tempo 95% · dotted quarter = 48$/)
+  await expect(pill.getByTestId('beat-unit')).toHaveAttribute(
+    'data-quarters',
+    '1.5',
+  )
+  await expect(page.getByTestId('shortcut-status')).toHaveText(
+    'Tempo 95%, 48 dotted quarter notes per minute',
+  )
+  await tempo.click()
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByText('dotted quarter per minute')).toBeVisible()
+  await expect(page.getByTestId('tempo-value')).toHaveText('48')
+  await expect(panel.getByText('95% of dotted quarter = 51')).toBeVisible()
+})
+
+test('with reduced motion a shortcut names what it did and still dips', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openPiece(page)
+  const next = page.getByRole('button', { name: 'Next measure' })
+  await page.keyboard.down('ArrowRight')
+  await expect(next).toHaveAttribute('data-pressed', 'true')
+  await expect(page.getByTestId('shortcut-pill')).toHaveText('Measure 2')
+  // motion is always on: the press dips like every other press
+  await expect
+    .poll(() => next.evaluate((el) => getComputedStyle(el).scale))
+    .toBe('0.92')
+  await page.keyboard.up('ArrowRight')
+})
+
+test('changes the tempo and mutes a hand', async ({ page }) => {
+  await openPiece(page)
+  const tempo = page.getByTestId('tool-tempo')
+  const before = Number(
+    (await tempo.textContent())!.replace(/\D+/g, ' ').trim(),
+  )
+  await tempo.click()
+  await page.getByRole('button', { name: 'Slower' }).click()
+  await page.getByRole('button', { name: 'Slower' }).click()
+  await expect(page.getByText('90% of')).toBeVisible()
+  await expect(tempo).not.toContainText(String(before))
+  await page.keyboard.press('Escape')
+
+  // both hands read the same at every width
+  const hands = page.getByTestId('tool-hands').filter({ visible: true })
+  await expect(hands).toContainText('RH + LH')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(hands).toContainText('RH + LH')
+  await page.setViewportSize({ width: 1180, height: 820 })
+
+  await page.getByTestId('tool-hands').click()
+  await expect(page.getByText('Hear', { exact: true })).toBeVisible()
+  await page.getByRole('radio', { name: 'Left' }).click()
+  await expect(page.getByTestId('tool-hands')).toContainText('LH only')
+  // the right hand's staff (staff 2) fades; the left hand's stays
+  await expect(
+    page.locator('.score-page g.staff[data-n="2"]').first(),
+  ).toHaveCSS('opacity', '0.3')
+  await expect(
+    page.locator('.score-page g.staff[data-n="3"]').first(),
+  ).toHaveCSS('opacity', '1')
+})
+
+test('switches to falling notes and back', async ({ page }) => {
+  await openPieceToPlay(page)
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await expect(page.getByTestId('falling-notes')).toBeVisible()
+  await expect(
+    page.getByText('Press Space or click Play to start'),
+  ).toBeVisible()
+  // the lane runs to the top edge of its panel; the keyboard names its Cs
+  const falling = page.getByTestId('falling-notes')
+  const panel = await falling.locator('..').boundingBox()
+  expect((await falling.boundingBox())!.y).toBe(panel!.y)
+  await expect(falling.getByText('C4', { exact: true })).toBeVisible()
+  // the same practice: keys light up as the music plays
+  await page.getByTestId('play').click()
+  await expect
+    .poll(
+      () =>
+        page
+          .getByTestId('falling-notes')
+          .locator('button[class*="piano-lit"]')
+          .count(),
+      { timeout: 20_000 },
+    )
+    .toBeGreaterThan(0)
+  await reveal(page)
+  await page.getByRole('radio', { name: 'Sheet' }).click()
+  await expect(page.getByTestId('falling-notes')).toHaveCount(0)
+  await expect(page.locator('.score-page svg').first()).toBeVisible()
+})
+
+// every beat count the lead-in pill shows, in order, as it shows them
+const watchLeadIn = (page: Page) =>
+  page.evaluate(() => {
+    const seen: string[] = []
+    ;(window as unknown as { leadIn: string[] }).leadIn = seen
+    new MutationObserver(() => {
+      const text = document.querySelector(
+        '[data-testid="lead-in-beats"]',
+      )?.textContent
+      if (text && seen.at(-1) !== text) seen.push(text)
+      if (!text && seen.length && seen.at(-1) !== '-') seen.push('-')
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
+  })
+const leadInSeen = (page: Page) =>
+  page.evaluate(() => (window as unknown as { leadIn: string[] }).leadIn)
+
+test('falling notes count in one empty measure from the start', async ({
+  page,
+}) => {
+  await openPieceToPlay(page)
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await watchLeadIn(page)
+  await page.getByTestId('play').click()
+  const pill = page.getByTestId('lead-in')
+  await expect(pill).toBeVisible()
+  await expect(pill).toContainText('Get ready ·')
+  // the timeline holds at the start meanwhile
+  expect(await bar(page)).toBe(1)
+  await expect(pill).toHaveCount(0, { timeout: 10_000 })
+  // the beats counted down to 1, then the pill went
+  const counted = (await leadInSeen(page)).filter((t) => t !== '-')
+  expect(counted.length).toBeGreaterThan(1)
+  expect(counted.map(Number)).toEqual(
+    Array.from({ length: counted.length }, (_, i) => counted.length - i),
+  )
+
+  // a resume plays on at once
+  await reveal(page)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.getByTestId('play').click()
+  await page.waitForTimeout(300)
+  await expect(pill).toHaveCount(0)
+
+  // a restart to the start counts in again
+  await page.keyboard.press('r')
+  await expect(pill).toBeVisible()
+})
+
+test('with Get ready after a pause on, a resume counts in one measure', async ({
+  page,
+}) => {
+  await page.goto('/settings')
+  await page.getByRole('switch', { name: 'Get ready after a pause' }).click()
+  await openPieceToPlay(page)
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await page.getByTestId('play').click()
+  const pill = page.getByTestId('lead-in')
+  await expect(pill).toBeVisible()
+  await expect(pill).toHaveCount(0, { timeout: 10_000 })
+  await expect.poll(() => bar(page), { timeout: 15_000 }).toBeGreaterThan(1)
+  await reveal(page)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  const paused = await bar(page)
+
+  await watchLeadIn(page)
+  await page.getByTestId('play').click()
+  await expect(pill).toBeVisible()
+  await expect(pill).toContainText('Get ready ·')
+  // the timeline holds where it paused meanwhile
+  expect(await bar(page)).toBe(paused)
+  await expect(pill).toHaveCount(0, { timeout: 10_000 })
+  const counted = (await leadInSeen(page)).filter((t) => t !== '-')
+  expect(counted.map(Number)).toEqual(
+    Array.from({ length: counted.length }, (_, i) => counted.length - i),
+  )
+})
+
+test('a loop going back to the start has no lead-in', async ({ page }) => {
+  await openPieceToPlay(page)
+  await drag(page, await barPoint(page, 1), await barPoint(page, 2))
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveText('1–2')
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await watchLeadIn(page)
+  await page.getByTestId('play').click()
+  await expect(page.getByTestId('lead-in')).toBeVisible()
+  await expect(page.getByTestId('lead-in')).toHaveCount(0, { timeout: 10_000 })
+  // round the loop, back from measure 2 to 1 (sampled every frame, as in
+  // 'loops between measures')
+  const wrapped = await page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const bars: number[] = []
+        const progress = document.querySelector('[data-testid="progress"]')!
+        const sample = () => {
+          bars.push(Number(progress.getAttribute('aria-valuenow')))
+          if (bars.at(-2) === 2 && bars.at(-1) === 1) resolve(true)
+          else if (bars.length > 3000) resolve(false)
+          else requestAnimationFrame(sample)
+        }
+        sample()
+      }),
+  )
+  expect(wrapped).toBe(true)
+  await page.waitForTimeout(500)
+  expect((await leadInSeen(page)).at(-1)).toBe('-')
+  expect((await leadInSeen(page)).filter((t) => t === '-')).toHaveLength(1)
+})
+
+test('the sheet view plays from the start with no lead-in', async ({
+  page,
+}) => {
+  await openPieceToPlay(page)
+  await page.getByTestId('play').click()
+  // in the falling view at once: the piece is already playing, no count-in
+  await reveal(page)
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await expect(page.getByTestId('falling-notes')).toBeVisible()
+  await expect(page.getByTestId('lead-in')).toHaveCount(0)
+})
+
+interface FakeMidi {
+  press(pitch: number): void
+  release(pitch: number): void
+  unplug(): void
+}
+
+/** Replaces Web MIDI with one keyboard the test plays through
+ * `window.fakeMidi`. */
+async function fakeMidi(page: Page) {
+  await page.addInitScript(() => {
+    const listeners = new Set<(e: { data: Uint8Array }) => void>()
+    const input = {
+      name: 'Test keyboard',
+      state: 'connected',
+      addEventListener: (_: string, l: (e: { data: Uint8Array }) => void) =>
+        listeners.add(l),
+    }
+    const inputs = new Map([['1', input]])
+    const access = {
+      inputs,
+      outputs: new Map(),
+      onstatechange: null as null | ((e: unknown) => void),
+    }
+    Object.defineProperty(navigator, 'requestMIDIAccess', {
+      configurable: true,
+      value: async () => access,
+    })
+    const send = (data: number[]) =>
+      listeners.forEach((l) => l({ data: new Uint8Array(data) }))
+    const fake: FakeMidi = {
+      press: (pitch) => send([0x90, pitch, 80]),
+      release: (pitch) => send([0x80, pitch, 0]),
+      unplug() {
+        input.state = 'disconnected'
+        inputs.delete('1')
+        access.onstatechange?.({ port: input })
+      },
+    }
+    ;(window as unknown as { fakeMidi: FakeMidi }).fakeMidi = fake
+  })
+}
+const midi = (page: Page, action: keyof FakeMidi, pitch = 0) =>
+  page.evaluate(
+    ([a, p]) =>
+      (window as unknown as { fakeMidi: FakeMidi }).fakeMidi[
+        a as keyof FakeMidi
+      ](p as number),
+    [action, pitch] as const,
+  )
+
+// "Play C♯5 and A♭5 to go on" → [73, 80]
+const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+const pitchesIn = (label: string) =>
+  [...label.matchAll(/([A-G])([♯♭]?)(-?\d)/g)].map(
+    ([, step, accid, octave]) =>
+      (Number(octave) + 1) * 12 +
+      STEPS[step as keyof typeof STEPS] +
+      (accid === '♯' ? 1 : accid === '♭' ? -1 : 0),
+  )
+
+async function startWaitMode(page: Page) {
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await page.getByTestId('tool-hands').click()
+  await page.getByRole('switch', { name: 'Wait mode' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('play').click()
+}
+
+test('wait mode stops at each note until the MIDI keyboard plays it', async ({
+  page,
+}) => {
+  await fakeMidi(page)
+  await openPieceToPlay(page)
+  await startWaitMode(page)
+  const pill = page.getByTestId('wait-pill')
+  await expect(pill).toBeVisible({ timeout: 20_000 })
+  const at = await pill.getAttribute('data-at')
+  const keys = pitchesIn((await pill.textContent())!)
+  expect(keys.length).toBeGreaterThan(0)
+
+  // a wrong key lights in ember and playback stays
+  let wrong = Math.min(...keys) + 1
+  while (keys.includes(wrong)) wrong++
+  await midi(page, 'press', wrong)
+  await expect(
+    page.getByTestId('falling-notes').locator('button[class*="piano-wrong"]'),
+  ).toHaveCount(1)
+  await page.waitForTimeout(500)
+  await expect(pill).toHaveAttribute('data-at', at!)
+  await midi(page, 'release', wrong)
+
+  // the right keys: playback goes on to the next stop
+  for (const key of keys) await midi(page, 'press', key)
+  await expect
+    .poll(() => pill.getAttribute('data-at').catch(() => null), {
+      timeout: 20_000,
+    })
+    .not.toBe(at)
+})
+
+test('unplugging the MIDI keyboard shows a notice', async ({ page }) => {
+  await fakeMidi(page)
+  await openPiece(page)
+  await expect(page.getByText('MIDI keyboard disconnected')).toHaveCount(0)
+  await midi(page, 'unplug')
+  await expect(page.getByText('MIDI keyboard disconnected')).toBeVisible()
+  await expect(
+    page.getByText('Wait mode pauses until the keyboard is back'),
+  ).toBeVisible()
+  // wait mode stays on, paused, without a keyboard
+  await page.getByTestId('tool-hands').click()
+  await page.getByRole('switch', { name: 'Wait mode' }).click()
+  await expect(
+    page.getByText('Paused: no MIDI keyboard connected'),
+  ).toBeVisible()
+  await expect(page.getByTestId('tool-hands')).toContainText('You: both')
+  await page.keyboard.press('Escape')
+
+  // dismissed: a quiet line stays, with a way to reconnect
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.getByText('MIDI keyboard disconnected')).toHaveCount(0)
+  const off = page.getByTestId('midi-off')
+  await expect(off).toContainText('MIDI off · Wait mode paused')
+  await expect(off.getByRole('button', { name: 'Reconnect' })).toBeVisible()
+})
+
+test('wait mode is not offered without Web MIDI', async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (Navigator.prototype as { requestMIDIAccess?: unknown })
+      .requestMIDIAccess
+  })
+  await openPiece(page)
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await page.getByTestId('tool-hands').click()
+  await expect(page.getByRole('radio', { name: 'Left' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Wait mode' })).toHaveCount(0)
+})
+
+test('wait mode is not offered with "Use a MIDI keyboard" off', async ({
+  page,
+}) => {
+  await fakeMidi(page)
+  await page.addInitScript(() =>
+    localStorage.setItem('preferences.useMidi', 'false'),
+  )
+  await openPiece(page)
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await page.getByTestId('tool-hands').click()
+  await expect(page.getByRole('radio', { name: 'Left' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Wait mode' })).toHaveCount(0)
+})
+
+test('a playhead set after the loop plays on, not back into the loop', async ({
+  page,
+}) => {
+  await openPieceToPlay(page)
+  await drag(page, await barPoint(page, 1), await barPoint(page, 2))
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveText('1–2')
+  const four = await barPoint(page, 4)
+  await page.mouse.click(four.x, four.y)
+  await expect.poll(() => bar(page)).toBe(4)
+  await page.getByTestId('play').click()
+  await expect.poll(() => bar(page), { timeout: 20_000 }).toBeGreaterThan(4)
+  // still playing a measure later, on through the piece, not at its end
+  await expect.poll(() => bar(page), { timeout: 20_000 }).toBeGreaterThan(5)
+  await reveal(page)
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+  const now = await bar(page)
+  expect(now).toBeGreaterThan(4)
+  expect(now).toBeLessThan(15)
+})
+
+test('the sheet is never engraved wider than a printed page', async ({
+  page,
+}) => {
+  await openPiece(page)
+  const first = page.locator('.score-page svg').first()
+  const engraved = () =>
+    first.evaluate((svg) => svg.querySelector('svg')?.getAttribute('viewBox'))
+  const before = await engraved()
+  // A4 width at 100% zoom: 703 px at 70% (PAPER_VIEW)
+  expect((await first.boundingBox())!.width).toBeLessThanOrEqual(1005)
+
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.waitForTimeout(800)
+  expect(await engraved()).toBe(before)
+  expect((await first.boundingBox())!.width).toBeLessThanOrEqual(1005)
+})
+
+test('an upright phone shows four octaves and suggests turning it', async ({
+  page,
+}, testInfo) => {
+  // a grand staff from C1 to C8, most notes around middle C: seven octaves
+  const note = (step: string, octave: number, staff: number) =>
+    `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration><type>whole</type><staff>${staff}</staff></note>`
+  const bar = (n: number, high: number, low: number) =>
+    `<measure number="${n}">${n === 1 ? '<attributes><divisions>1</divisions><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>' : ''}${note('C', high, 1)}<backup><duration>4</duration></backup>${note('C', low, 2)}</measure>`
+  const bars = [bar(1, 5, 1), bar(2, 5, 4), bar(3, 8, 4), bar(4, 5, 4)]
+  const xml = `<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${bars.join('')}</part></score-partwise>`
+  const file = testInfo.outputPath('seven-octaves.musicxml')
+  writeFileSync(file, xml)
+
+  await openPiece(page, file)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  const hint = page.getByTestId('turn-hint')
+  await expect(hint).toContainText('This piece spans 7 octaves')
+  await expect(hint).toContainText('Turn your phone landscape to see every key')
+  // at the top, right under the top bar
+  const bottomOfBar = await page.locator('header:has(h1)').evaluate((el) => el.getBoundingClientRect().bottom)
+  await expect.poll(async () => Math.round((await hint.boundingBox())!.y - bottomOfBar)).toBe(8)
+  // four octaves: the notes around middle C and the low C1
+  await expect(
+    page.getByRole('img', { name: 'Falling notes, C1 to C5' }),
+  ).toBeAttached()
+  await hint.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(hint).toHaveCount(0)
+
+  // sideways: every key, no hint
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(
+    page.getByRole('img', { name: 'Falling notes, C1 to C8' }),
+  ).toBeAttached()
+})
+
+test('a single-staff melody falls in the right hand, with no hands to pick', async ({
+  page,
+}, testInfo) => {
+  const note = (step: string, octave: number) =>
+    `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>1</duration><type>quarter</type></note>`
+  const xml = `<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>${note('C', 5)}${note('E', 5)}${note('G', 5)}${note('E', 5)}</measure></part></score-partwise>`
+  const file = testInfo.outputPath('melody.musicxml')
+  writeFileSync(file, xml)
+
+  await openPiece(page, file)
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  // the keyboard fits the melody (C5 to G5), not the empty default
+  await expect(
+    page.getByRole('img', { name: 'Falling notes, C4 to C6' }),
+  ).toBeAttached()
+  await page.getByTestId('tool-hands').click()
+  await expect(page.getByTestId('hands-caption')).toHaveText(
+    'This piece has one staff, so there are no hands to choose',
+  )
+  await expect(page.getByRole('radio', { name: 'Left' })).toBeDisabled()
+})
+
+test('measure numbers start each line, or sit over every measure when asked', async ({
+  page,
+}) => {
+  // counted at once, from the same pages
+  const count = () =>
+    page.evaluate(() => {
+      const all = (selector: string) =>
+        document.querySelectorAll(`.score-page ${selector}`).length
+      return {
+        numbers: all('.mNum'),
+        lines: all('.system'),
+        bars: all('.measure'),
+      }
+    })
+  await openPiece(page)
+  const lines = await count()
+  expect(lines.numbers).toBeLessThanOrEqual(lines.lines)
+
+  await page.evaluate(() =>
+    localStorage.setItem('preferences.barNumbers', 'every'),
+  )
+  await page.reload()
+  await expect(page.locator('.score-page svg').first()).toBeVisible({
+    timeout: 60_000,
+  })
+  await laidOut(page)
+  const every = await count()
+  expect(every.numbers).toBe(every.bars)
+})
+
+for (const width of [1180, 390])
+  test(`opened directly, the sheet breaks its lines as from the Library (${width} wide)`, async ({
+    page,
+  }) => {
+    // measures per line, line by line, page by page
+    const lines = () =>
+      page
+        .locator('.score-page')
+        .evaluateAll((pages) =>
+          JSON.stringify(
+            pages.map((p) =>
+              [...p.querySelectorAll('.system')].map(
+                (s) => s.querySelectorAll('.measure').length,
+              ),
+            ),
+          ),
+        )
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    await openFromLibrary(page, PIECES.brahms.title)
+    const engraved = async () => {
+      await expect(page.locator('.score-page .system').first()).toBeVisible({
+        timeout: 60_000,
+      })
+      await laidOut(page)
+      return lines()
+    }
+    const fromLibrary = await engraved()
+    await page.reload()
+    expect(await engraved()).toBe(fromLibrary)
+  })
+
+test('dragging over the music selects no text', async ({ page }) => {
+  await openPiece(page)
+  const box = (await page.getByTestId('score').boundingBox())!
+  await page.mouse.move(box.x + 20, box.y + 60)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 20, box.y + 300, { steps: 8 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('')
+})
+
+test('Ctrl+P prints only the score, on paper-sized pages', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => {
+      ;(window as unknown as { printed: number }).printed = 1
+    }
+  })
+  await openPiece(page)
+  await page.keyboard.press('ControlOrMeta+p')
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => (window as unknown as { printed?: number }).printed,
+        ),
+      // engraving every page for paper first
+      { timeout: 30_000 },
+    )
+    .toBe(1)
+  const sheets = page.locator('.print-page svg')
+  expect(await sheets.count()).toBeGreaterThan(0)
+
+  await page.emulateMedia({ media: 'print' })
+  await expect(sheets.first()).toBeVisible()
+  await expect(page.getByTestId('play')).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
+  await expect(sheets.first()).toBeHidden()
+})
+
+test('reopens the piece where the learner left it', async ({ page }) => {
+  await openPieceToPlay(page)
+  await page.getByRole('button', { name: 'Next measure' }).click()
+  await page.getByRole('button', { name: 'Next measure' }).click()
+  await page.getByTestId('play').click()
+  await expect.poll(() => bar(page), { timeout: 20_000 }).toBeGreaterThan(3)
+  await reveal(page)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  const left = await page.getByTestId('bar-readout').textContent()
+  const at = left!.match(/Measure (\S+) of/)![1]
+
+  await reveal(page)
+  await page.getByRole('button', { name: 'Library' }).click()
+  // back is the Library, current in the navigation; the piece says where
+  // it was left
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main' })
+      .first()
+      .getByRole('link', {
+        name: /^Library/,
+      }),
+  ).toHaveAttribute('aria-current', 'page')
+  const pick = (title: string) =>
+    tile(page, title).getByRole('button', { name: new RegExp(`^${title}`) }).click()
+  await pick(PIECES.brahms.title)
+  await expect(player(page)).toContainText(`Measure ${at} of`)
+  await expect(
+    // the stored pieces, one of them practised
+    page.getByText(/^\d+ scores · \d+ learning · practised today$/),
+  ).toBeVisible()
+
+  // Progress shows it too
+  await page.goto('/progress')
+  await expect(page.getByRole('region', { name: 'Pieces' })).toContainText(
+    `Measure ${at} of`,
+  )
+
+  // Open opens it at that bar; the old Practice page leads there too
+  await page.goto('/practice')
+  await expect(page).toHaveURL(/\/$/)
+  await pick(PIECES.brahms.title)
+  await player(page).getByRole('button', { name: 'Open', exact: true }).click()
+  await expect(page.getByTestId('bar-readout')).toContainText(
+    `Measure ${at} of`,
+  )
+})
+
+// --- moving the playhead and drawing loops on the music
+
+/** The middle of the nth bar's staves on the page (1-based), in page
+ * pixels (text over a bar can reach past it), after a line's clef, key and
+ * time, where the measure takes clicks; in a line's first bar, three
+ * quarters of the way along. */
+const barPoint = (page: Page, n: number) =>
+  page
+    .locator('.score-page g.measure')
+    .nth(n - 1)
+    .evaluate((bar) => {
+      const lines = [...bar.querySelectorAll('g.staff > path')].map((l) =>
+        l.getBoundingClientRect(),
+      )
+      const signs = [...bar.querySelectorAll('.clef, .keySig, .meterSig')]
+      const left = Math.max(
+        ...lines.map((l) => l.left),
+        ...signs.map((g) => g.getBoundingClientRect().right),
+      )
+      const right = Math.max(...lines.map((l) => l.right))
+      const top = Math.min(...lines.map((l) => l.top))
+      const bottom = Math.max(...lines.map((l) => l.bottom))
+      // a line's first bar: past the playhead resting on its first note
+      const x = signs.length
+        ? left + ((right - left) * 3) / 4
+        : (left + right) / 2
+      return { x, y: (top + bottom) / 2 }
+    })
+
+/** Presses the mouse at one point and drags to another in small steps. */
+async function drag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 12 })
+}
+
+const started = async (sounds: () => Promise<{ started: number }>) =>
+  (await sounds()).started
+
+test('dragging the playhead moves it silently and plays on from there', async ({
+  page,
+}) => {
+  const sounds = await countSounds(page)
+  await openPieceToPlay(page)
+  // at half speed the moving playhead is easy to catch
+  await page.getByTestId('tool-tempo').click()
+  for (let i = 0; i < 10; i++)
+    await page.getByRole('button', { name: 'Slower' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('play').click()
+  await expect
+    .poll(() => started(sounds), { timeout: 20_000 })
+    .toBeGreaterThan(0)
+  const [three, four] = [await barPoint(page, 3), await barPoint(page, 4)]
+  const before = await bar(page)
+  // the playhead moves: the mouse waits just ahead of its grab area, and
+  // presses once the page has it under the mouse
+  const head = await page.getByTestId('playhead').evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    return { x: box.right + 4, y: box.top + box.height / 2 }
+  })
+  await page.mouse.move(head.x, head.y)
+  await page.evaluate(
+    ({ x, y }) =>
+      new Promise<void>((resolve) => {
+        const under = () =>
+          document.elementFromPoint(x, y)?.closest('[data-testid="playhead"]')
+            ? resolve()
+            : requestAnimationFrame(under)
+        under()
+      }),
+    head,
+  )
+  await page.mouse.down()
+  await page.mouse.move(four.x, four.y, { steps: 12 })
+  await expect(page.getByTestId('playhead')).toHaveAttribute(
+    'data-grabbed',
+    'true',
+  )
+  const during = await started(sounds)
+  await page.mouse.move(three.x, head.y, { steps: 8 })
+  await page.waitForTimeout(400)
+  // nothing sounds while it moves
+  expect(await started(sounds)).toBe(during)
+  expect(await bar(page)).toBeGreaterThan(before)
+  await page.mouse.up()
+  await expect.poll(() => bar(page)).toBe(3)
+  // playing again from there
+  await expect
+    .poll(() => started(sounds), { timeout: 10_000 })
+    .toBeGreaterThan(during)
+  await reveal(page)
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+})
+
+test('dragging the playhead to the edge of the sheet scrolls the music', async ({
+  page,
+}) => {
+  await openPiece(page)
+  const score = page.getByTestId('score')
+  const sheet = (await score.boundingBox())!
+  const head = (await page.getByTestId('playhead').boundingBox())!
+  const before = await bar(page)
+  await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2)
+  await page.mouse.down()
+  // held just inside the sheet's bottom edge
+  await page.mouse.move(head.x + head.width / 2, sheet.y + sheet.height - 8, {
+    steps: 8,
+  })
+  await expect
+    .poll(() => score.evaluate((el) => el.scrollTop), { timeout: 5_000 })
+    .toBeGreaterThan(100)
+  await page.mouse.up()
+  expect(await bar(page)).toBeGreaterThan(before)
+})
+
+test('scrubbing the timeline is silent too', async ({ page }) => {
+  const sounds = await countSounds(page)
+  await openPieceToPlay(page)
+  await page.getByTestId('play').click()
+  await expect
+    .poll(() => started(sounds), { timeout: 20_000 })
+    .toBeGreaterThan(0)
+  await reveal(page)
+  const line = (await page.getByTestId('timeline').boundingBox())!
+  const y = line.y + line.height / 2
+  await drag(page, { x: line.x + 4, y }, { x: line.x + line.width * 0.5, y })
+  const during = await started(sounds)
+  await page.mouse.move(line.x + line.width * 0.3, y, { steps: 8 })
+  await page.waitForTimeout(400)
+  expect(await started(sounds)).toBe(during)
+  await page.mouse.up()
+  await expect
+    .poll(() => started(sounds), { timeout: 10_000 })
+    .toBeGreaterThan(during)
+})
+
+test('the timeline names the current bar, and the bar under a held pointer', async ({
+  page,
+}) => {
+  await openPiece(page)
+  const current = page.getByTestId('timeline-current')
+  await expect(current).toHaveText('1')
+  const line = (await page.getByTestId('timeline').boundingBox())!
+  const y = line.y + line.height / 2
+  await page.mouse.move(line.x + line.width * 0.5, y)
+  await page.mouse.down()
+  const held = page.getByTestId('timeline-bar')
+  await expect(held).toHaveText(/^Measure \d+$/)
+  const label = (await held.textContent())!.replace('Measure ', '')
+  await expect(current).toHaveText(label)
+  await page.mouse.up()
+  await expect(held).toBeHidden()
+  await expect(current).toHaveText(label)
+})
+
+test('a click on the music jumps to the bar; a drag across bars draws a loop', async ({
+  page,
+}) => {
+  await openPiece(page)
+  // a click: the playhead goes to the bar's start
+  const four = await barPoint(page, 4)
+  await page.mouse.click(four.x, four.y)
+  await expect.poll(() => bar(page)).toBe(4)
+  await expect(page.getByTestId('loop-label')).toHaveCount(0)
+
+  // a drag from bar 1 to bar 3; Esc cancels it
+  await drag(page, await barPoint(page, 1), await barPoint(page, 3))
+  await expect(page.getByTestId('loop-label')).toHaveText('1–3')
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveCount(0)
+
+  // dragged back to where it started, no loop is made and nothing moves
+  const one = await barPoint(page, 1)
+  await drag(page, one, await barPoint(page, 3))
+  await expect(page.getByTestId('loop-label')).toHaveText('1–3')
+  // anywhere in the bar it started from, not just the spot pressed
+  await page.mouse.move(one.x + 12, one.y + 20, { steps: 6 })
+  await expect(page.getByTestId('loop-label')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveCount(0)
+  await expect.poll(() => bar(page)).toBe(4)
+
+  // drawn backwards from bar 3 to bar 2, it loops bars 2–3
+  await drag(page, await barPoint(page, 3), await barPoint(page, 2))
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveText('2–3')
+  await expect(page.getByTestId('tool-loop')).toContainText('2–3')
+
+  // dragging the loop's end resizes it by whole bars
+  const end = (await page.getByTestId('loop-to').boundingBox())!
+  await drag(
+    page,
+    { x: end.x + end.width / 2, y: end.y + end.height / 2 },
+    await barPoint(page, 4),
+  )
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveText('2–4')
+  await expect(
+    page.getByRole('slider', { name: 'Loop end, measure 4' }),
+  ).toBeVisible()
+  // and its start with the arrow keys
+  await page.getByRole('slider', { name: 'Loop start, measure 2' }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByTestId('loop-label')).toHaveText('1–4')
+
+  // its start dragged past its end drops the loop
+  const start = (await page.getByTestId('loop-from').boundingBox())!
+  await drag(
+    page,
+    { x: start.x + start.width / 2, y: start.y + start.height / 2 },
+    await barPoint(page, 5),
+  )
+  await expect(page.getByTestId('loop-label')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(page.getByTestId('tool-loop')).not.toContainText('1–4')
+
+  // cancelling a new drawing drops the loop that was set too
+  await drag(page, await barPoint(page, 2), await barPoint(page, 3))
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveText('2–3')
+  await drag(page, await barPoint(page, 5), await barPoint(page, 6))
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(page.getByTestId('loop-label')).toHaveCount(0)
+  await expect(page.getByTestId('tool-loop')).not.toContainText('2–3')
+})
+
+/** The nth bar's staves on the page (1-based): its staff lines' box. */
+const barStaves = (page: Page, n: number) =>
+  page
+    .locator('.score-page g.measure')
+    .nth(n - 1)
+    .evaluate((bar) => {
+      const lines = [...bar.querySelectorAll('g.staff > path')].map((l) =>
+        l.getBoundingClientRect(),
+      )
+      return {
+        left: Math.min(...lines.map((l) => l.left)),
+        right: Math.max(...lines.map((l) => l.right)),
+        top: Math.min(...lines.map((l) => l.top)),
+        bottom: Math.max(...lines.map((l) => l.bottom)),
+        numbered: bar.querySelector('.mNum') !== null,
+      }
+    })
+
+test('the bar under the mouse takes a wash and its number; a click moves the playhead there', async ({
+  page,
+}) => {
+  await openPiece(page)
+  const wash = page.getByTestId('measure-hover')
+  const number = page.getByTestId('measure-hover-number')
+  // a bar the score doesn't number
+  const bars = await page.locator('.score-page g.measure').count()
+  let n = 2
+  while (n < bars && (await barStaves(page, n)).numbered) n++
+  const staves = await barStaves(page, n)
+  const at = await barPoint(page, n)
+  await page.mouse.move(at.x, at.y)
+  const box = (await wash.boundingBox())!
+  // across every staff of the bar, 6px past its outer staff lines, square
+  // to its barlines
+  expect(box.x).toBeCloseTo(staves.left, 0)
+  expect(box.x + box.width).toBeCloseTo(staves.right, 0)
+  expect(box.y).toBeCloseTo(staves.top - 6, 0)
+  expect(box.y + box.height).toBeCloseTo(staves.bottom + 6, 0)
+  await expect(number).toHaveText(String(n))
+  const label = (await number.boundingBox())!
+  expect(label.y + label.height).toBeLessThanOrEqual(box.y)
+  expect(
+    await page
+      .locator('.score-page')
+      .first()
+      .evaluate((el) => getComputedStyle(el).cursor),
+  ).toBe('pointer')
+
+  // a bar the score numbers already gets no second number
+  let m = 2
+  while (m < bars && !(await barStaves(page, m)).numbered) m++
+  if (m < bars) {
+    const numbered = await barPoint(page, m)
+    await page.mouse.move(numbered.x, numbered.y)
+    await expect(wash).toBeVisible()
+    await expect(number).toHaveCount(0)
+  }
+
+  // a click beside the measures, above the bar's staves, leaves the playhead
+  const before = await bar(page)
+  await page.mouse.click(at.x, staves.top - 30)
+  await page.waitForTimeout(300)
+  expect(await bar(page)).toBe(before)
+
+  // the click moves the playhead to the bar under the wash
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.click(at.x, at.y)
+  await expect.poll(() => bar(page)).toBe(n)
+  // off the music, it goes
+  await page.mouse.move(2, 2)
+  await expect(wash).toHaveCount(0)
+})
+
+test('no bar wash over the playhead, while dragging, or with a tool open', async ({
+  page,
+}) => {
+  await openPiece(page)
+  const wash = page.getByTestId('measure-hover')
+  // the playhead's own hover wins
+  const head = (await page.getByTestId('playhead').boundingBox())!
+  const onHead = { x: head.x + head.width / 2, y: head.y + head.height / 2 }
+  await page.mouse.move(onHead.x, onHead.y)
+  await expect(page.getByTestId('playhead-hint')).toBeVisible()
+  await expect(wash).toHaveCount(0)
+  // grabbed and dragged
+  await drag(page, onHead, await barPoint(page, 3))
+  await expect(wash).toHaveCount(0)
+  await page.mouse.up()
+  // drawing a loop
+  await drag(page, await barPoint(page, 2), await barPoint(page, 4))
+  await expect(page.getByTestId('loop-label')).toHaveText('2–4')
+  await expect(wash).toHaveCount(0)
+  await page.mouse.up()
+  const two = await barPoint(page, 2)
+  await page.mouse.move(two.x, two.y)
+  await expect(wash).toBeVisible()
+  // with a tool popover open
+  await page.getByTestId('tool-tempo').click()
+  await page.mouse.move(two.x, two.y + 4)
+  await page.mouse.move(two.x, two.y)
+  await expect(wash).toHaveCount(0)
+})
+
+test('at phone width the playhead hint and readout stay on the sheet', async ({
+  page,
+}) => {
+  await openPiece(page)
+  const engraved = () =>
+    page
+      .locator('.score-page svg')
+      .first()
+      .evaluate((svg) => svg.querySelector('svg')?.getAttribute('viewBox'))
+  const desktop = await engraved()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const score = page.getByTestId('score')
+  // engraved again for the phone
+  await expect.poll(engraved).not.toBe(desktop)
+  await laidOut(page)
+  expect(
+    await page
+      .locator('.score-page svg')
+      .first()
+      .evaluate((svg) => svg.getBoundingClientRect().width),
+  ).toBeLessThanOrEqual(390)
+  await settled(async () => (await score.boundingBox())!.width)
+  const sheet = (await score.boundingBox())!
+  const hint = page.getByTestId('playhead-hint')
+  const inside = async () => {
+    const box = (await hint.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(sheet.x + 7.5)
+    expect(box.x + box.width).toBeLessThanOrEqual(sheet.x + sheet.width - 7.5)
+    // one line, never wrapped
+    expect(box.height).toBeLessThanOrEqual(30)
+  }
+  const onHead = async () => {
+    const head = (await page.getByTestId('playhead').boundingBox())!
+    return { x: head.x + head.width / 2, y: head.y + head.height / 2 }
+  }
+
+  // grabbed and dragged to the end of the line, the readout stays on it
+  const from = await onHead()
+  await page.mouse.move(from.x, from.y)
+  await expect(hint).toHaveText('Drag to move · snaps to notes')
+  await inside()
+  await page.mouse.down()
+  await page.mouse.move(sheet.x + sheet.width - 12, from.y, { steps: 12 })
+  await expect(hint).toContainText('silent while moving')
+  await inside()
+  await page.mouse.up()
+
+  // let go there, the hint flips to the line's left
+  await page.mouse.move(sheet.x + 4, sheet.y + 4)
+  const at = await onHead()
+  expect(at.x).toBeGreaterThan(sheet.x + sheet.width / 2)
+  await page.mouse.move(at.x, at.y)
+  await expect(hint).toHaveText('Drag to move · snaps to notes')
+  await inside()
+  expect((await hint.boundingBox())!.x).toBeLessThan(at.x)
+})
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+
+  /** Sends a finger's pointer event to the music at a page point. */
+  const finger = (
+    page: Page,
+    type: 'pointerdown' | 'pointermove' | 'pointerup',
+    at: { x: number; y: number },
+  ) =>
+    page.evaluate(
+      ([type, x, y]) => {
+        document.elementFromPoint(x, y)!.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: 'touch',
+            pointerId: 7,
+            isPrimary: true,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+          }),
+        )
+      },
+      [type, at.x, at.y] as const,
+    )
+
+  test('a tap shows the controls', async ({ page }) => {
+    await openPieceToPlay(page)
+    await page.getByTestId('play').click()
+    await page.mouse.move(5, 5)
+    await expect(page.getByTestId('player-bar')).toHaveCount(0, {
+      timeout: 10_000,
+    })
+    const two = await barPoint(page, 2)
+    await finger(page, 'pointerdown', two)
+    await finger(page, 'pointerup', two)
+    await expect(page.getByTestId('player-bar')).toBeVisible()
+    await expect(page.getByTestId('loop-label')).toHaveCount(0)
+  })
+
+  test('a long-press and a drag draws a loop', async ({ page }) => {
+    await openPiece(page)
+    const two = await barPoint(page, 2)
+    const four = await barPoint(page, 4)
+    await finger(page, 'pointerdown', two)
+    // caught once held: the bar takes the loop's wash
+    await expect(page.getByTestId('loop-label')).toHaveText('2')
+    await finger(page, 'pointermove', four)
+    await finger(page, 'pointerup', four)
+    await expect(page.getByTestId('loop-label')).toHaveText('2–4')
+  })
+
+  test('a quick swipe scrolls the music instead', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs CDP')
+    await openPiece(page)
+    const top = () => page.getByTestId('score').evaluate((el) => el.scrollTop)
+    const at = await barPoint(page, 5)
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: at.x, y }],
+      })
+    await touch('touchStart', at.y)
+    for (let i = 1; i <= 8; i++) await touch('touchMove', at.y - i * 30)
+    await touch('touchEnd', at.y - 240)
+    await expect.poll(top).toBeGreaterThan(50)
+    await page.waitForTimeout(600)
+    await expect(page.getByTestId('loop-label')).toHaveCount(0)
+  })
+})
+
+// --- wait mode on the sheet, the hands' wording, app sound, following
+
+test('wait mode stops on the sheet, the awaited notes in indigo', async ({
+  page,
+}) => {
+  await fakeMidi(page)
+  await openPieceToPlay(page)
+  await page.getByTestId('tool-hands').click()
+  await page.getByRole('switch', { name: 'Wait mode' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('play').click()
+  const pill = page.getByTestId('wait-pill')
+  await expect(pill).toBeVisible({ timeout: 20_000 })
+  await expect(pill).toContainText('Wait mode')
+  const at = await pill.getAttribute('data-at')
+  await expect
+    .poll(() => page.locator('.score-page .awaited').count())
+    .toBeGreaterThan(0)
+  const keys = pitchesIn((await pill.textContent())!)
+  expect(keys.length).toBeGreaterThan(0)
+  // the playhead stays put while it waits
+  const x = await playheadX(page)
+  await page.waitForTimeout(500)
+  expect(await playheadX(page)).toBe(x)
+
+  // the keys one after another, each let go: still waiting
+  if (keys.length > 1) {
+    for (const key of keys) {
+      await midi(page, 'press', key)
+      await midi(page, 'release', key)
+    }
+    await page.waitForTimeout(300)
+    await expect(pill).toHaveAttribute('data-at', at!)
+  }
+  // held together: on to the next stop
+  for (const key of keys) await midi(page, 'press', key)
+  await expect
+    .poll(() => pill.getAttribute('data-at').catch(() => null), {
+      timeout: 20_000,
+    })
+    .not.toBe(at)
+})
+
+test('the hands are worded by what the learner does', async ({ page }) => {
+  await fakeMidi(page)
+  await openPiece(page)
+  await page.getByTestId('tool-hands').click()
+  await expect(page.getByText('Hear', { exact: true })).toBeVisible()
+  await page.getByRole('radio', { name: 'Right' }).click()
+  await expect(page.getByTestId('tool-hands')).toContainText('RH only')
+  await expect(page.getByTestId('hands-caption')).toHaveCount(0)
+
+  await page.getByRole('switch', { name: 'Wait mode' }).click()
+  await expect(page.getByText('You play', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('hands-caption')).toHaveText(
+    'The app plays the left hand',
+  )
+  await expect(page.getByTestId('tool-hands')).toContainText('You: RH')
+  await page.getByRole('radio', { name: 'Both' }).click()
+  await expect(page.getByTestId('hands-caption')).toHaveText(
+    'The app waits for every note and stays silent',
+  )
+  await page.getByRole('radio', { name: 'Right' }).click()
+  // the left hand, played by the app, is still faded: not the learner's
+  await expect(
+    page.locator('.score-page g.staff[data-n="3"]').first(),
+  ).toHaveCSS('opacity', '0.3')
+  await page.keyboard.press('Escape')
+  await page.getByRole('radio', { name: 'Falling notes' }).click()
+  await expect(page.getByTestId('falling-notes')).toHaveAttribute(
+    'data-faded',
+    'lh',
+  )
+})
+
+test('the Sound tool mutes the app and leaves the metronome', async ({
+  page,
+}) => {
+  const sounds = await countSounds(page)
+  await openPieceToPlay(page)
+  await page.getByTestId('tool-metronome').click()
+  const sound = page.getByRole('button', { name: 'App sound' })
+  await expect(sound).toHaveAttribute('aria-pressed', 'true')
+  await expect(sound).toHaveAttribute(
+    'title',
+    'Turn off app sound · hear only your keyboard',
+  )
+  await sound.click()
+  await expect(sound).toHaveAttribute('aria-pressed', 'false')
+  // remembered the next time the app opens
+  await page.reload()
+  await expect(sound).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('play')).not.toHaveAttribute(
+    'aria-busy',
+    'true',
+    { timeout: 60_000 },
+  )
+  await page.getByTestId('tool-metronome').click()
+  const before = await sounds()
+  await page.getByTestId('play').click()
+  await expect
+    .poll(async () => (await sounds()).clicks, { timeout: 20_000 })
+    .toBeGreaterThan(before.clicks + 2)
+  expect((await sounds()).started).toBe(before.started)
+
+  // on again: the piano sounds
+  await reveal(page)
+  await sound.click()
+  await expect
+    .poll(async () => (await sounds()).started, { timeout: 20_000 })
+    .toBeGreaterThan(before.started)
+})
+
+test('scrolling by hand shows the follow chip, which brings the playhead back', async ({
+  page,
+}) => {
+  await openPieceToPlay(page)
+  const chip = page.getByTestId('follow-playhead')
+  await page.getByTestId('play').click()
+  await expect(chip).toHaveCount(0)
+  const box = (await page.getByTestId('score').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 2000)
+  await expect(chip).toBeVisible()
+  await expect(page.getByTestId('playhead')).not.toBeInViewport()
+  await chip.click()
+  await expect(chip).toHaveCount(0)
+  await expect(page.getByTestId('playhead')).toBeInViewport()
+})
+
+test('changing the layout keeps the playhead where it was on screen', async ({
+  page,
+}) => {
+  await openPiece(page)
+  const eight = await barPoint(page, 8)
+  await page.mouse.click(eight.x, eight.y)
+  await expect.poll(() => bar(page)).toBe(8)
+  const head = page.getByTestId('playhead')
+  const y = async () => (await head.boundingBox())!.y
+  const before = await settled(y)
+  await page.getByTestId('page-breaks').click()
+  await expect(page.getByTestId('page-number').first()).toBeVisible({
+    timeout: 60_000,
+  })
+  await laidOut(page)
+  expect(Math.abs((await settled(y)) - before)).toBeLessThan(24)
+  await page.getByTestId('page-breaks').click()
+  await expect(page.getByTestId('page-number')).toHaveCount(0)
+  await laidOut(page)
+  expect(Math.abs((await settled(y)) - before)).toBeLessThan(24)
+  // following, from Continuous back to Page the playhead's line is where
+  // following keeps it, with no scroll on the way
+  await page.getByRole('radio', { name: 'Continuous' }).click()
+  await laidOut(page)
+  await settled(async () => (await head.boundingBox())!.x)
+  await page.getByRole('radio', { name: 'Page', exact: true }).click()
+  await laidOut(page)
+  expect(Math.abs((await settled(y)) - before)).toBeLessThan(24)
+})
+
+test('Continuous brings a view left far behind straight back to the playhead', async ({
+  page,
+}) => {
+  await openPieceToPlay(page)
+  await page.getByRole('radio', { name: 'Continuous' }).click()
+  await page.getByTestId('play').click()
+  await expect.poll(() => bar(page), { timeout: 20_000 }).toBeGreaterThan(1)
+  // the view the sheet keeps while falling notes show: far behind the
+  // playhead, which moves every frame
+  const score = page.getByTestId('score')
+  await score.evaluate((el) => (el.scrollLeft = 0))
+  const box = (await score.boundingBox())!
+  const centre = box.x + box.width / 2
+  await expect
+    .poll(
+      async () => {
+        const head = (await page.getByTestId('playhead').boundingBox())!
+        return Math.abs(head.x - centre) < 40
+      },
+      { timeout: 1_000 },
+    )
+    .toBe(true)
+})
+
+test.describe('on a touch tablet', () => {
+  test.use({ hasTouch: true })
+
+  test('a double-tap moves the playhead to the bar', async ({ page }) => {
+    await openPiece(page)
+    const four = await barPoint(page, 4)
+    await page.touchscreen.tap(four.x, four.y)
+    await page.waitForTimeout(80)
+    await page.touchscreen.tap(four.x, four.y)
+    await expect.poll(() => bar(page)).toBe(4)
+    // two taps far apart in time are two taps
+    const six = await barPoint(page, 6)
+    await page.touchscreen.tap(six.x, six.y)
+    await page.waitForTimeout(600)
+    await page.touchscreen.tap(six.x, six.y)
+    await page.waitForTimeout(300)
+    expect(await bar(page)).toBe(4)
+    // a finger on a bar takes no hover wash
+    await expect(page.getByTestId('measure-hover')).toHaveCount(0)
+  })
+
+  test('a tap keeps the controls up for a while, never hides them', async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await openPieceToPlay(page)
+    await page.getByTestId('play').click()
+    const playerBar = page.getByTestId('player-bar')
+    await page.clock.runFor(3_000)
+    await expect(playerBar).toHaveCount(0)
+    const two = await barPoint(page, 2)
+    await page.touchscreen.tap(two.x, two.y)
+    await expect(playerBar).toBeVisible()
+    await page.clock.runFor(1_500)
+    // a second tap while they show keeps them, and starts the 3 s again
+    await page.touchscreen.tap(two.x, two.y)
+    await page.clock.runFor(400)
+    await expect(playerBar).toBeVisible()
+    await page.clock.runFor(2_000)
+    await expect(playerBar).toBeVisible()
+    await page.clock.runFor(700)
+    await expect(playerBar).toHaveCount(0)
+  })
+})
+
+test('page breaks show the printed pages in Page layout, and are remembered', async ({
+  page,
+}) => {
+  await openPiece(page)
+  // room for the page to grow until its music is as large as at 100%
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await settled(
+    async () =>
+      (await page.locator('.score-page svg').first().boundingBox())!.width,
+  )
+  const breaks = page.getByTestId('page-breaks')
+  await expect(breaks).toHaveAttribute('aria-pressed', 'false')
+  await expect(breaks).toHaveAttribute('title', 'Show page breaks · as printed')
+  await expect(page.getByTestId('page-number')).toHaveCount(0)
+  const head = page.locator('.score-page g.notehead').first()
+  // the pages are being drawn again: there may be no note yet
+  await expect.poll(async () => (await head.boundingBox())?.width ?? 0).toBeGreaterThan(0)
+  const size = (await head.boundingBox())!.width
+  await breaks.click()
+  await expect(breaks).toHaveAttribute('aria-pressed', 'true')
+  await expect(breaks).toHaveAttribute('title', 'Hide page breaks')
+  // the music stays as large as without the breaks
+  await expect(page.getByTestId('page-number').first()).toBeVisible()
+  expect((await head.boundingBox())!.width).toBeCloseTo(size, 0)
+  const number = page.getByTestId('page-number').first()
+  await expect(number).toHaveText(/^Page 1 of \d+$/)
+  // the pages are A4 sheets, each numbered in its bottom margin, centred
+  // both read at once: the view may still be scrolling to the playhead
+  const [sheet, box] = await number.evaluate((n) =>
+    [n.closest('.score-page')!, n].map((e) => {
+      const r = e.getBoundingClientRect()
+      return { x: r.x, y: r.y, width: r.width, height: r.height }
+    }),
+  )
+  expect(sheet!.height / sheet!.width).toBeCloseTo(297 / 210, 2)
+  const scale = sheet!.width / 794
+  expect(box!.x + box!.width / 2).toBeCloseTo(sheet!.x + sheet!.width / 2, 0)
+  expect(sheet!.y + sheet!.height - (box!.y + box!.height)).toBeCloseTo(
+    16 * scale,
+    0,
+  )
+  // the number is interface text: 11px whatever the page's scale
+  await expect(number).toHaveCSS('font-size', '11px')
+  // the playhead is on the music
+  await expect(page.getByTestId('playhead')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByTestId('page-number').first()).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(breaks).toHaveAttribute('aria-pressed', 'true')
+
+  // Continuous has no pages; Two pages always has them
+  await page.getByRole('radio', { name: 'Continuous' }).click()
+  await expect(breaks).toBeDisabled()
+  await expect(breaks).toHaveAttribute(
+    'title',
+    'Page breaks show in Page layout',
+  )
+  await expect(page.getByTestId('page-number')).toHaveCount(0)
+  await page.getByRole('radio', { name: 'Two pages' }).click()
+  await expect(breaks).toBeDisabled()
+  await expect(breaks).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('phone: More holds zoom, the layout and a Page breaks switch, off in Continuous', async ({
+  page,
+}) => {
+  await openPiece(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByTestId('score').click()
+  await page.getByRole('button', { name: 'More' }).click()
+  const more = page.getByRole('dialog', { name: 'More' })
+  await expect(more.getByRole('group', { name: 'Zoom' })).toBeVisible()
+  await expect(more).toContainText('Shows the pages as they print')
+  const breaks = more.getByRole('switch', { name: 'Page breaks' })
+  await breaks.click()
+  await expect(breaks).toBeChecked()
+  await expect(page.getByTestId('page-number').first()).toHaveText(
+    /^Page 1 of \d+$/,
+  )
+  await more.getByRole('radio', { name: 'Continuous' }).click()
+  await expect(breaks).not.toBeChecked()
+  await expect(breaks).toBeDisabled()
+  await more.getByRole('button', { name: 'Done' }).click()
+  await expect(more).toBeHidden()
+})
+
+test('Two pages is offered only where the sheet has room, else Page with breaks', async ({
+  page,
+}) => {
+  await openPiece(page, 'long')
+  await page.getByRole('radio', { name: 'Two pages' }).click()
+  const label = page.getByTestId('page-number')
+  await expect(label).toHaveText([/^Page 1 of \d+$/, /^Page 2 of \d+$/])
+  await expect(page.locator('.score-page')).toHaveCount(2)
+
+  // a portrait tablet: no Two pages, the pages one under another
+  await page.setViewportSize({ width: 834, height: 1194 })
+  await expect(page.getByRole('radio', { name: 'Two pages' })).toHaveCount(0)
+  await expect(
+    page.getByRole('radio', { name: 'Page', exact: true }),
+  ).toBeChecked()
+  await expect(page.getByTestId('page-breaks')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(label.first()).toHaveText(/^Page 1 of \d+$/)
+
+  // room again: Two pages comes back, and stays chosen after a reload
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await expect(page.getByRole('radio', { name: 'Two pages' })).toBeChecked()
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Two pages' })).toBeChecked({
+    timeout: 60_000,
+  })
+})
+
+test('a piece on one page can’t use Two pages, and a saved Two pages shows its page', async ({
+  page,
+}) => {
+  await openPiece(page, 'long')
+  await page.getByRole('radio', { name: 'Two pages' }).click()
+  await expect(page.locator('.score-page')).toHaveCount(2)
+
+  await openPiece(page, 'short')
+  const two = page.getByRole('radio', { name: 'Two pages' })
+  await expect(two).toBeDisabled({ timeout: 30_000 })
+  await expect(two).toHaveAttribute('title', 'This piece fits on one page')
+  await expect(
+    page.getByRole('radio', { name: 'Page', exact: true }),
+  ).toBeChecked()
+  await expect(page.getByTestId('page-number')).toHaveText(['Page 1 of 1'])
+  await expect(page.getByTestId('spread')).toHaveCount(0)
+  // the Two pages choice is kept for longer pieces
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toContain(
+    'two-pages',
+  )
+})
+
+test('Two pages turns with the playhead, and by hand with PageDown and the wheel', async ({
+  page,
+}) => {
+  await openPieceToPlay(page, 'long')
+  await page.getByRole('radio', { name: 'Two pages' }).click()
+  const spreads = page.getByTestId('spread')
+  const first = spreads.getByTestId('page-number').first()
+  await expect(first).toHaveText(/^Page 1 of \d+$/)
+  const pages = Number((await first.textContent())!.match(/of (\d+)/)![1])
+  expect(pages).toBeGreaterThan(3)
+  // the spread whose left page is `left`; a turn has the spread before
+  // fading out under the one after it
+  const shows = async (left: number, timeout = 5_000) => {
+    await expect(
+      spreads.filter({
+        has: page.getByText(`Page ${left} of ${pages}`, { exact: true }),
+      }),
+    ).toBeVisible({ timeout })
+    await expect(spreads).toHaveCount(1)
+  }
+
+  // by hand: the playhead stays on the first spread
+  await page.keyboard.press('PageDown')
+  await shows(3)
+  await expect(page.getByTestId('playhead')).toHaveCount(0)
+  await page.keyboard.press('PageUp')
+  await shows(1)
+  const score = (await page.getByTestId('score').boundingBox())!
+  await page.mouse.move(score.x + score.width / 2, score.y + score.height / 2)
+  await page.mouse.wheel(0, 120)
+  await shows(3)
+
+  // following: the spread turns to the playhead (the end of the piece)
+  const line = (await page.getByTestId('timeline').boundingBox())!
+  await page.mouse.click(line.x + line.width - 2, line.y + line.height / 2)
+  const last = Math.ceil(pages / 2) * 2 - 1
+  await shows(last)
+  await expect(page.getByTestId('playhead')).toBeVisible()
+
+  // playing on from the first spread's last measure turns the page
+  for (let i = 0; i < pages; i += 2) await page.keyboard.press('PageUp')
+  await shows(1)
+  const end = page.locator('.score-page').nth(1).locator('g.measure').last()
+  const lastOnSpread = await end.getAttribute('data-n')
+  await end.click({ force: true })
+  await expect(page.getByTestId('bar-readout')).toContainText(
+    `Measure ${lastOnSpread} of`,
+  )
+  await page.getByTestId('play').click()
+  await shows(3, 15_000)
+})
+
+test('a loop across a page break shows on both pages', async ({ page }) => {
+  await openPiece(page, 'long')
+  await page.getByRole('radio', { name: 'Two pages' }).click()
+  await expect(page.locator('.score-page')).toHaveCount(2)
+  await laidOut(page)
+  const sheets = page.locator('.score-page')
+  const from = (await sheets.nth(0).locator('g.measure').last().boundingBox())!
+  const to = (await sheets.nth(1).locator('g.measure').first().boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
+    steps: 10,
+  })
+  await page.mouse.up()
+  const bands = page.getByTestId('loop-band')
+  await expect(bands).toHaveCount(2)
+  const left = (await sheets.nth(0).boundingBox())!
+  const right = (await sheets.nth(1).boundingBox())!
+  const [one, two] = [
+    (await bands.nth(0).boundingBox())!,
+    (await bands.nth(1).boundingBox())!,
+  ]
+  expect(one.x + one.width).toBeLessThanOrEqual(left.x + left.width)
+  expect(two.x).toBeGreaterThanOrEqual(right.x)
+})
+
+for (const layout of ['Continuous', 'Page'] as const)
+  test(`playback from ${layout} plays on through falling notes and back`, async ({
+    page,
+  }) => {
+    // the top bar leaves with the controls, so the bar is read from the
+    // page as it is, never by waiting for the controls to come back
+    const now = () =>
+      page.evaluate(() =>
+        Number(
+          document
+            .querySelector('[data-testid="progress"]')!
+            .getAttribute('aria-valuenow'),
+        ),
+      )
+    await openPieceToPlay(page)
+    await page.getByRole('radio', { name: layout, exact: true }).click()
+    await page.getByTestId('play').click()
+    await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
+    await reveal(page)
+    await page.getByRole('radio', { name: 'Falling notes' }).click()
+    const from = await now()
+    // past the controls leaving (3 s), the music goes on bar by bar
+    await expect(page.getByTestId('player-bar')).toHaveCount(0, {
+      timeout: 10_000,
+    })
+    await expect.poll(now, { timeout: 10_000 }).toBeGreaterThan(from)
+    const later = await now()
+    expect(later).toBeLessThan(from + 6)
+    await reveal(page)
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+    await page.getByRole('radio', { name: 'Sheet' }).click()
+    // on from where it was, never back
+    await expect.poll(now, { timeout: 10_000 }).toBeGreaterThan(later)
+    expect(await now()).toBeLessThan(later + 4)
+    await reveal(page)
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+  })
+
+// --- moving the piece between stages: only by hand
+
+test('the end of the piece offers Mark as done; reaching it alone moves nothing', async ({
+  page,
+}) => {
+  await openPieceToPlay(page, 'short')
+  await page.getByTestId('play').click()
+  const end = page.getByTestId('end-of-piece')
+  await expect(end).toBeVisible({ timeout: 30_000 })
+  await expect(end.getByRole('button')).toHaveText([
+    'Play again',
+    'Mark as done',
+    'Back to Library',
+  ])
+
+  // finishing alone: the piece stays in Learning, Open opens its place
+  await end.getByRole('button', { name: 'Back to Library' }).click()
+  const stage = (name: RegExp) =>
+    page.getByRole('group', { name: 'Stage' }).getByRole('button', { name })
+  await expect(stage(/^Done 0$/)).toBeVisible()
+  const pick = () => tile(page, 'short').getByRole('button', { name: /^short/ }).click()
+  await pick()
+  await expect(player(page)).toContainText(/Measure \d+ of 8/)
+
+  // taking the offer
+  await player(page).getByRole('button', { name: 'Open', exact: true }).click()
+  await expect(page.getByTestId('play')).not.toHaveAttribute(
+    'aria-busy',
+    'true',
+    {
+      timeout: 60_000,
+    },
+  )
+  await page.getByTestId('play').click()
+  await expect(end).toBeVisible({ timeout: 30_000 })
+  await end.getByRole('button', { name: 'Mark as done' }).click()
+  await expect(page.getByTestId('stage-toast')).toContainText(
+    'short moved to Done',
+  )
+  await expect(end.getByRole('button', { name: 'Mark as done' })).toBeHidden()
+  await end.getByRole('button', { name: 'Back to Library' }).click()
+  await expect(stage(/^Done 1$/)).toBeVisible()
+  await expect(tile(page, 'short')).toHaveCount(0)
+  await stage(/^Done/).click()
+  await expect(tile(page, 'short')).toBeVisible()
+
+  // back to Learning brings its place back
+  await page.getByRole('button', { name: 'More for short' }).first().click()
+  await page.getByRole('menuitem', { name: /^Move to/ }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Learning' }).click()
+  await stage(/^Learning/).click()
+  await pick()
+  await expect(player(page)).toContainText(/Measure \d+ of 8/)
+})
+
+test('desktop: the stage button moves the piece', async ({ page }) => {
+  await openPiece(page, 'short')
+  await page.getByTestId('score').click()
+  await page.getByRole('button', { name: 'Move to: Learning' }).click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toContainText('Move to')
+  await expect(
+    menu.getByRole('menuitemcheckbox', { name: 'Learning' }),
+  ).toHaveAttribute('aria-checked', 'true')
+  await menu.getByRole('menuitemcheckbox', { name: 'Backlog' }).click()
+  await expect(page.getByTestId('stage-toast')).toContainText(
+    'short moved to Backlog',
+  )
+  await page
+    .getByTestId('stage-toast')
+    .getByRole('button', { name: 'Undo' })
+    .click()
+  await expect(
+    page.getByRole('button', { name: 'Move to: Learning' }),
+  ).toBeVisible()
+})
+
+test('phone: More’s Move to row opens the Move to sheet', async ({ page }) => {
+  await openPiece(page, 'short')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByTestId('score').click()
+  await page.getByRole('button', { name: 'More' }).click()
+  const more = page.getByRole('dialog', { name: 'More' })
+  await expect(more.getByRole('button', { name: /^Move to/ })).toContainText(
+    'Learning · on it now',
+  )
+  await more.getByRole('button', { name: /^Move to/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Move to' })
+  await sheet.getByRole('menuitemradio', { name: /^Done/ }).click()
+  await expect(sheet).toBeHidden()
+  await expect(page.getByTestId('stage-toast')).toContainText(
+    'short moved to Done',
+  )
+
+  await page.getByRole('button', { name: 'More' }).click()
+  await expect(more.getByRole('button', { name: /^Move to/ })).toContainText(
+    'Done · can play it',
+  )
+})
+
+for (const [name, width, height] of [
+  ['desktop', 1180, 820],
+  ['tablet', 820, 1180],
+  ['phone', 390, 844],
+] as const)
+  test(`zoomed in past the view's width, following scrolls along the line too (${name})`, async ({
+    page,
+  }) => {
+    await openPieceToPlay(page)
+    await page.setViewportSize({ width, height })
+    const score = page.getByTestId('score')
+    // printed pages at the largest zoom: their lines are wider than the view
+    if (name === 'phone') {
+      await score.click()
+      await page.getByRole('button', { name: 'More' }).click()
+      const more = page.getByRole('dialog', { name: 'More' })
+      await more.getByRole('switch', { name: 'Page breaks' }).click()
+      const increase = more
+        .getByRole('group', { name: 'Zoom' })
+        .getByRole('button', { name: 'Increase' })
+      while (await increase.isEnabled()) await increase.click()
+      await more.getByRole('button', { name: 'Done' }).click()
+    } else {
+      await page.getByTestId('page-breaks').click()
+      const increase = page
+        .getByRole('group', { name: 'Zoom' })
+        .getByRole('button', { name: 'Increase' })
+      while (await increase.isEnabled()) await increase.click()
+    }
+    await laidOut(page)
+    await settled(() => score.evaluate((el) => el.scrollWidth))
+    expect(
+      await score.evaluate((el) => el.scrollWidth > el.clientWidth * 1.5),
+    ).toBe(true)
+
+    await page.getByTestId('play').click()
+    const chip = page.getByTestId('follow-playhead')
+    const head = page.getByTestId('playhead')
+    // ahead along a line, then back to the next line's start; the view may
+    // be on its way (a smooth scroll) for a moment, never for long
+    let ahead = 0
+    let away = 0
+    let back = false
+    let lastTop = await score.evaluate((el) => el.scrollTop)
+    const until = Date.now() + 30_000
+    while (Date.now() < until && !back) {
+      const [view, at, left, top] = await Promise.all([
+        score.boundingBox(),
+        head.boundingBox(),
+        score.evaluate((el) => el.scrollLeft),
+        score.evaluate((el) => el.scrollTop),
+      ])
+      const inView =
+        !!view && !!at && at.x >= view.x && at.x <= view.x + view.width
+      away = inView ? 0 : away + 1
+      expect(away, 'the playhead stays in view').toBeLessThan(6)
+      expect(await chip.count(), 'following is not scrolling by hand').toBe(0)
+      ahead = Math.max(ahead, left)
+      if (ahead > 0 && top > lastTop + 20 && left < ahead / 2) back = true
+      lastTop = top
+      await page.waitForTimeout(150)
+    }
+    expect(ahead, 'the view moved ahead along the line').toBeGreaterThan(0)
+    expect(back, 'a new line goes back to its start').toBe(true)
+
+    // scrolling by hand still stops following
+    if (name === 'phone') {
+      await score.evaluate((el) =>
+        el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true })),
+      )
+    } else {
+      const box = (await score.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.wheel(400, 0)
+    }
+    await expect(chip).toBeVisible()
+  })

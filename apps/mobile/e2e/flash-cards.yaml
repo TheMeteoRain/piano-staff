@@ -1,0 +1,55 @@
+# A key signature topic's flash cards, from its card's sheet to the end of
+# the deck: a card marked Not yet comes back once at the end, and the end
+# card names it. Launch arguments (developer builds only): length 3 deals
+# three cards; seed 5 fixes their order.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      seed: 5
+      length: 3
+- tapOn: 'Exercises'
+- tapOn: 'Topic: Note reading'
+- tapOn: 'Key signatures'
+- assertVisible: 'Topic: Key signatures'
+- assertVisible: 'Tap to select mode'
+- tapOn: 'Tap to select mode'
+# no Play for the key topics
+- assertNotVisible: 'Play'
+- tapOn: 'Flash cards'
+- extendedWaitUntil:
+    visible: 'Card 1 of 3'
+    timeout: 30000
+- assertVisible: 'Key signatures · Sharps · Flash cards'
+- assertVisible: 'Which key is this?'
+- takeScreenshot: flash-card-front
+
+# not known the first time: it comes back at the end
+- tapOn: 'Show answer'
+- assertVisible: '.* major, relative minor .* minor'
+- takeScreenshot: flash-card-back
+- tapOn: 'Not yet'
+- assertVisible: 'Card 2 of 4'
+- tapOn: 'Show answer'
+- tapOn: 'Knew it'
+- assertVisible: 'Card 3 of 4'
+# a tap on the card turns it too
+- tapOn:
+    id: 'flash-card'
+- tapOn: 'Knew it'
+- assertVisible: 'Card 4 of 4'
+- tapOn: 'Show answer'
+- tapOn: 'Knew it'
+
+- assertVisible: 'Deck done'
+- assertVisible: 'You knew 2 of 3 at first sight. 1 came back a second time.'
+- assertVisible: 'To go through again'
+- takeScreenshot: flash-deck-end
+- tapOn: 'Go through these again'
+- assertVisible: 'Card 1 of 1'
+- tapOn: 'Show answer'
+- tapOn: 'Knew it'
+- assertVisible: 'You knew 1 of 1 at first sight.'
+- tapOn: 'Done'
+- assertVisible: 'Topic: Key signatures'

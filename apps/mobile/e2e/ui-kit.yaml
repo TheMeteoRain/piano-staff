@@ -1,0 +1,64 @@
+# The UI kit developer page (DEVELOPMENT_TOOLS builds): Profile -> Settings -> Developer pages -> UI kit, and
+# the "Try it" controls at its top.
+# Run with an emulator or device connected: pnpm --filter mobile test:e2e
+# The page shows spinning loaders, so taps wait at most 1 s for the screen
+# to settle.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Developer pages'
+- tapOn: 'Developer pages'
+- tapOn: 'UI kit'
+- assertVisible: 'Try it'
+
+# a Switch toggles
+- assertVisible: 'Switch is off'
+- tapOn:
+    text: '.*Demo switch.*'
+    waitToSettleTimeoutMs: 1000
+- assertVisible: 'Switch is on'
+- tapOn:
+    text: '.*Demo switch.*'
+    waitToSettleTimeoutMs: 1000
+- assertVisible: 'Switch is off'
+
+# a Stepper stops at its maximum (5) and its minimum (1)
+- assertVisible: 'Stepper at 3'
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          text: 'Increase'
+          index: 0
+          waitToSettleTimeoutMs: 1000
+- assertVisible: 'Stepper at 5'
+- assertVisible: '5 s'
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          text: 'Decrease'
+          index: 0
+          waitToSettleTimeoutMs: 1000
+- assertVisible: 'Stepper at 1'
+
+# a SegmentedControl changes the selection
+- assertVisible: 'Selected: sheet'
+- tapOn:
+    text: 'Falling notes'
+    waitToSettleTimeoutMs: 1000
+- assertVisible: 'Selected: falling'
+- tapOn:
+    text: 'Sheet'
+    waitToSettleTimeoutMs: 1000
+- assertVisible: 'Selected: sheet'
+
+# the piano reports the key it was tapped on
+- tapOn:
+    text: 'E4'
+    waitToSettleTimeoutMs: 1000
+- assertVisible: 'Last key: E4'

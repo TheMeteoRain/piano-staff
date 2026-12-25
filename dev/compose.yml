@@ -1,0 +1,38 @@
+# Everything the web app talks to in development, on this computer only: the
+# backend (127.0.0.1:8787), Maestro, which reads photos (8790), and the sign-in
+# server with its stand-ins (kratos/compose.yml). Needs apps/api/.env,
+# dev/kratos/.env and dev/kratos/local.yml.
+#   docker compose -f dev/compose.yml up -d            all, or name some: api kratos
+#   docker compose -f dev/compose.yml up -d --build    after changing their code
+#   docker compose -f dev/compose.yml down
+name: musical-sight-dev
+include:
+  - kratos/compose.yml
+services:
+  api:
+    build: ../apps/api
+    image: musical-sight-api
+    restart: unless-stopped
+    # the addresses in apps/api/.env are this computer's, as for `cargo run`
+    network_mode: host
+    env_file: ../apps/api/.env
+    environment:
+      BIND: 127.0.0.1:8787
+      READINGS_DIR: /readings
+    # the image's own user can't write to a new volume
+    user: '0'
+    volumes:
+      - ../data/shared:/shared:ro
+      - readings:/readings
+  # private, so built from its own folder; without a SEAL_KEY a reading starts
+  # over when this restarts
+  maestro:
+    build:
+      context: ${MAESTRO_SRC:-${HOME}/Projects/maestro}
+      dockerfile: rust/Dockerfile
+    image: maestro-rust
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8790:8790'
+volumes:
+  readings:

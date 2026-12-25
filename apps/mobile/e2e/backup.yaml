@@ -1,0 +1,117 @@
+# Back up and restore on the phone: a backup goes to Downloads and can be
+# shared, Delete local data offers one first, and restoring it brings back
+# the piece and its collection; a score file is refused. Remove older backups
+# and push the test score first:
+#   adb shell rm -f "/sdcard/Download/Musical*"
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '1 score'
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: 'Backlog 1'
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Add to collection, 0'
+- waitForAnimationToEnd
+- tapOn: 'New collection…'
+- waitForAnimationToEnd
+- inputText: 'Recital in May'
+- tapOn: 'Create and add'
+- waitForAnimationToEnd
+
+# the rows, found by search
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- tapOn: 'Search settings'
+- inputText: 'collections'
+- hideKeyboard
+- assertVisible: 'Save backup…'
+- takeScreenshot: backup-rows
+
+# from Delete local data: saved, shared, and asked again
+- tapOn: 'Delete…'
+- waitForAnimationToEnd
+- takeScreenshot: backup-delete
+- tapOn: 'Save backup…'
+- extendedWaitUntil:
+    visible: 'Backup saved in Downloads'
+    timeout: 30000
+- assertVisible: 'Saved Musical Sight backup .*\.zip · 1 piece\. Share it to keep a copy off this phone too\.'
+- takeScreenshot: backup-saved
+- tapOn: 'Share…'
+- extendedWaitUntil:
+    visible: '.*Musical Sight backup .*\.zip'
+    timeout: 10000
+- back
+- waitForAnimationToEnd
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: 'Delete local data'
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: 'Delete local data'
+- extendedWaitUntil:
+    visible: 'No scores yet'
+    timeout: 30000
+
+# a score is no backup
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- tapOn: 'Search settings'
+- inputText: 'restore'
+- hideKeyboard
+- tapOn: 'Choose a file…'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Can’t restore this file'
+    timeout: 20000
+- takeScreenshot: backup-refused
+- tapOn: 'Close'
+- waitForAnimationToEnd
+
+# the backup
+- tapOn: 'Choose a file…'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'Musical Sight backup .*\.zip'
+- extendedWaitUntil:
+    visible: 'Backup from .* · 1 piece · 1 collection'
+    timeout: 20000
+- takeScreenshot: backup-restore
+- tapOn: 'Restore'
+- extendedWaitUntil:
+    visible: '1 piece added'
+    timeout: 30000
+- takeScreenshot: backup-restored
+- tapOn: 'Done'
+- waitForAnimationToEnd
+# out of Settings and Profile
+- back
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Backlog 1'
+    timeout: 20000
+- tapOn: 'Backlog 1'
+- assertVisible: 'Scheiden und Meiden, In 1 collection: Recital in May.*'

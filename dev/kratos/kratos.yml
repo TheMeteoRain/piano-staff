@@ -1,0 +1,85 @@
+# Development only. The server's own is in the Ansible role
+# (templates/kratos.yml.j2): a change here goes there too.
+version: v26.2.0
+serve:
+  public:
+    base_url: http://127.0.0.1:4433/
+  admin:
+    base_url: http://127.0.0.1:4434/
+selfservice:
+  # required, never used: the app has its own screens
+  default_browser_return_url: http://127.0.0.1:4433/
+  methods:
+    password:
+      enabled: true
+      config:
+        min_password_length: 8
+        # asks haveibeenpwned.com with the first 5 characters of the hash
+        haveibeenpwned_enabled: true
+    # a mailed code replaces a forgotten password (apps/api, account.rs)
+    code:
+      enabled: true
+      config:
+        lifespan: 15m
+    link:
+      enabled: false
+    oidc:
+      enabled: true
+      config:
+        # what a vendor is told: this and
+        # /self-service/methods/oidc/callback/<vendor>
+        base_redirect_uri: https://localhost:5173/api/v1/account
+        # the vendors are in local.yml
+  flows:
+    registration:
+      # the same as REGISTRATION in apps/api/.env
+      enabled: true
+      after:
+        password:
+          hooks:
+            - hook: session
+        oidc:
+          hooks:
+            - hook: session
+    recovery:
+      enabled: true
+      use: code
+    settings:
+      privileged_session_max_age: 15m
+      after:
+        password:
+          hooks:
+            - hook: revoke_active_sessions
+session:
+  # as long as the cookie in apps/api/src/account.rs
+  lifespan: 2160h
+hashers:
+  # bcrypt would ignore a password's end beyond 72 characters
+  algorithm: argon2
+  argon2:
+    memory: 19MB
+    iterations: 2
+    parallelism: 1
+# what a vendor sends, and what goes along to them
+ciphers:
+  algorithm: xchacha20-poly1305
+identity:
+  default_schema_id: person
+  schemas:
+    - id: person
+      url: file:///config/person.schema.json
+feature_flags:
+  use_continue_with_transitions: true
+courier:
+  # where to and with which key is in local.yml
+  delivery_strategy: http
+  worker:
+    # each look asks Turso
+    pull_wait: 5s
+secrets:
+  cookie:
+    - local-development-secret-only
+  cipher:
+    - local-development-secret-only-01
+log:
+  level: warning

@@ -1,6 +1,21 @@
+packages:
+  - apps/*
+  - packages/*
 allowBuilds:
+  # WebdriverIO's browser drivers; the desktop test uses tauri-driver instead
+  edgedriver: false
+  geckodriver: false
+  '@nativescript/core': true
+  '@parcel/watcher': false
   '@tailwindcss/oxide': true
-  cypress: false
+  '@tauri-apps/cli': true
+  core-js: false
+  core-js-pure: false
   esbuild: true
   protobufjs: true
-  vue-demi: true
+  unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@boundaries/elements@3.2.0'
+  - eslint-plugin-boundaries@7.3.0
+patchedDependencies:
+  '@nativescript-community/ui-webview@1.6.2': patches/@nativescript-community__ui-webview@1.6.2.patch

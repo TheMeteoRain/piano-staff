@@ -1,0 +1,58 @@
+# Practice moves a piece between stages only by hand: the end-of-piece card
+# offers Mark as done, More's Move to row opens the Move to sheet; reaching
+# the end alone moves nothing. Playing counts toward Progress and Profile.
+# Push the e2e "short" piece (8 measures at a quarter = 240) first:
+#   node -e "require('fs').writeFileSync('/tmp/short.musicxml', require('./e2e/pieces.ts').longPiece(8))"
+#   adb push /tmp/short.musicxml /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'short.musicxml'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Start practising'
+    timeout: 30000
+
+# More's Move to row: the piece starts in Backlog
+- tapOn: 'Start practising'
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 60000
+- tapOn: 'More'
+- waitForAnimationToEnd
+- assertVisible: 'Move to, Backlog · for later'
+- tapOn: 'Move to, Backlog · for later'
+- waitForAnimationToEnd
+- tapOn: 'Learning'
+- assertVisible: 'short moved to Learning'
+
+# to the end: the card offers Mark as done, which moves it
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'End of the piece'
+    timeout: 40000
+- assertVisible: 'Play again'
+- tapOn: 'Mark as done'
+- assertVisible: 'short moved to Done'
+- assertNotVisible: 'Mark as done'
+- tapOn: 'Library'
+
+# the time played shows in Progress and Profile
+- tapOn: 'Progress'
+- assertVisible: '.*practised on 1 day'
+- assertVisible: 'Measure .* of 8'
+- assertVisible:
+    id: 'piece-time'
+- tapOn: 'Library'
+- tapOn: 'Profile'
+- assertVisible: 'Practised'
+- assertVisible: '1 day'

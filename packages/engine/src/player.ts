@@ -1,0 +1,604 @@
+import {
+  Instrument,
+  pianoToPreset,
+  Sequencer,
+  type SequencerInstrument,
+  type SequencerNote,
+  type SmplrPreset,
+} from 'smplr'
+import type {
+  LoopRange,
+  NoteSound,
+  Part,
+  PlaybackScore,
+  Player,
+} from '@piano-staff/core'
+import { sampleFile } from './samples'
+
+// The sequencer runs at a fixed 60 bpm, so a quarter note is one second and a
+// tick is 1000 / 480 ms of score time; tempo changes scale the bpm.
+const PPQ = 480
+const BASE_BPM = 60
+const toTicks = (ms: number) => Math.round((ms / 1000) * PPQ)
+const toMs = (ticks: number) => (ticks / PPQ) * 1000
+const PARTS: Part[] = ['rh', 'lh', 'other']
+
+// 30 ms of white noise per audio context, the body of every click
+const CLICK_S = 0.03
+const noises = new WeakMap<BaseAudioContext, AudioBuffer>()
+function clickNoise(context: BaseAudioContext) {
+  let noise = noises.get(context)
+  if (noise) return noise
+  const length = Math.ceil(context.sampleRate * CLICK_S)
+  noise = context.createBuffer(1, length, context.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1
+  noises.set(context, noise)
+  return noise
+}
+
+/** A short unpitched tick of filtered noise, so it sits under the music
+ * instead of sounding like a note; the downbeat is brighter and louder. */
+function clickInstrument(
+  context: AudioContext,
+  destination: AudioNode = context.destination,
+) {
+  return {
+    start({
+      note,
+      time = context.currentTime,
+    }: {
+      note: string | number
+      time?: number
+    }) {
+      const accent = note === 'downbeat'
+      const source = context.createBufferSource()
+      source.buffer = clickNoise(context)
+      const band = context.createBiquadFilter()
+      band.type = 'bandpass'
+      band.frequency.value = accent ? 3200 : 2200
+      const gain = context.createGain()
+      gain.gain.setValueAtTime(accent ? 1.6 : 1, time)
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + CLICK_S)
+      source.connect(band).connect(gain).connect(destination)
+      source.start(time)
+    },
+  }
+}
+
+/** The instrument, starting each note of a sequencer run at most once per
+ * pass: smplr's Sequencer, when its tempo changes, times the new tempo from
+ * now while it has already scheduled up to 200 ms ahead, and slower it
+ * schedules those notes again. A loop going back starts a new pass. */
+function oncePerPass(
+  instrument: SequencerInstrument,
+  started: Set<unknown>,
+): SequencerInstrument {
+  return {
+    start(e) {
+      if (started.has(e.noteId)) return
+      started.add(e.noteId)
+      return instrument.start(e)
+    },
+  }
+}
+
+// Sample requests share one queue across the app (the player, the note
+// sounds and the web app's cache warm-up), at most as many in flight as
+// HTTP/1.1 opens to one host. Starting every request at once holds a phone's
+// main thread and starves the browser process, so a font lookup in a layout
+// waits 200-400 ms; a few at a time finish no later. What the current screen
+// needs goes first; background requests start nothing new while a screen is
+// still fetching or decoding what it needs.
+const SAMPLE_REQUESTS = 6
+type Waiting = { key: string; go: () => void }
+const waiting: [urgent: Waiting[], background: Waiting[]] = [[], []]
+let active = 0
+let screenLoads = 0
+function pump() {
+  while (active < SAMPLE_REQUESTS) {
+    const next =
+      waiting[0].shift() ?? (screenLoads ? undefined : waiting[1].shift())
+    if (!next) return
+    active++
+    next.go()
+  }
+}
+/** Runs `start` (a sample's request, keyed by its URL) in the shared queue:
+ * `urgent` for what the screen needs now, otherwise in the background. */
+export async function sampleRequest<T>(
+  key: string,
+  start: () => Promise<T>,
+  urgent: boolean,
+): Promise<T> {
+  await new Promise<void>((go) => {
+    waiting[urgent ? 0 : 1].push({ key, go })
+    pump()
+  })
+  try {
+    return await start()
+  } finally {
+    active--
+    pump()
+  }
+}
+// moves a background request still waiting to the front
+function hurry(key: string) {
+  const at = waiting[1].findIndex((w) => w.key === key)
+  if (at >= 0) waiting[0].push(...waiting[1].splice(at, 1))
+  pump()
+}
+
+/** A note as the piano is asked to strike it; smplr's default velocity is
+ * 100. */
+export type Strike = { pitch: number; velocity?: number }
+
+/** The Splendid Grand Piano sample names that sound these notes: each layer
+ * covers a velocity range, each sample a key range around its own pitch. */
+export function samplesFor(preset: SmplrPreset, notes: Strike[]): string[] {
+  const names = new Set<string>()
+  for (const { pitch, velocity = 100 } of notes)
+    for (const { velRange: [low, high] = [0, 127], regions } of preset.groups)
+      if (velocity >= low && velocity <= high)
+        for (const { keyRange: [from, to] = [0, 127], sample } of regions)
+          if (pitch >= from && pitch <= to) names.add(sample)
+  return [...names]
+}
+
+const idle = (run: () => void) =>
+  typeof requestIdleCallback === 'function'
+    ? requestIdleCallback(() => run())
+    : setTimeout(run, 200)
+
+// One audio context and piano per sample folder, shared by the player and
+// the note sounds, so each sample loads once. The piano plays only the
+// samples decoded so far: what the screen needs first, then the rest in the
+// background; a note with no decoded sample stays silent, never stands in
+// with another key's or layer's sample.
+const pianos = new Map<string, ReturnType<typeof makePiano>>()
+function sharedPiano(
+  sampleUrl: string,
+  load: (url: string) => Promise<Response>,
+) {
+  let shared = pianos.get(sampleUrl)
+  if (!shared) pianos.set(sampleUrl, (shared = makePiano(sampleUrl, load)))
+  return shared
+}
+function makePiano(
+  sampleUrl: string,
+  load: (url: string) => Promise<Response>,
+) {
+  const context = new AudioContext()
+  let commit!: (
+    preset: SmplrPreset,
+    buffers: Map<string, AudioBuffer>,
+  ) => Promise<void>
+  const piano = Instrument<object>((_context, _options, smplr) => {
+    commit = (preset, buffers) =>
+      smplr.loadInstrument(preset, { buffers, notesToLoad: undefined })
+  })(context)
+  // SplendidGrandPiano's own preset and defaults
+  const full = pianoToPreset({
+    baseUrl: sampleUrl,
+    formats: ['ogg'],
+    detune: 0,
+    decayTime: 0.5,
+  })
+  const buffers = new Map<string, AudioBuffer>()
+  const files = new Map<string, Promise<void>>()
+  const file = (name: string, urgent: boolean) => {
+    const url = `${sampleUrl}/${encodeURIComponent(sampleFile(name))}`
+    let loading = files.get(name)
+    if (loading) {
+      if (urgent) hurry(url)
+      return loading
+    }
+    loading = sampleRequest(
+      url,
+      async () => {
+        const response = await load(url)
+        if (!response.ok) throw new Error(`${response.status} ${url}`)
+        return response.arrayBuffer()
+      },
+      urgent,
+    )
+      .then((data) => context.decodeAudioData(data))
+      .then((buffer) => void buffers.set(name, buffer))
+      .catch((error: unknown) => {
+        // the key stays silent; a later request tries again
+        console.warn('Could not load a piano sample', error)
+        files.delete(name)
+      })
+    files.set(name, loading)
+    return loading
+  }
+  // hands smplr the decoded samples' regions, swapping them in at once;
+  // notes already sounding ring on. smplr keeps only its latest call, so
+  // waiting means waiting for whichever call is the latest.
+  const playable = new Set<string>()
+  let latest = Promise.resolve()
+  const refresh = () => {
+    for (const name of buffers.keys()) playable.add(name)
+    latest = commit(
+      {
+        ...full,
+        groups: full.groups.map((group) => ({
+          ...group,
+          regions: group.regions.filter((r) => playable.has(r.sample)),
+        })),
+      },
+      buffers,
+    )
+  }
+  const settled = async () => {
+    let current
+    do await (current = latest)
+    while (current !== latest)
+  }
+  // the background's samples go in a few at a time, as each hand-over
+  // costs a moment of the main thread
+  let later: ReturnType<typeof setTimeout> | undefined
+  const refreshLater = () => {
+    later ??= setTimeout(() => {
+      later = undefined
+      refresh()
+    }, 500)
+  }
+  let rest = false
+  const loadRest = () => {
+    if (rest) return
+    rest = true
+    idle(() => {
+      for (const group of full.groups)
+        for (const { sample } of group.regions)
+          void file(sample, false).then(refreshLater)
+    })
+  }
+  /** Whether the piano can play every sample these notes need. */
+  const has = (notes: Strike[]) =>
+    samplesFor(full, notes).every((name) => playable.has(name))
+  /** Loads what these notes need ahead of everything else, then the rest
+   * of the piano in the background. */
+  const need = async (notes: Strike[]) => {
+    const names = samplesFor(full, notes).filter((n) => !playable.has(n))
+    if (names.length) {
+      screenLoads++
+      try {
+        await Promise.all(names.map((name) => file(name, true)))
+      } finally {
+        screenLoads--
+        pump()
+      }
+      refresh()
+    }
+    await settled()
+    loadRest()
+  }
+  return { context, piano, has, need }
+}
+
+/**
+ * Player on Web Audio with smplr's Splendid Grand Piano. `sampleUrl` is where
+ * the app serves the sample folder; sample files are named with "s" for "#".
+ * `load` fetches a sample (a WebView reading the app's own files passes one
+ * that can read them).
+ */
+export function smplrPlayer(
+  sampleUrl: string,
+  load: (url: string) => Promise<Response> = (url) => fetch(url),
+): Player {
+  let context: AudioContext | undefined
+  let piano: ReturnType<typeof sharedPiano>['piano'] | undefined
+  let seq: ReturnType<typeof Sequencer> | undefined
+  // builds the loaded piece's sequencer for a new run
+  let fresh = () => {}
+  // where play() starts when the sequencer is not running
+  let pausedAt = 0
+  // the load asked for last: an earlier one still fetching its samples
+  // leaves the player to it
+  let loads = 0
+  let tempo = 1
+  let loop: LoopRange | null = null
+  // the piece's own end, in ticks: the sequencer ends playback at its loop
+  // end even with looping off, so that is put back when not looping
+  let pieceEnd = 0
+  // the loop the sequencer goes back at, when playback started before its end
+  let looping: LoopRange | null = null
+  let metronome = false
+  let appSound = true
+  // the smoothed clock (see smoothMs)
+  let anchorMs = 0
+  let anchorAt = 0
+  let lastAudioMs = -1
+  let anchored = false
+  let shown = 0
+  const muted = new Set<string>()
+  // the lead-in's clicks, through their own gain so the metronome switch
+  // mutes them and dropping it silences the ones still to come
+  let counting: GainNode | undefined
+  const dropCountIn = () => {
+    counting?.disconnect()
+    counting = undefined
+  }
+
+  const ticksNow = () => {
+    if (!seq) return toTicks(pausedAt)
+    const [bar, beat, tick] = seq.position.split(':').map(Number)
+    return ((bar! - 1) * 4 + (beat! - 1)) * PPQ + tick!
+  }
+  // The audio clock moves in steps of the output buffer (about 90 ms in an
+  // Android WebView), so a playhead drawn from it stutters. The position
+  // runs instead on performance.now() at the tempo, from an anchor taken
+  // when the audio clock first moves after play or a seek (the audio starts
+  // a little after play() returns) and pulled gently towards each new
+  // reading after that; a jump (a loop going back, a repeat) moves the
+  // anchor at once. It never steps back otherwise, so the playhead moves
+  // smoothly every frame, in time with what is heard (heardMs).
+  const SNAP_MS = 250
+  const PULL = 0.15
+  const reanchor = (ms: number) => {
+    shown = ms
+    anchored = false
+    lastAtMs = -1
+    jumped = false
+    lastAudioMs = heardMs()
+  }
+  // How long sound takes from Web Audio to the speaker, in seconds. The
+  // output timestamp measures it (the audio time being heard against the
+  // audio time being scheduled); each reading is rough, so it is averaged
+  // over about a second. Without a timestamp the context's own figure is
+  // used.
+  let latency: number | undefined
+  const outputLatency = () => {
+    if (!context) return 0
+    const stamp = context.getOutputTimestamp?.()
+    const reported = (context.outputLatency || 0) + context.baseLatency
+    if (!stamp?.contextTime || !stamp.performanceTime) return reported
+    const heard =
+      stamp.contextTime + (performance.now() - stamp.performanceTime) / 1000
+    const measured = context.currentTime - heard
+    if (measured < 0 || measured > 1) return latency ?? reported
+    latency =
+      latency === undefined ? measured : latency + (measured - latency) * 0.02
+    return latency
+  }
+  // what is heard now: the sequencer's time less the output's latency. Just
+  // after the sequencer jumps back to a loop's start, what is heard is still
+  // the loop's end; playback that only entered the loop from before it is
+  // not a jump.
+  let lastAtMs = -1
+  let jumped = false
+  const heardMs = () => {
+    const at = toMs(ticksNow())
+    if (lastAtMs >= 0 && at < lastAtMs) jumped = true
+    lastAtMs = at
+    const heard = at - outputLatency() * 1000 * tempo
+    if (jumped && looping && heard < looping.startMs && at >= looping.startMs)
+      return heard + (looping.endMs - looping.startMs)
+    jumped = false
+    return heard
+  }
+  const smoothMs = () => {
+    const audioMs = heardMs()
+    const now = performance.now()
+    const moved = audioMs !== lastAudioMs
+    lastAudioMs = audioMs
+    if (!anchored) {
+      // the music has not started yet: stay where it starts
+      if (!moved || audioMs < shown) return shown
+      anchored = true
+      anchorMs = audioMs
+      anchorAt = now
+      return (shown = audioMs)
+    }
+    let ms = anchorMs + (now - anchorAt) * tempo
+    if (moved) {
+      const error = audioMs - ms
+      if (Math.abs(error) > SNAP_MS) {
+        anchorMs = audioMs
+        anchorAt = now
+        return (shown = audioMs)
+      }
+      anchorMs += error * PULL
+      ms += error * PULL
+    }
+    // the clock runs on at the loop's end before the audio's jump back is
+    // heard; it goes back with it, never into the bar after the loop
+    if (looping && ms >= looping.endMs) {
+      ms = looping.startMs + (ms - looping.endMs)
+      anchorMs = ms
+      anchorAt = now
+      return (shown = ms)
+    }
+    return (shown = Math.max(shown, ms))
+  }
+  // the sequencer loops only for playback from before the loop's end; from
+  // after it, playback goes on to the end of the piece
+  const armLoop = (fromMs: number) => {
+    if (!seq) return
+    const on = loop !== null && fromMs < loop.endMs
+    looping = on ? loop : null
+    seq.loop = on
+    seq.loopStart = on ? toTicks(loop!.startMs) : 0
+    seq.loopEnd = on ? toTicks(loop!.endMs) : pieceEnd
+  }
+  const setLoop = (range: LoopRange | null) => {
+    loop = range
+    if (seq) armLoop(seq.state === 'playing' ? smoothMs() : pausedAt)
+  }
+  const applyMutes = () => {
+    for (const id of [...PARTS, 'metronome']) {
+      const off = id === 'metronome' ? !metronome : !appSound || muted.has(id)
+      if (off) seq?.muteTrack(id)
+      else seq?.unmuteTrack(id)
+    }
+  }
+
+  return {
+    async load(score: PlaybackScore) {
+      const mine = ++loads
+      const shared = sharedPiano(sampleUrl, load)
+      ;({ context, piano } = shared)
+      // ready once every sample the piece strikes is decoded
+      await shared.need(score.notes)
+      if (mine !== loads) return
+      seq?.stop()
+      const ctx = context
+      const instrument = piano
+      // smplr's Sequencer times the piece's end with a timer that stopping,
+      // pausing or seeking never clears, so each run gets its own sequencer
+      // and a stale timer only stops the run it belonged to
+      fresh = () => {
+        const s = Sequencer(ctx, { bpm: BASE_BPM * tempo, ppq: PPQ })
+        const passes: Set<unknown>[] = []
+        const track = (sound: SequencerInstrument) => {
+          const started = new Set<unknown>()
+          passes.push(started)
+          return oncePerPass(sound, started)
+        }
+        s.on('loop', () => passes.forEach((started) => started.clear()))
+        for (const part of PARTS) {
+          const notes: SequencerNote[] = score.notes
+            .filter((n) => n.part === part)
+            .map((n) => ({
+              note: n.pitch,
+              at: toTicks(n.timeMs),
+              duration: Math.max(1, toTicks(n.durationMs)),
+              velocity: n.velocity,
+            }))
+          s.addTrack(track(instrument), notes, { id: part })
+        }
+        const clicks = score.beats.map((b) => ({
+          note: b.downbeat ? 'downbeat' : 'beat',
+          at: toTicks(b.timeMs),
+        }))
+        s.addTrack(track(clickInstrument(ctx)), clicks, { id: 'metronome' })
+        pieceEnd = s.loopEnd
+        s.on('end', () => {
+          if (seq === s) pausedAt = 0
+        })
+        seq = s
+        applyMutes()
+      }
+      fresh()
+      setLoop(loop)
+      pausedAt = 0
+    },
+    play(fromMs?: number) {
+      if (!seq || !context) return
+      void context.resume()
+      dropCountIn()
+      if (fromMs !== undefined) pausedAt = fromMs
+      if (seq.state === 'paused') seq.stop()
+      if (seq.state !== 'playing') fresh()
+      armLoop(pausedAt)
+      seq.start(toTicks(pausedAt))
+      reanchor(pausedAt)
+    },
+    pause() {
+      dropCountIn()
+      if (seq?.state !== 'playing') return
+      // go on later from what was heard last
+      pausedAt = smoothMs()
+      seq.pause()
+    },
+    stop() {
+      dropCountIn()
+      seq?.stop()
+      pausedAt = 0
+    },
+    seek(timeMs: number) {
+      dropCountIn()
+      pausedAt = timeMs
+      if (seq?.state === 'playing') {
+        // notes already scheduled ring on, as they would after a seamless seek
+        seq.pause()
+        fresh()
+        armLoop(timeMs)
+        seq.start(toTicks(timeMs))
+      } else {
+        armLoop(timeMs)
+        if (seq?.state === 'paused') seq.stop()
+      }
+      reanchor(timeMs)
+    },
+    setTempo(factor: number) {
+      // the clock goes on from here at the new tempo
+      if (seq?.state === 'playing') {
+        anchorMs = smoothMs()
+        anchorAt = performance.now()
+      }
+      tempo = factor
+      if (seq) seq.bpm = BASE_BPM * factor
+    },
+    setLoop,
+    setMuted(part: Part, on: boolean) {
+      if (on) muted.add(part)
+      else muted.delete(part)
+      applyMutes()
+    },
+    setMetronome(on: boolean) {
+      metronome = on
+      applyMutes()
+      if (counting) counting.gain.value = on ? 1 : 0
+    },
+    countIn(beats: number, beatMs: number) {
+      if (!context) return
+      void context.resume()
+      dropCountIn()
+      counting = context.createGain()
+      counting.gain.value = metronome ? 1 : 0
+      counting.connect(context.destination)
+      const click = clickInstrument(context, counting)
+      for (let i = 0; i < beats; i++)
+        click.start({
+          note: i === 0 ? 'downbeat' : 'beat',
+          time: context.currentTime + (i * beatMs) / 1000,
+        })
+    },
+    setAppSound(on: boolean) {
+      appSound = on
+      applyMutes()
+    },
+    position() {
+      return seq?.state === 'playing' ? smoothMs() : pausedAt
+    },
+    playing() {
+      return seq?.state === 'playing'
+    },
+  }
+}
+
+/**
+ * Note sounds on the player's piano (the same samples, loaded once): a
+ * struck note rings for at most 1.8 s, a chord a little softer so it stays
+ * clear. The first play must follow a user gesture, which lets the browser
+ * start the audio.
+ */
+export function smplrNoteSound(
+  sampleUrl: string,
+  load: (url: string) => Promise<Response> = (url) => fetch(url),
+): NoteSound {
+  const velocity = (pitches: number[]) => (pitches.length > 1 ? 76 : 89)
+  const strikes = (pitches: number[]) =>
+    pitches.map((pitch) => ({ pitch, velocity: velocity(pitches) }))
+  // without a list, a single note or a chord on any key
+  const anyKey = Array.from({ length: 88 }, (_, i) => [
+    { pitch: 21 + i, velocity: 89 },
+    { pitch: 21 + i, velocity: 76 },
+  ]).flat()
+  return {
+    load: (sounds) =>
+      sharedPiano(sampleUrl, load).need(sounds?.flatMap(strikes) ?? anyKey),
+    play(pitches) {
+      const { context, piano, has, need } = sharedPiano(sampleUrl, load)
+      void context.resume()
+      const strike = () => {
+        for (const note of pitches)
+          piano.start({ note, velocity: velocity(pitches), duration: 1.8 })
+      }
+      if (has(strikes(pitches))) strike()
+      else void need(strikes(pitches)).then(strike)
+    },
+  }
+}

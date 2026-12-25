@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exported files handed to the share sheet (platform-native score-exporter.ts),
+     and the camera app's photo for the import (photo-picker.ts) -->
+<paths>
+	<cache-path name="export" path="export/" />
+	<cache-path name="photos" path="photos/" />
+</paths>

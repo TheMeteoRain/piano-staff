@@ -2,3 +2,9 @@ node_modules
 .vscode
 coverage
 **/.DS_Store
+# not part of the web build
+penpot
+.impeccable
+apps/desktop/src-tauri/target
+# served by the backend (docs/backend.md, Shared)
+data

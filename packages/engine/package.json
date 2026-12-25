@@ -1,0 +1,16 @@
+{
+  "name": "@piano-staff/engine",
+  "private": true,
+  "type": "module",
+  "description": "Music engine: Verovio, smplr playback, pedal, playhead clock.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./player": "./src/player.ts",
+    "./samples": "./src/samples.ts"
+  },
+  "dependencies": {
+    "@piano-staff/core": "workspace:*",
+    "smplr": "^1.1.0",
+    "verovio": "^6.3.0"
+  }
+}

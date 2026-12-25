@@ -1,0 +1,108 @@
+# Collections on the phone: the Collections screen, a collection made on its
+# own (it opens, empty), Add pieces, starring it into the Collections tab's
+# sheet, a piece's Add to collection with its mark, renaming and deleting.
+# Push the test score first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+
+# a piece to collect
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '1 score'
+    timeout: 30000
+
+# the Collections screen with none yet (the import sheet has gone first)
+- waitForAnimationToEnd
+- tapOn:
+    id: 'tab-collections'
+- extendedWaitUntil:
+    visible: 'All collections, 0'
+    timeout: 5000
+- tapOn: 'All collections, 0'
+- waitForAnimationToEnd
+- assertVisible: 'No collections yet'
+
+# a collection made on its own opens, empty
+- tapOn: 'New collection'
+- waitForAnimationToEnd
+- inputText: 'Recital in May'
+- tapOn: 'Create'
+- waitForAnimationToEnd
+- assertVisible: 'Recital in May is empty'
+- assertVisible: 'No scores yet · a collection'
+
+# Add pieces chooses from the whole Library
+- tapOn: 'Add pieces'
+- assertVisible: 'Add to Recital in May · '
+- tapOn: 'Scheiden und Meiden.*'
+- tapOn: 'Add to Recital in May'
+- assertVisible: 'Scheiden und Meiden added to Recital in May'
+- assertVisible: '1 score · a collection'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden, .*Johannes Brahms.*, F major or D minor · 3/4 · 80 bpm, .*'
+    timeout: 20000
+
+# back on the Collections screen, the row and its star
+- tapOn: 'Collections'
+- waitForAnimationToEnd
+- assertVisible: '1 collection · a piece can be in several'
+- assertVisible: 'Recital in May, 1 score'
+- tapOn: 'Star Recital in May'
+
+# the starred collection lists in the tab's sheet and opens from it
+- tapOn:
+    id: 'tab-collections'
+- waitForAnimationToEnd
+- assertVisible: 'Starred'
+- tapOn: 'Recital in May, 1 score'
+- waitForAnimationToEnd
+- assertVisible: '1 score · a collection'
+
+# the collection's sheet renames it in the platform's prompt (its cursor
+# starts at the front of the name)
+- tapOn: 'More for Recital in May'
+- waitForAnimationToEnd
+- tapOn: 'Rename'
+- inputText: 'Spring '
+- tapOn: 'RENAME'
+- assertVisible: 'Spring Recital in May'
+
+# the Library row carries the collection mark; a piece's sheet names it
+- tapOn: 'Library'
+- tapOn: 'Backlog 1'
+- assertVisible: 'Scheiden und Meiden, In 1 collection: Spring Recital in May.*'
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Add to collection, Spring Recital in May'
+- waitForAnimationToEnd
+- tapOn: 'Spring Recital in May'
+- back
+- assertVisible: 'Scheiden und Meiden, Johannes Brahms.*'
+
+# deleting the collection keeps its pieces and goes back to Collections
+- tapOn:
+    id: 'tab-collections'
+- waitForAnimationToEnd
+- tapOn: 'All collections, 1'
+- waitForAnimationToEnd
+- tapOn: 'Spring Recital in May, 0 scores'
+- tapOn: 'More for Spring Recital in May'
+- waitForAnimationToEnd
+- tapOn: 'Delete collection'
+- waitForAnimationToEnd
+- assertVisible: 'No collections yet'
+- tapOn: 'Library'
+- assertVisible: '1 score · 1 in backlog'
+- assertVisible: 'Scheiden und Meiden, Johannes Brahms.*'

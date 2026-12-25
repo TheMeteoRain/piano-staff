@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "the default permissions, and printing a score (window.print)",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:webview:allow-print"]
+}

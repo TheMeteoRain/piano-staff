@@ -1,0 +1,371 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@piano-staff/tokens/tokens.css';
+
+/* the music font for ♭ ♮ ♯ in text, which Figtree has no glyphs for; the
+   browser fetches it only for those characters. It is Bravura Text cut down
+   to those three glyphs (4 KB instead of 448 KB), renamed as the font's
+   licence asks of a modified Bravura (OFL-1.1, Reserved Font Name) */
+@font-face {
+  font-family: 'Accidentals Text';
+  src: url('./fonts/AccidentalsText.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+266D-266F;
+}
+
+/* dark: the same rule as the theme tokens: the device setting, unless data-theme pins one */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+  &:where(:root[data-theme='dark'] *) {
+    @slot;
+  }
+}
+
+/* the full 224px sidebar: from the "sidebar" shell width, and inside the
+   navigation drawer at any width (data-side="full") */
+@custom-variant full-side {
+  @container shell (min-width: 1100px) {
+    @slot;
+  }
+  &:where([data-side='full'], [data-side='full'] *) {
+    @slot;
+  }
+}
+
+/*
+ * Tailwind reads the design roles from the generated tokens. Its default
+ * palette is removed so only roles can colour a shape (DESIGN.md, The
+ * Placeholder Rule).
+ */
+@theme inline {
+  /* spacing in px, not rem: the root type is 15px, and sizes mean what
+     DESIGN.md says (h-11 is 44px) */
+  --spacing: 4px;
+  --color-*: initial;
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-nav-hover: var(--nav-hover);
+  --color-accent-soft-solid: var(--accent-soft-solid);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-mark: var(--warn-mark);
+  --color-measure-hover: var(--measure-hover);
+  --color-ok: var(--ok);
+  --color-ground: var(--ground);
+  --color-side: var(--side);
+  --color-card: var(--card);
+  --color-card-hover: var(--card-hover);
+  --color-thumb: var(--thumb);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-hair: var(--hair);
+  --color-hair-strong: var(--hair-strong);
+  --color-track: var(--track);
+  --color-scrim: var(--scrim);
+  --color-tabbar: var(--tabbar);
+  --color-card-50: var(--card-50);
+  --color-card-60: var(--card-60);
+  --color-accent-soft-60: var(--accent-soft-60);
+  --color-warn-outline: var(--warn-outline);
+  --color-staff: var(--staff);
+  --color-note: var(--note);
+  --color-page-line: var(--page-line);
+  --color-page-ink: var(--page-ink);
+  --color-tag-private: var(--tag-private);
+  --color-on-tag-private: var(--on-tag-private);
+  --color-hand-left: var(--hand-left);
+  --color-on-hand-left: var(--on-hand-left);
+  --color-lane-loop: var(--lane-loop);
+  --color-piano-white-key: var(--piano-white-key);
+  --color-piano-black-key: var(--piano-black-key);
+  --color-piano-key-edge: var(--piano-key-edge);
+  --color-piano-white-key-hover: var(--piano-white-key-hover);
+  --color-piano-white-key-pressed: var(--piano-white-key-pressed);
+  --color-piano-black-key-hover: var(--piano-black-key-hover);
+  --color-piano-black-key-pressed: var(--piano-black-key-pressed);
+  --color-piano-label: var(--piano-label);
+  --color-piano-label-c: var(--piano-label-c);
+  --color-piano-correct: var(--piano-correct);
+  --color-piano-wrong: var(--piano-wrong);
+  --color-piano-correct-tint: var(--piano-correct-tint);
+  --color-piano-wrong-tint: var(--piano-wrong-tint);
+  --color-piano-lit-right: var(--piano-lit-right);
+  --color-piano-lit-left: var(--piano-lit-left);
+
+  --font-sans: 'Figtree Variable', 'Accidentals Text', system-ui, sans-serif;
+
+  --text-display: 34px;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 700;
+  --text-headline: 22px;
+  --text-headline--line-height: 1.1;
+  --text-headline--letter-spacing: -0.02em;
+  --text-headline--font-weight: 700;
+  --text-section: 18px;
+  --text-section--line-height: 22px;
+  --text-section--letter-spacing: -0.01em;
+  --text-section--font-weight: 700;
+  --text-title: 16px;
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-control: 14px;
+  --text-control--line-height: 1.35;
+  --text-meta: 13px;
+  --text-meta--line-height: 1.35;
+  --text-label: 12px;
+  --text-label--line-height: 1.3;
+  --text-tab: 11px;
+  --text-tab--line-height: 1.2;
+
+  --radius-xs: var(--rounded-xs);
+  --radius-sm: var(--rounded-sm);
+  --radius-control: var(--rounded-control);
+  --radius-card: var(--rounded-card);
+
+  --shadow-rest: var(--elevation-rest);
+  --shadow-raised: var(--elevation-raised);
+  --shadow-knob: var(--elevation-knob);
+
+  /* Dialog, bottom-sheet and menu motion */
+  --animate-fade-in: fade-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-out: fade-in 150ms ease-in reverse;
+  --animate-pop-in: pop-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-pop-out: pop-in 150ms ease-in reverse;
+  --animate-bar-in: bar-in 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-page-in: page-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  --animate-rise-in: rise-in 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise-out: rise-in 200ms ease-in reverse;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  --animate-side-in: side-in 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-side-out: side-in 200ms ease-in reverse;
+  @keyframes side-in {
+    from {
+      opacity: 0;
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  /* Waiting (DESIGN.md, Screen-state patterns › Waiting) */
+  --animate-wait-slide: wait-slide 1.4s ease-in-out infinite alternate;
+  --animate-wait-sheen: wait-sheen 1.6s linear infinite;
+  --animate-wait-pulse: wait-pulse 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  @keyframes wait-slide {
+    to {
+      /* a 30% segment across the remaining 70% */
+      transform: translateX(233.33%);
+    }
+  }
+  @keyframes wait-sheen {
+    from {
+      left: -40px;
+    }
+    to {
+      left: 100%;
+    }
+  }
+  /* a 34px ring that starts at the 22px step dot's size */
+  @keyframes wait-pulse {
+    from {
+      transform: scale(calc(22 / 34));
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Widths of the app shell (a container): rail from 700, sidebar from 1100 */
+  --container-rail: 700px;
+  --container-sidebar: 1100px;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    caret-color: var(--accent);
+    scrollbar-color: var(--hair-strong) transparent;
+  }
+  /* everything clickable shows the hand (Tailwind's reset gives buttons the
+     arrow); a control that drags or reads as data sets its own cursor */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select,
+  label:has(> input[type='file']) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* the control a helper tip points at (shared/ui/guide, Tip) */
+  [data-tip-target] {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* Settings › Music in dark mode › Match theme: notation surfaces keep the
+   theme's roles instead of re-declaring the White Paper ones (tokens.css);
+   printed music stays on white paper */
+:root[data-paper='match'] .paper:not(.print-score) {
+  --thumb: inherit;
+  --card: inherit;
+  --ink: inherit;
+  --ink-2: inherit;
+  --hair: inherit;
+  --hair-strong: inherit;
+  --track: inherit;
+  --staff: inherit;
+  --note: inherit;
+  --page-line: inherit;
+  --page-ink: inherit;
+  --accent: inherit;
+  --on-accent: inherit;
+  --accent-soft: inherit;
+  --warn: inherit;
+  --warn-soft: inherit;
+  --warn-mark: inherit;
+  --measure-hover: inherit;
+}
+
+/* The white paper under notation that sits straight on a tile, and its
+   margin: none where the tile itself is the paper (light, Match theme) */
+body {
+  --tile-paper: transparent;
+  --tile-paper-inset: 0px;
+}
+:root:not([data-paper='match']) body {
+  @variant dark {
+    --tile-paper: var(--neutral-0);
+    --tile-paper-inset: 10px;
+  }
+}
+
+/* a page drawn as an image (black on clear) turns light with it */
+:root[data-paper='match'] .score-page {
+  @variant dark {
+    filter: invert(1);
+  }
+}
+
+/* the player bar at the bottom of the shell, while a page shows it */
+#shell {
+  --player-bar: 0px;
+  --under-main: calc(20px + var(--tab-bar) + env(safe-area-inset-bottom));
+  @variant @rail/shell {
+    --under-main: 28px;
+  }
+}
+#shell:has(#shell-bar > *) {
+  --player-bar: var(--player-height);
+  --under-main: 12px;
+}
+
+/* The camera's chrome is dark in every theme (DESIGN.md, Import from
+   photos · Camera): the dark theme's roles, re-declared on it */
+.dark-chrome {
+  --accent: var(--accent-300);
+  --on-accent: var(--accent-950);
+  --accent-soft: rgba(143, 157, 255, 0.14);
+  --ground: var(--neutral-950);
+  --side: var(--neutral-975);
+  --card: var(--neutral-900);
+  --ink: var(--neutral-100);
+  --ink-2: var(--neutral-400);
+  --hair: rgba(193, 204, 254, 0.09);
+  --hair-strong: rgba(193, 204, 254, 0.18);
+  --track: rgba(255, 255, 255, 0.09);
+}
+
+/* Travelling lights (DESIGN.md, Motion › Travelling lights): two soft accent
+   lights circle an element's outline, slowly and without end, to draw the
+   eye to something that just appeared at the edge of the page (the choosing
+   bar). The element needs `position: relative` and a radius; the lights are
+   a 1.5px ring over its border and never take clicks. */
+@property --lights-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes lights-travel {
+  to {
+    --lights-angle: 360deg;
+  }
+}
+@utility travelling-lights {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--lights-angle),
+      transparent 0deg,
+      var(--accent) 35deg,
+      transparent 80deg,
+      transparent 180deg,
+      var(--accent) 215deg,
+      transparent 260deg,
+      transparent 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0.75;
+    pointer-events: none;
+    animation: lights-travel 6s linear infinite;
+  }
+}

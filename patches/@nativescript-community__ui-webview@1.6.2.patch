@@ -1,0 +1,78 @@
+diff --git a/index.android.js b/index.android.js
+index 96cb5633c994c2b1857351c53a48fe95ca2da426..187921d8b98e5a9bda68ac268d94deb20faea2a6 100644
+--- a/index.android.js
++++ b/index.android.js
+@@ -97,69 +97,10 @@ function initializeWebViewClient() {
+         }
+         return false;
+     };
+-    WebViewExtClientImpl.prototype.shouldInterceptRequest = function (view, request) {
+-        try {
+-            var owner = this.owner.get();
+-            if (!owner) {
+-                if (Trace.isEnabled()) {
+-                    Trace.write('WebViewExtClientImpl.shouldInterceptRequest() - no owner', WebViewTraceCategory, Trace.messageType.warn);
+-                }
+-                return _super.prototype.shouldInterceptRequest.call(this, view, request);
+-            }
+-            var url = void 0;
+-            if (typeof request === 'string') {
+-                url = request;
+-            }
+-            else if (typeof request === 'object') {
+-                url = request.getUrl().toString();
+-            }
+-            if (typeof url !== 'string') {
+-                if (Trace.isEnabled()) {
+-                    Trace.write("WebViewClientClass.shouldInterceptRequest(\"".concat(url, "\") - is not a string"), WebViewTraceCategory, Trace.messageType.info);
+-                }
+-                return _super.prototype.shouldInterceptRequest.call(this, view, request);
+-            }
+-            if (!url.startsWith(owner.interceptScheme)) {
+-                return _super.prototype.shouldInterceptRequest.call(this, view, request);
+-            }
+-            var filepath = owner.getRegisteredLocalResource(url);
+-            if (!filepath) {
+-                if (Trace.isEnabled()) {
+-                    Trace.write("WebViewClientClass.shouldInterceptRequest(\"".concat(url, "\") - no matching file"), WebViewTraceCategory, Trace.messageType.info);
+-                }
+-                return _super.prototype.shouldInterceptRequest.call(this, view, request);
+-            }
+-            if (!File.exists(filepath)) {
+-                if (Trace.isEnabled()) {
+-                    Trace.write("WebViewClientClass.shouldInterceptRequest(\"".concat(url, "\") - file: \"").concat(filepath, "\" doesn't exists"), WebViewTraceCategory, Trace.messageType.info);
+-                }
+-                return _super.prototype.shouldInterceptRequest.call(this, view, request);
+-            }
+-            var tnsFile = File.fromPath(filepath);
+-            var javaFile = new java.io.File(tnsFile.path);
+-            var stream = new java.io.FileInputStream(javaFile);
+-            var ext = tnsFile.extension.substring(1).toLowerCase();
+-            var mimeType = extToMimeType.get(ext) || 'application/octet-stream';
+-            var encoding = extToBinaryEncoding.has(ext) || mimeType === 'application/octet-stream' ? 'binary' : 'UTF-8';
+-            if (Trace.isEnabled()) {
+-                Trace.write("WebViewClientClass.shouldInterceptRequest(\"".concat(url, "\") - file: \"").concat(filepath, "\" mimeType:").concat(mimeType, " encoding:").concat(encoding), WebViewTraceCategory, Trace.messageType.info);
+-            }
+-            var response = new android.webkit.WebResourceResponse(mimeType, encoding, stream);
+-            if (sdkVersion() < 21 || !response.getResponseHeaders) {
+-                return response;
+-            }
+-            var responseHeaders = response.getResponseHeaders();
+-            if (!responseHeaders) {
+-                responseHeaders = new java.util.HashMap();
+-            }
+-            responseHeaders.put('Access-Control-Allow-Origin', '*');
+-            response.setResponseHeaders(responseHeaders);
+-            return response;
+-        }
+-        catch (e) {
+-            return null;
+-        }
+-    };
++    // No shouldInterceptRequest: Android calls it on a background thread for
++    // every file a page loads, and a garbage collection at that moment makes
++    // the runtime lose the client and the app crash ("Cannot find runtime for
++    // instance"). It only served x-local:// files, which this app doesn't use.
+     WebViewExtClientImpl.prototype.onPageStarted = function (view, url, favicon) {
+         _super.prototype.onPageStarted.call(this, view, url, favicon);
+         var owner = this.owner.get();

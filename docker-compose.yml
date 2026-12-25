@@ -8,3 +8,38 @@ services:
     container_name: piano-staff-frontend
     ports:
       - '8080:80'
+
+  # Development only: receives the photo import telemetry (OTLP/HTTP on
+  # 4318, through the Vite dev server's /__dev/otlp proxy) and writes it as
+  # JSON lines to .omr-captures/telemetry/. README, Photo import captures.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.162.0
+    container_name: piano-staff-otel-collector
+    command: ['--config=/etc/otelcol/config.yaml']
+    user: '${UID:-1000}:${GID:-1000}'
+    volumes:
+      - ./dev/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+      - ./.omr-captures/telemetry:/data
+    ports:
+      - '127.0.0.1:4318:4318'
+
+  # The same collector that also sends to Grafana Cloud (dev/otel-collector
+  # .grafana.yaml); run instead of otel-collector with
+  # `docker compose --profile grafana up -d otel-collector-grafana`
+  otel-collector-grafana:
+    profiles: [grafana]
+    image: otel/opentelemetry-collector-contrib:0.162.0
+    container_name: piano-staff-otel-collector-grafana
+    command:
+      [
+        '--config=/etc/otelcol/config.yaml',
+        '--config=/etc/otelcol/grafana.yaml',
+      ]
+    user: '${UID:-1000}:${GID:-1000}'
+    env_file: .env
+    volumes:
+      - ./dev/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+      - ./dev/otel-collector.grafana.yaml:/etc/otelcol/grafana.yaml:ro
+      - ./.omr-captures/telemetry:/data
+    ports:
+      - '127.0.0.1:4318:4318'

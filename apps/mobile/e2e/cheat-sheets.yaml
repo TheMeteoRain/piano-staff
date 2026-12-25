@@ -1,0 +1,90 @@
+# The cheat sheets: a staff topic's Look up (Notes on the staff, its staff
+# switch and choosing landmarks), a key topic's (Key signatures), and the
+# Cheat sheets topic's Circle of fifths and Chords and scales.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Exercises'
+- tapOn: 'C4 to C6, ledger lines included'
+- tapOn: 'Look up'
+- extendedWaitUntil:
+    visible: 'Treble staff notes'
+    timeout: 10000
+- assertVisible: '.*Every note the drill uses.*'
+- assertVisible:
+    id: 'staff-chart'
+- assertVisible: '.*middle C, treble G'
+- assertVisible: '.*E G B D F'
+- takeScreenshot: notes-on-the-staff
+- tapOn: 'Bass'
+- assertVisible: 'Bass staff notes'
+- assertVisible: '.*G B D F A'
+- tapOn: 'Treble'
+
+# choosing a landmark: B4 joins the treble's, then Reset brings the defaults
+- tapOn: 'Choose landmarks'
+- assertVisible: '.*Tap the notes you want as landmarks.*'
+- tapOn: 'B4'
+- tapOn: 'Done'
+- assertVisible: '.*middle C, treble G, B4'
+- tapOn: 'Choose landmarks'
+- tapOn: 'Reset'
+- tapOn: 'Done'
+- assertVisible: '.*middle C, treble G'
+- back
+
+# a key topic's Look up
+- tapOn: 'Topic: Note reading'
+- tapOn: 'Key signatures'
+- tapOn: 'Tap to select mode'
+- tapOn: 'Look up'
+- extendedWaitUntil:
+    visible: 'Every major key and its relative minor.*'
+    timeout: 10000
+- assertVisible: 'No sharps or flats'
+- assertVisible: 'Order of sharps: F C G D A E B'
+- scrollUntilVisible:
+    element: 'Order of flats: B E A D G C F'
+- back
+
+# the Cheat sheets topic
+- tapOn: 'Topic: Key signatures'
+- tapOn: 'Cheat sheets'
+- tapOn: 'Open Circle of fifths'
+- extendedWaitUntil:
+    visible:
+      id: 'selected-key'
+    timeout: 10000
+- assertVisible: 'C major'
+- assertVisible: 'Relative minor: A minor'
+- takeScreenshot: circle-of-fifths
+- scrollUntilVisible:
+    element: 'Play majors'
+- tapOn: 'Play majors'
+- assertVisible: 'Stop'
+- tapOn: 'Stop'
+- assertVisible: 'Play majors'
+- back
+
+- tapOn: 'Next: Chords and scales'
+- tapOn: 'Open Chords and scales'
+- extendedWaitUntil:
+    visible: 'C major · right hand'
+    timeout: 10000
+- tapOn:
+    id: 'key-D'
+- assertVisible: 'D major · right hand'
+- tapOn:
+    id: 'key-E♭/D♯'
+- assertVisible: 'E♭ major · right hand'
+# the view plays the chord (Maestro can't hear it; the tap must not fail)
+- tapOn: 'Play E flat major.*'
+- tapOn: 'Scale'
+- assertVisible: 'E♭ major scale · right hand'
+- tapOn: 'Degrees'
+- assertVisible: 'E♭ major · I · E♭ major, the tonic'
+- tapOn: 'Staff'
+- assertVisible:
+    id: 'chart-panel'
+- takeScreenshot: chords-and-scales

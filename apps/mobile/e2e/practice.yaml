@@ -1,0 +1,162 @@
+# Practice on the phone: import a score, open it from the Library, play and
+# pause, follow the playhead again after scrolling away, loop measures, change
+# the tempo, mute a hand, show the pages as they print, touch the music (a
+# double tap jumps, a long press loops), switch to falling notes and back, then
+# reopen the piece where it was left. Push the test score first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+# Taps while the music plays don't wait for a still screen: the controls would
+# be gone by then.
+# The app logs "[practice] first page … ms" and "[practice] play to
+# playhead … ms" (adb logcat) for measuring on a device.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      controls: 10
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden'
+    timeout: 30000
+
+# open it: the sheet, its first bar and the player bar
+- tapOn: 'Start practising'
+- extendedWaitUntil:
+    visible: 'Measure 1 of 23'
+    timeout: 60000
+- assertVisible: 'Previous measure'
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 60000
+
+# play: the controls leave while the music plays; a tap on the music brings
+# them back, and the playhead has moved on
+- tapOn: 'Play'
+- extendedWaitUntil:
+    notVisible: 'Previous measure'
+    timeout: 15000
+- assertVisible: 'Tap the music for controls'
+
+# scrolled away from the playhead, the controls come back with the Follow
+# playhead chip, which follows again
+- swipe:
+    start: '50%,40%'
+    end: '50%,75%'
+- extendedWaitUntil:
+    visible: 'Follow playhead'
+    timeout: 10000
+- tapOn:
+    text: 'Follow playhead'
+    waitToSettleTimeoutMs: 200
+- tapOn:
+    text: 'Pause'
+    waitToSettleTimeoutMs: 200
+- assertNotVisible: 'Follow playhead'
+- assertVisible: 'Play'
+- assertNotVisible: 'Measure 1 of 23'
+
+# loop measures 2–3
+- tapOn: 'Loop, Off'
+- extendedWaitUntil:
+    visible: 'End measure'
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    text: 'Decrease'
+    index: 1
+- tapOn: '.*Loop these measures.*'
+- assertVisible: 'On'
+- tapOn: 'Done'
+- waitForAnimationToEnd
+- assertVisible: 'Loop, .*'
+
+# slower
+- tapOn: 'Tempo, .*'
+- waitForAnimationToEnd
+- tapOn: 'Decrease'
+- assertVisible: '95% of .*'
+- tapOn: 'Close'
+- waitForAnimationToEnd
+
+# the left hand alone
+- tapOn: 'Hands, RH \+ LH'
+- waitForAnimationToEnd
+- assertVisible: 'Hear'
+- tapOn: 'Left'
+- tapOn: 'Close'
+- waitForAnimationToEnd
+- assertVisible: 'Hands, LH only'
+
+# the pages as they print, each with its number; kept until switched off
+- tapOn: 'More'
+- waitForAnimationToEnd
+- tapOn: 'Page breaks'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: 'Page 1 of .*'
+    timeout: 20000
+- takeScreenshot: practice-page-breaks
+- tapOn: 'More'
+- waitForAnimationToEnd
+- tapOn: 'Page breaks'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    notVisible: 'Page 1 of .*'
+    timeout: 20000
+
+# on the music: a double tap jumps to the measure, a long press loops it
+- tapOn: 'Loop, .*'
+- waitForAnimationToEnd
+- tapOn: '.*Loop these measures.*'
+- tapOn: 'Done'
+- waitForAnimationToEnd
+# (its line comes to the middle, where a measure further along is then tapped)
+- doubleTapOn:
+    point: '20%,45%'
+- waitForAnimationToEnd
+- copyTextFrom: 'Measure .* of 23'
+- evalScript: ${output.measure = maestro.copiedText}
+- doubleTapOn:
+    point: '85%,48%'
+- extendedWaitUntil:
+    notVisible: ${output.measure}
+    timeout: 5000
+- waitForAnimationToEnd
+- longPressOn:
+    point: '50%,45%'
+- extendedWaitUntil:
+    visible: 'Loop, \d+'
+    timeout: 5000
+- takeScreenshot: practice-long-press
+
+# falling notes and back
+- tapOn: 'Falling notes'
+- extendedWaitUntil:
+    visible: 'Falling notes view'
+    timeout: 10000
+- tapOn: 'Sheet'
+- assertNotVisible: 'Falling notes view'
+
+# back in the Library, moved to Learning, Continue shows where it was left
+# and reopens there
+- tapOn: 'Back to Library'
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Start learning'
+- extendedWaitUntil:
+    visible: 'Continue · measure .* of 23.*'
+    timeout: 10000
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'Measure .* of 23'
+    timeout: 60000
+- assertNotVisible: 'Measure 1 of 23'

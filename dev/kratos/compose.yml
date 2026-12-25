@@ -1,0 +1,34 @@
+# Local sign-in server for development: Ory Kratos with its data in Turso
+# (docker/kratos). Only apps/api talks to it, at http://127.0.0.1:4433.
+# TURSO_URL and TURSO_TOKEN come from dev/kratos/.env (not committed).
+#   docker compose -f dev/kratos/compose.yml run --rm migrate   (first time, and a new version)
+#   cp dev/kratos/local.template.yml dev/kratos/local.yml         (once)
+#   docker compose -f dev/compose.yml up -d                       (with the backend and Maestro)
+name: kratos-dev
+services:
+  kratos: &kratos
+    build: ../../docker/kratos
+    image: musical-sight-kratos
+    command: [serve, --dev, --watch-courier, -c, /config/kratos.yml, -c, /config/local.yml]
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - '127.0.0.1:4433:4433'
+    volumes:
+      - ./:/config:ro
+  # plays Google and catches the mail until there are real keys
+  stand-ins:
+    image: node:24-alpine
+    command: [node, /config/stand-ins.mjs]
+    init: true
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:9911:9911'
+    volumes:
+      - ./stand-ins.mjs:/config/stand-ins.mjs:ro
+  migrate:
+    <<: *kratos
+    command: [migrate, sql, up, --yes, --read-from-env, -c, /config/kratos.yml]
+    restart: 'no'
+    ports: []
+    profiles: [migrate]

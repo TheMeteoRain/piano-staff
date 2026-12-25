@@ -1,0 +1,13 @@
+{
+  "name": "desktop",
+  "private": true,
+  "description": "Desktop app (Tauri): wraps the tauri-mode build of apps/web",
+  "scripts": {
+    "tauri": "tauri",
+    "test:e2e": "tauri build --no-bundle && node --test --test-concurrency=1 e2e/*.e2e.ts"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.4",
+    "webdriverio": "^10.1.0"
+  }
+}

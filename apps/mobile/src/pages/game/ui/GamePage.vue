@@ -1,0 +1,182 @@
+<script setup lang="ts">
+// A drill, full screen over the tabs: the game bar over the note board
+// (note drills) or the choice board (keys and chords).
+// Answers come from the letter buttons, the on-screen piano and a MIDI
+// keyboard (notes and chords); with Note sounds on, each answer that counts
+// sounds the item asked. When the round is over its result is stored and
+// the results page replaces this one; back goes to Exercises.
+import { computed, onUnmounted, ref } from 'nativescript-vue'
+import {
+  drill as findDrill,
+  isTopic,
+  drillCardMei,
+  itemPitches,
+  midiAnswers,
+  playDrill,
+  seededRandom,
+  type Drill,
+} from '@piano-staff/core'
+import { useAdapters } from '@/shared/adapters'
+import { launchNumber } from '@/shared/lib/launch-arguments'
+import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
+import { fullScreen, goBack, openPage } from '@/shared/lib/navigation'
+import { GameBar } from '@/widgets/game-bar'
+import { TopicSwitcher } from '@/widgets/topic-switcher'
+import ChoiceBoard from './ChoiceBoard.vue'
+import NoteBoard from './NoteBoard.vue'
+
+const props = defineProps<{ drill: string }>()
+const { drillResults, thumbnails, noteSound, preferences } = useAdapters()
+// tests may give a question more time, so a slow device never answers for them
+const seconds = launchNumber('seconds')
+const drill = findDrill(props.drill) as Drill
+const seed = launchNumber('seed')
+// note drills move their notes at the speeds set in Settings
+const ms = (key: 'noteTravelSeconds' | 'noteWaitSeconds') =>
+  preferences.get(key) * 1000
+const answerMs = (seconds ?? preferences.get('noteAnswerSeconds')) * 1000
+const motion =
+  drill.kind === 'notes'
+    ? {
+        travelMs: ms('noteTravelSeconds'),
+        waitMs: ms('noteWaitSeconds'),
+        answerMs,
+        ownPace: preferences.get('ownPace'),
+      }
+    : undefined
+
+const tick = ref(0)
+const game = playDrill({
+  drill,
+  motion,
+  // every drill takes Settings › Time to answer
+  answerMs,
+  random: seed === undefined ? Math.random : seededRandom(seed),
+  weightMisses: preferences.get('weightMisses'),
+  // engraving this drill's card staff starts the score WebView first
+  ready: thumbnails.snippet(drillCardMei(drill.id), 100),
+  results: drillResults,
+  length: launchNumber('length') ?? preferences.get('roundLength'),
+  onChange: () => tick.value++,
+  onFinished: (result) =>
+    openPage('results', 'exercises', {
+      props: { id: result.id },
+      passing: true,
+    }),
+})
+onUnmounted(() => game.stop())
+
+const sounds = preferences.get('noteSounds')
+if (sounds && drill.kind !== 'keys')
+  noteSound.load().catch((error) => {
+    // the drill goes on without sound
+    console.warn('Could not load the piano', error)
+  })
+// every answer goes through here, so each one that counts sounds the item
+// asked
+function answer(given: string, exact = false) {
+  const counted = game.answer(given, exact)
+  if (counted && sounds) noteSound.play(itemPitches(drill.id, counted.item))
+}
+
+// a connected MIDI keyboard answers note and chord drills
+const { name: keyboard } = useMidiKeyboard(
+  drill.kind === 'keys' ? undefined : midiAnswers(drill.kind, answer),
+)
+
+const state = computed(() => {
+  void tick.value
+  const round = game.round
+  return {
+    phase: game.phase,
+    round,
+    last: game.last,
+    streak: game.streak,
+    secondsLeft: Math.ceil(game.secondsLeft),
+    answers: round ? [...round.answers] : [],
+  }
+})
+const strip = computed(() => {
+  const { round, answers } = state.value
+  if (!round) return undefined
+  return Array.from({ length: round.length }, (_, i) =>
+    i < answers.length ? (answers[i]!.correct ? 'right' : 'wrong') : 'todo',
+  ) as ('right' | 'wrong' | 'todo')[]
+})
+const question = computed(() => {
+  const { round, answers, phase } = state.value
+  if (!round) return undefined
+  const n = phase === 'answered' ? answers.length : answers.length + 1
+  return { n: Math.min(n, round.length), of: round.length }
+})
+const correct = computed(
+  () => state.value.answers.filter((a) => a.correct).length,
+)
+
+const close = () => goBack('exercises')
+</script>
+
+<template>
+  <Page actionBarHidden="true" @navigatedTo="fullScreen = true">
+    <GridLayout rows="auto, *" class="game">
+      <GameBar
+        row="0"
+        :title="drill.title"
+        :subtitle="drill.subtitle"
+        :tally="correct"
+        :question="question"
+        :strip="strip"
+        :timer="
+          state.phase === 'loading' || game.seconds === undefined
+            ? undefined
+            : {
+                secondsLeft: state.secondsLeft,
+                total: game.seconds,
+                frozen: state.phase !== 'asking',
+              }
+        "
+        @close="close"
+      >
+        <!-- a staff topic's title switches topic or mode -->
+        <template v-if="isTopic(drill.id)" #title>
+          <TopicSwitcher
+            :topic="drill.id"
+            mode="play"
+            :text="drill.title"
+            titleClass="game-bar-name"
+          />
+        </template>
+      </GameBar>
+      <NoteBoard
+        v-if="drill.kind === 'notes' && state.round"
+        row="1"
+        :drill="drill"
+        :round="state.round"
+        :phase="state.phase"
+        :last="state.last"
+        :streak="state.streak"
+        :moving="game.row"
+        :ownPace="!!motion?.ownPace"
+        :midi="keyboard"
+        @answer="answer"
+      />
+      <ChoiceBoard
+        v-else-if="state.round"
+        row="1"
+        :drill="drill"
+        :round="state.round"
+        :phase="state.phase"
+        :last="state.last"
+        :correct="correct"
+        :midi="keyboard"
+        @answer="answer"
+      />
+    </GridLayout>
+  </Page>
+</template>
+
+<style>
+.game {
+  padding-bottom: 16;
+}
+</style>

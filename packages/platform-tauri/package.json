@@ -1,0 +1,15 @@
+{
+  "name": "@piano-staff/platform-tauri",
+  "private": true,
+  "type": "module",
+  "description": "Tauri adapters for the core ports (desktop app).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@piano-staff/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@piano-staff/platform-fake": "workspace:*"
+  }
+}

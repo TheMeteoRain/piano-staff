@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Musical Sight: practise piano from real sheet music</title>
+    <meta
+      name="description"
+      content="Open a score, hear it played, slow it down and loop the bars that are hard. No ads, and it works offline."
+    />
+    <link rel="canonical" href="https://musicalsight.akash.fi/" />
+    <meta property="og:title" content="Musical Sight" />
+    <meta
+      property="og:description"
+      content="Practise piano from real sheet music."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://musicalsight.akash.fi/" />
+    <meta
+      property="og:image"
+      content="https://musicalsight.akash.fi/desk.webp"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#eef2f8"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#0a0d14"
+    />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="figtree-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="site.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <div class="field" aria-hidden="true"></div>
+    <main>
+      <div class="c">
+        <div class="col">
+          <a class="brand" href="/"
+            ><span class="mark"
+              ><svg viewBox="0 -873 566 1011" fill="currentColor">
+                <path
+                  d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+                ></path></svg></span
+            >Musical Sight</a
+          >
+          <h1>Practise piano from real sheet music</h1>
+          <p class="sub">
+            Open a score, hear it played, slow it down and loop the bars that
+            are hard. No ads, and it works offline.
+          </p>
+          <div class="card">
+            <div class="first">
+              <a class="btn main" id="main" href="https://piano.akash.fi"
+                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+                  /></svg
+                ><span>Open in your browser</span></a
+              >
+              <p id="under">Nothing to install, and it works offline too.</p>
+            </div>
+            <ul class="files">
+              <li data-os="windows">
+                <span class="n">Windows</span
+                ><span class="f">Installer (.exe) · 64‑bit</span
+                ><a
+                  class="btn"
+                  href="https://github.com/TheMeteoRain/piano-staff/releases/download/v__VERSION__/Musical-Sight___VERSION___x64-setup.exe"
+                  aria-label="Download for Windows"
+                  ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"
+                    /></svg
+                  >Download</a
+                >
+              </li>
+              <li data-os="linux">
+                <span class="n">Linux</span
+                ><span class="f">AppImage · 64‑bit</span
+                ><a
+                  class="btn"
+                  href="https://github.com/TheMeteoRain/piano-staff/releases/download/v__VERSION__/Musical-Sight___VERSION___amd64.AppImage"
+                  aria-label="Download for Linux"
+                  ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"
+                    /></svg
+                  >Download</a
+                >
+              </li>
+              <li
+                data-os="mac"
+                data-note="macOS stops it the first time. Allow it in System Settings, under Privacy &amp; Security."
+              >
+                <span class="n">Mac</span
+                ><span class="f">Disk image (.dmg) · Apple and Intel</span
+                ><a
+                  class="btn"
+                  href="https://github.com/TheMeteoRain/piano-staff/releases/download/v__VERSION__/Musical-Sight___VERSION___universal.dmg"
+                  aria-label="Download for Mac"
+                  ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"
+                    /></svg
+                  >Download</a
+                >
+              </li>
+              <li data-os="android">
+                <span class="n">Android</span
+                ><span class="f">App comes later</span
+                ><span class="soon">Not yet</span>
+              </li>
+              <li data-os="ios">
+                <span class="n">iPhone and iPad</span
+                ><span class="f">App comes later</span
+                ><span class="soon">Not yet</span>
+              </li>
+              <li>
+                <span class="n">Any browser</span
+                ><span class="f">Nothing to install · piano.akash.fi</span
+                ><a
+                  class="btn"
+                  href="https://piano.akash.fi"
+                  aria-label="Open in your browser"
+                  ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+                    /></svg
+                  >Open</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="peek">
+          <picture
+            ><source
+              media="(prefers-color-scheme: dark)"
+              srcset="desk-dark.webp" />
+            <img
+              src="desk.webp"
+              alt="The practice view: Chopin’s Waltz in A minor with the play controls under it"
+              width="2200"
+              height="1375"
+          /></picture>
+          <div class="ph">
+            <img
+              src="phone.webp"
+              alt="The practice view on a phone"
+              width="560"
+              height="1212"
+            />
+          </div>
+        </div>
+      </div>
+      <section class="imp" aria-labelledby="imp">
+        <h2 id="imp">Bring the music you already have</h2>
+        <div class="flow">
+          <svg class="wide" viewBox="0 0 1200 426" aria-hidden="true">
+            <path class="wire" d="M270 38C370 38 350 130 450 130"></path>
+            <path class="wire" d="M270 130H450"></path>
+            <path class="wire" d="M270 222C370 222 350 130 450 130"></path>
+            <path class="wire" d="M270 388H850"></path>
+            <path class="stave" d="M690 118H850"></path>
+            <path class="stave" d="M690 124H850"></path>
+            <path class="stave" d="M690 130H850"></path>
+            <path class="stave" d="M690 136H850"></path>
+            <path class="stave" d="M690 142H850"></path>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="0s"
+                repeatCount="indefinite"
+                path="M270 38C370 38 350 130 450 130"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-1.8s"
+                repeatCount="indefinite"
+                path="M270 38C370 38 350 130 450 130"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-0.6s"
+                repeatCount="indefinite"
+                path="M270 130H450"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-2.4s"
+                repeatCount="indefinite"
+                path="M270 130H450"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-1.2s"
+                repeatCount="indefinite"
+                path="M270 222C370 222 350 130 450 130"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-3s"
+                repeatCount="indefinite"
+                path="M270 222C370 222 350 130 450 130"
+              ></animateMotion>
+            </rect>
+            <g>
+              <animateMotion
+                dur="4.199999999999999s"
+                begin="0s"
+                repeatCount="indefinite"
+                path="M690 130H850"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 4) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="4.199999999999999s"
+                begin="-1.3999999999999997s"
+                repeatCount="indefinite"
+                path="M690 130H850"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 -2) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="4.199999999999999s"
+                begin="-2.7999999999999994s"
+                repeatCount="indefinite"
+                path="M690 130H850"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 8) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="6s"
+                begin="0s"
+                repeatCount="indefinite"
+                path="M270 388H850"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 4) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="6s"
+                begin="-2s"
+                repeatCount="indefinite"
+                path="M270 388H850"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 -2) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="6s"
+                begin="-4s"
+                repeatCount="indefinite"
+                path="M270 388H850"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 8) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+          </svg>
+          <svg class="tall" viewBox="0 0 350 600" aria-hidden="true">
+            <path class="wire" d="M41 84C41 124 128 110 128 152"></path>
+            <path class="wire" d="M128 84V152"></path>
+            <path class="wire" d="M215 84C215 124 128 110 128 152"></path>
+            <path class="wire" d="M309 84V340"></path>
+            <path class="stave" d="M116 266V340"></path>
+            <path class="stave" d="M122 266V340"></path>
+            <path class="stave" d="M128 266V340"></path>
+            <path class="stave" d="M134 266V340"></path>
+            <path class="stave" d="M140 266V340"></path>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="0s"
+                repeatCount="indefinite"
+                path="M41 84C41 124 128 110 128 152"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-1.8s"
+                repeatCount="indefinite"
+                path="M41 84C41 124 128 110 128 152"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-0.6s"
+                repeatCount="indefinite"
+                path="M128 84V152"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-2.4s"
+                repeatCount="indefinite"
+                path="M128 84V152"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-1.2s"
+                repeatCount="indefinite"
+                path="M215 84C215 124 128 110 128 152"
+              ></animateMotion>
+            </rect>
+            <rect x="-4" y="-5" width="8" height="10" rx="1.5">
+              <animateMotion
+                dur="3.6s"
+                begin="-3s"
+                repeatCount="indefinite"
+                path="M215 84C215 124 128 110 128 152"
+              ></animateMotion>
+            </rect>
+            <g>
+              <animateMotion
+                dur="2.8s"
+                begin="0s"
+                repeatCount="indefinite"
+                path="M128 266V340"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 4) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="2.8s"
+                begin="-1.4s"
+                repeatCount="indefinite"
+                path="M128 266V340"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 -2) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="6s"
+                begin="0s"
+                repeatCount="indefinite"
+                path="M309 84V340"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 4) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="6s"
+                begin="-2s"
+                repeatCount="indefinite"
+                path="M309 84V340"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 -2) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+            <g>
+              <animateMotion
+                dur="6s"
+                begin="-4s"
+                repeatCount="indefinite"
+                path="M309 84V340"
+              ></animateMotion>
+              <path
+                class="nt"
+                transform="translate(-7 8) scale(.026)"
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </g>
+          </svg>
+          <ul>
+            <li>
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+                ></path>
+                <circle cx="12" cy="13" r="3"></circle></svg
+              ><b>Photos</b>
+            </li>
+            <li>
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"
+                ></path></svg
+              ><b>Screenshots</b>
+            </li>
+            <li>
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"
+                ></path></svg
+              ><b>PDF</b>
+            </li>
+            <li>
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M10 12.5 8 15l2 2.5M14 12.5l2 2.5-2 2.5"
+                ></path></svg
+              ><b>MusicXML</b>
+            </li>
+          </ul>
+          <div class="maestro">
+            <b>Maestro</b
+            ><span
+              >Our AI model finds the lines of music and writes the notes</span
+            >
+          </div>
+          <p class="past">Opens as it was written</p>
+          <div class="score paper">
+            <div>
+              <b>Your score</b><span>Practise it, or correct any note</span>
+            </div>
+            <img
+              src="music.webp"
+              alt="Clean notation, ready to practise"
+              width="1330"
+              height="946"
+              loading="lazy"
+            />
+          </div>
+        </div>
+        <p class="after">
+          Your photos are deleted from our server once they’re read.
+        </p>
+      </section>
+      <section class="paper sheet" data-way="sync" aria-labelledby="ways">
+        <h2 id="ways">On all your devices, or only this one</h2>
+        <div class="stand">
+          <div class="staff" aria-hidden="true">
+            <svg
+              class="fly"
+              style="--i: 0"
+              viewBox="0 -873 566 1011"
+              fill="currentColor"
+            >
+              <path
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path></svg
+            ><svg
+              class="fly"
+              style="--i: 1"
+              viewBox="0 -873 566 1011"
+              fill="currentColor"
+            >
+              <path
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path></svg
+            ><svg
+              class="fly"
+              style="--i: 2"
+              viewBox="0 -873 566 1011"
+              fill="currentColor"
+            >
+              <path
+                d="M451 -594C400 -673 358 -755 342 -851C339 -867 331 -873 312 -873C307 -873 303 -871 302 -864V-118C283 -135 255 -144 222 -144C99 -144 0 -53 0 44C0 103 48 138 109 138C209 138 332 45 332 -50V-611C394 -573 468 -463 499 -390C514 -356 523 -299 523 -240C523 -195 516 -148 499 -103C497 -97 496 -92 496 -88C496 -72 506 -63 512 -59L514 -58C523 -57 535 -61 540 -78C540 -78 566 -173 566 -251C566 -376 514 -494 451 -594Z"
+              ></path>
+            </svg>
+          </div>
+          <div class="tab">
+            <img
+              src="tablet.webp"
+              alt="Chopin’s Waltz in A minor open on a tablet"
+              width="1440"
+              height="1080"
+              loading="lazy"
+            />
+          </div>
+          <div class="ph">
+            <img
+              src="phone.webp"
+              alt="The same piece open on a phone"
+              width="560"
+              height="1212"
+              loading="lazy"
+            />
+          </div>
+        </div>
+        <div class="bar dock">
+          <div class="tabs" role="group" aria-label="Where your music is kept">
+            <button
+              value="sync"
+              data-say="Sign in, and your pieces, collections and practice are the same on every device."
+              aria-pressed="true"
+            >
+              Sync between devices</button
+            ><button
+              value="offline"
+              data-say="No account needed. Your pieces and practice stay here, and you can practise without a connection."
+              aria-pressed="false"
+            >
+              Keep it on this device
+            </button>
+          </div>
+          <p aria-live="polite">
+            Sign in, and your pieces, collections and practice are the same on
+            every device.
+          </p>
+        </div>
+      </section>
+      <footer>
+        <span>Version __VERSION__</span
+        ><a href="https://piano.akash.fi/privacy.html">Privacy</a
+        ><a href="https://github.com/TheMeteoRain/piano-staff/releases"
+          >Source and all releases</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>

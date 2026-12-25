@@ -1,4 +1,4 @@
-name: Build docker image
+name: Build docker images and the desktop app
 
 on:
   push:
@@ -22,7 +22,8 @@ jobs:
             TAG="${{ github.ref_name }}"
           else
             git fetch --tags
-            TAG=$(git tag -l 'v*.*.*' | sort -V | tail -n 1)
+            # v1.0.0-beta1 comes before v1.0.0
+            TAG=$(git -c versionsort.suffix=- tag -l 'v*.*.*' --sort=-v:refname | head -n 1)
           fi
           echo "Using tag: $TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -34,12 +35,15 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          lfs: true # piano samples
       - uses: ./.github/actions/mise-setup
       - uses: ./.github/actions/pnpm
 
       - name: pnpm build
         run: pnpm build
         env:
+          VITE_ACCOUNT_API: /api
           VITE_FARO_ACTIVE: ${{ vars.FARO_ACTIVE }}
           VITE_FARO_URL: ${{ vars.FARO_URL }}
           VITE_FARO_APP_NAME: ${{ vars.FARO_APP_NAME }}
@@ -52,9 +56,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: dist
-          path: ./dist
+          path: ./apps/web/dist
           if-no-files-found: 'error'
-          # dist/.well-known/ is a hidden dir; upload-artifact v4+ excludes
+          # apps/web/dist/.well-known/ is a hidden dir; upload-artifact v4+ excludes
           # hidden files by default, which would drop assetlinks.json
           include-hidden-files: true
 
@@ -94,3 +98,155 @@ jobs:
           tags: |
             ghcr.io/themeteorain/piano-staff/frontend:latest
             ghcr.io/themeteorain/piano-staff/frontend:${{ needs.get-tag.outputs.tag }}
+
+  # the backend, the sign-in server it uses (docker/kratos) and the marketing page
+  backend:
+    needs: get-tag
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { image: api, context: apps/api }
+          - { image: kratos, context: docker/kratos }
+          - { image: site, context: apps/site }
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          # the page links to this release's files; the others don't use it
+          build-args: VERSION=${{ needs.get-tag.outputs.tag }}
+          push: true
+          tags: |
+            ghcr.io/themeteorain/piano-staff/${{ matrix.image }}:latest
+            ghcr.io/themeteorain/piano-staff/${{ matrix.image }}:${{ needs.get-tag.outputs.tag }}
+
+  # The desktop app, signed, on the tag's GitHub release (docs/desktop-updates.md)
+  desktop:
+    needs: get-tag
+    runs-on: ubuntu-latest
+    environment: production
+    strategy:
+      matrix:
+        target: [desktop-linux, desktop-windows]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.get-tag.outputs.tag }}
+          lfs: true # piano samples
+
+      - name: Build
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "The TAURI_SIGNING_PRIVATE_KEY secret is missing"; exit 1; }
+          docker compose -f docker/build/compose.yaml run --rm ${{ matrix.target }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: Upload bundles
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage.sig
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            apps/desktop/src-tauri/target/release/bundle/rpm/*.rpm
+            apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe.sig
+          if-no-files-found: 'error'
+
+  # Apple's tools run only on a Mac, so not in docker/build. One app for Apple
+  # and Intel processors: the .dmg people download, and the archive that
+  # installed apps update from.
+  desktop-mac:
+    needs: get-tag
+    runs-on: macos-latest
+    environment: production
+    env:
+      MISE_DISABLE_TOOLS: java,maestro,git-lfs
+      MAC: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.get-tag.outputs.tag }}
+          lfs: true # piano samples
+      - uses: ./.github/actions/mise-setup
+      - uses: ./.github/actions/pnpm
+
+      - name: Build
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          pnpm --filter desktop tauri build --target universal-apple-darwin \
+            --bundles app,dmg --config src-tauri/tauri.release.conf.json
+
+      - name: Pack and sign the update
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "The TAURI_SIGNING_PRIVATE_KEY secret is missing"; exit 1; }
+          codesign --verify --deep --strict "$MAC/macos/Musical Sight.app"
+          version=$(node -p 'require("./package.json").version')
+          public_key=$(node -p 'require("./apps/desktop/src-tauri/tauri.release.conf.json").plugins.updater.pubkey')
+          update="$MAC/macos/Musical Sight_${version}_universal.app.tar.gz"
+          # without macOS's extra ._ files, which would break the app's signature
+          COPYFILE_DISABLE=1 tar -czf "$update" -C "$MAC/macos" "Musical Sight.app"
+          cargo run --release --locked --manifest-path apps/desktop/update-signer/Cargo.toml -- \
+            sign "$public_key" "$version" "$update"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: Upload bundles
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-mac
+          path: |
+            ${{ env.MAC }}/dmg/*.dmg
+            ${{ env.MAC }}/macos/*.app.tar.gz
+            ${{ env.MAC }}/macos/*.app.tar.gz.sig
+          if-no-files-found: 'error'
+
+  desktop-release:
+    needs: [get-tag, desktop, desktop-mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.get-tag.outputs.tag }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.get-tag.outputs.tag }}
+      - uses: ./.github/actions/mise-setup
+
+      - name: Download bundles
+        uses: actions/download-artifact@v8
+        with:
+          path: ./bundles
+
+      # latest.json last: apps look for it, so its installers must be there
+      - name: Attach to the release
+        run: |
+          node scripts/desktop-release.mjs bundles release
+          mv release/latest.json .
+          gh release upload "$TAG" release/* --clobber
+          gh release upload "$TAG" latest.json --clobber

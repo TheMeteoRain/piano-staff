@@ -1,0 +1,12 @@
+dist
+dist-tauri
+coverage
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen
+apps/web/public
+pnpm-lock.yaml
+packages/tokens/src/tokens.css
+apps/mobile/platforms
+apps/mobile/hooks
+apps/mobile/App_Resources
+packages/tokens/src/tokens.native.css

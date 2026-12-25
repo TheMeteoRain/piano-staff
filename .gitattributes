@@ -1,0 +1,4 @@
+# Piano samples live in Git LFS
+apps/web/public/piano/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+# The scores in Shared live in Git LFS
+data/shared/*.bin filter=lfs diff=lfs merge=lfs -text

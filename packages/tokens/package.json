@@ -1,0 +1,17 @@
+{
+  "name": "@piano-staff/tokens",
+  "private": true,
+  "type": "module",
+  "description": "DESIGN.md tokens as CSS variables (generated)",
+  "exports": {
+    ".": "./src/tokens.css",
+    "./tokens.css": "./src/tokens.css",
+    "./tokens.native.css": "./src/tokens.native.css"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.0"
+  }
+}

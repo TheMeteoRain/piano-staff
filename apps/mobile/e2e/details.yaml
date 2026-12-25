@@ -1,0 +1,110 @@
+# A piece's Details…: its title, arranger, key, time and tempo corrected
+# after import, a value that can't be read, and a time some measures no
+# longer add up to. Push the test score first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '1 score.*'
+    timeout: 30000
+- tapOn: 'All 1'
+- extendedWaitUntil:
+    visible: '.*F major or D minor · 3/4 · 80 bpm.*'
+    timeout: 20000
+
+# the fields start with what the piece has
+- tapOn: 'More for Scheiden.*'
+- waitForAnimationToEnd
+- tapOn: 'Details…'
+- waitForAnimationToEnd
+- assertVisible:
+    id: 'details-key'
+    text: 'F major or D minor'
+- assertVisible:
+    id: 'details-time'
+    text: '3/4'
+- assertVisible:
+    id: 'details-tempo'
+    text: '80 bpm'
+- takeScreenshot: details
+
+# a key that can't be read is marked and nothing is saved
+- tapOn:
+    id: 'details-title'
+- eraseText: 40
+- inputText: 'Parting'
+- pressKey: Enter
+- tapOn:
+    id: 'details-arranger'
+- inputText: 'Ann Lee'
+- pressKey: Enter
+- tapOn:
+    id: 'details-key'
+- eraseText: 30
+- inputText: 'H major'
+- pressKey: Enter
+- tapOn: 'Save'
+- assertVisible: 'Type a key, like G major or E minor'
+- takeScreenshot: details-wrong
+- tapOn:
+    id: 'details-key'
+- eraseText: 30
+- inputText: 'D minor'
+- pressKey: Enter
+- tapOn:
+    id: 'details-tempo'
+- eraseText: 10
+- inputText: '72'
+- pressKey: Enter
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Parting, Johannes Brahms · arr\..Ann Lee.*D minor · 3/4 · 72 bpm.*'
+    timeout: 30000
+
+# a shorter time: how many measures no longer add up, then Save anyway
+- tapOn: 'More for Parting'
+- waitForAnimationToEnd
+- tapOn: 'Details…'
+- waitForAnimationToEnd
+- tapOn:
+    id: 'details-time'
+- eraseText: 10
+- inputText: '2/4'
+- pressKey: Enter
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: '\d+ measures no longer add up to 2/4\.'
+    timeout: 30000
+- takeScreenshot: details-off
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Parting.*D minor · 2/4 · 72 bpm.*'
+    timeout: 30000
+
+# Practice plays the corrected score
+- tapOn: 'Parting.*D minor.*'
+- extendedWaitUntil:
+    visible: 'Tempo, 72'
+    timeout: 60000
+- takeScreenshot: details-practice
+- tapOn: 'Back to Library'
+
+# kept over a restart
+- stopApp
+- launchApp
+- tapOn: 'All 1'
+- extendedWaitUntil:
+    visible: 'Parting, Johannes Brahms · arr\..Ann Lee.*D minor · 2/4 · 72 bpm.*'
+    timeout: 30000

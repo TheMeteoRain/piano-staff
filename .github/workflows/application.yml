@@ -28,6 +28,9 @@ jobs:
       - name: pnpm lint
         run: pnpm lint
 
+      - name: pnpm type-check
+        run: pnpm type-check
+
   test:
     runs-on: ubuntu-latest
     needs: install
@@ -54,3 +57,19 @@ jobs:
           publish_dir: ${{ steps.coverage.outputs.COVERAGE_DIR }}
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: install
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true # piano samples
+      - uses: ./.github/actions/mise-setup
+      - uses: ./.github/actions/pnpm
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
+
+      - name: pnpm test:e2e
+        run: pnpm test:e2e

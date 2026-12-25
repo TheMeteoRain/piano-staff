@@ -1,0 +1,14 @@
+{
+  "name": "@piano-staff/core",
+  "private": true,
+  "type": "module",
+  "description": "Domain logic and ports (seam interfaces). No Vue, no platform code.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./score-edit": "./src/score-edit/index.ts",
+    "./at-work": "./src/at-work/index.ts"
+  },
+  "dependencies": {
+    "fflate": "0.8.3"
+  }
+}

@@ -1,0 +1,37 @@
+# This computer's keys for the sign-in server: copy to local.yml (not
+# committed). As it is, dev/kratos/stand-ins.mjs plays Google, and the mails
+# are at http://localhost:9911/mail.
+selfservice:
+  methods:
+    oidc:
+      config:
+        providers:
+          - id: google
+            provider: generic
+            issuer_url: http://stand-ins:9911
+            client_id: local
+            client_secret: local
+            mapper_url: file:///config/vendor.jsonnet
+            scope: [openid, email, profile]
+          # the real one instead (docs/backend.md › Google, Apple and mail):
+          # - id: google
+          #   provider: google
+          #   client_id: ….apps.googleusercontent.com
+          #   client_secret: …
+          #   mapper_url: file:///config/vendor.jsonnet
+          #   scope: [openid, email, profile]
+courier:
+  http:
+    request_config:
+      # for real: https://app.loops.so/api/v1/transactional
+      url: http://stand-ins:9911/mail
+      method: POST
+      body: file:///config/loops.jsonnet
+      headers:
+        Content-Type: application/json
+      auth:
+        type: api_key
+        config:
+          name: Authorization
+          value: Bearer local # for real: Bearer <Loops API key>
+          in: header

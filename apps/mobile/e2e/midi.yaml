@@ -1,0 +1,215 @@
+# A MIDI keyboard on the phone: Settings lists it and shows the last note,
+# its keys answer a note drill (in the note's own octave) and a chord drill,
+# and in Practice wait mode stops until its keys are played; unplugged, the
+# notice says so. The keyboard is a virtual one that debug builds hold, played
+# by a server that must run beside the flow:
+#   ADB=… ANDROID_SERIAL=emulator-5554 node e2e/keyboard.mjs
+# Push the test score first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      seed: 5
+      length: 3
+      seconds: 60
+      controls: 10
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/unplug'
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- tapOn:
+    id: 'own-pace'
+- scrollUntilVisible:
+    element: 'Check the connection'
+    centerElement: true
+- assertVisible: 'No keyboard connected'
+- assertVisible: 'Last note, none'
+
+# plugged in while the page is open, it shows, and so does a key
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/plug'
+- extendedWaitUntil:
+    visible: 'Test Keyboard'
+    timeout: 10000
+- assertVisible: 'Connected'
+- waitForAnimationToEnd
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/play'
+      KEYS: 'C#4'
+- extendedWaitUntil:
+    visible: 'Last note, C♯4'
+    timeout: 5000
+- takeScreenshot: midi-settings
+
+# switched off, the app takes no notes; on again, it does
+- tapOn:
+    id: 'use-midi'
+- assertNotVisible: 'Test Keyboard'
+- assertVisible: 'Last note, none'
+- tapOn:
+    id: 'use-midi'
+- assertVisible: 'Test Keyboard'
+- back
+- back
+
+# the bass clef drill asks F3, A3, G2: right, the right letter in the wrong
+# octave, right
+- tapOn: 'Exercises'
+- tapOn: 'Next: Bass clef'
+- tapOn: 'E2 to C4, ledger lines included'
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Name the note on the line'
+    timeout: 30000
+- assertVisible: 'Test Keyboard connected'
+- takeScreenshot: midi-drill
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/play'
+      KEYS: 'F3'
+- extendedWaitUntil:
+    visible: 'Question 2 of 3'
+    timeout: 10000
+- waitForAnimationToEnd
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/play'
+      KEYS: 'A4'
+- extendedWaitUntil:
+    visible: 'Question 3 of 3'
+    timeout: 10000
+- waitForAnimationToEnd
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/play'
+      KEYS: 'G2'
+- extendedWaitUntil:
+    visible: '2 of 3 correct'
+    timeout: 15000
+- tapOn: 'Back to exercises'
+
+# the chord drill asks E minor: its keys held together, in any order
+- tapOn: 'Topic: Note reading'
+- tapOn: 'Theory'
+- tapOn: 'Tap to play'
+- extendedWaitUntil:
+    visible: 'Which chord?'
+    timeout: 30000
+- waitForAnimationToEnd
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/play'
+      KEYS: 'G3, B3, E4'
+- extendedWaitUntil:
+    visible: 'Question 2 of 3'
+    timeout: 10000
+- assertVisible: '1 correct|.*2 of 3'
+- tapOn: 'Close drill'
+
+# Practice: wait mode, switched on in the hands tool
+- tapOn: 'Library'
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Start practising'
+    timeout: 30000
+- tapOn: 'Start practising'
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 60000
+- tapOn: 'Hands, RH \+ LH'
+- waitForAnimationToEnd
+- assertVisible: 'Hear'
+- tapOn: 'Wait mode'
+- assertVisible: 'You play'
+- assertVisible: 'The app waits for every note and stays silent'
+- tapOn: 'Right'
+- assertVisible: 'The app plays the left hand'
+- takeScreenshot: midi-hands
+- tapOn: 'Close'
+- waitForAnimationToEnd
+- assertVisible: 'Hands, You: RH'
+- tapOn: 'Play'
+
+# it stops, and goes on once the notes it names are played
+- extendedWaitUntil:
+    visible:
+      id: 'wait-pill'
+    timeout: 20000
+- takeScreenshot: midi-wait
+- copyTextFrom:
+    id: 'wait-pill'
+- evalScript: ${output.first = maestro.copiedText}
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/play'
+      KEYS: ${output.first}
+- extendedWaitUntil:
+    notVisible: ${output.first}
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'wait-pill'
+    timeout: 20000
+
+# the same in falling notes, with a wrong key held for the picture
+- tapOn:
+    point: '50%,40%'
+- tapOn: 'Falling notes'
+- extendedWaitUntil:
+    visible:
+      id: 'wait-pill'
+    timeout: 20000
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/down'
+      KEYS: 'C#4'
+- waitForAnimationToEnd
+- takeScreenshot: midi-falling
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/up'
+      KEYS: 'C#4'
+
+# paused and unplugged, the notice shows; closed, a quiet line stays
+- tapOn:
+    point: '50%,30%'
+    waitToSettleTimeoutMs: 200
+- tapOn:
+    text: 'Pause'
+    waitToSettleTimeoutMs: 200
+- tapOn: 'Sheet'
+- runScript:
+    file: scripts/keyboard.js
+    env:
+      DO: '/unplug'
+- extendedWaitUntil:
+    visible: 'MIDI keyboard disconnected'
+    timeout: 10000
+- takeScreenshot: midi-unplugged
+- tapOn: 'Dismiss'
+- assertVisible: 'MIDI off · Wait mode paused'
+- takeScreenshot: midi-off

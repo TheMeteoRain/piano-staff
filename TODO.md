@@ -3,6 +3,7 @@
 ## Backlog
 
 - [ ] Support for keyboard
+- [ ] Chord analysis under the score (key, chords, Roman numerals), parked until a better model: docs/chord-analysis.md
 
 ## In Progress
 

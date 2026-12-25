@@ -1,0 +1,112 @@
+// Moving pieces between the stages (FEATURES.md › Organising the Library ›
+// Stages): from the piece sheet, Start learning and the choosing bar. Only
+// the learner moves a piece; playing never does. Every move shows a toast
+// with Undo for 4 s, which puts each piece back in the stage it came from.
+// A piece's practice record is never touched, so going back to Learning
+// keeps its position.
+import { ref, shallowRef, watch } from 'nativescript-vue'
+import {
+  STAGES,
+  stageLabel,
+  type Piece,
+  type PieceStage,
+} from '@piano-staff/core'
+import { useAdapters } from '@/shared/adapters'
+import { libraryChanges } from '@/shared/lib/library-changes'
+import type { Choice } from '@/shared/ui/choice'
+import type { IconName } from '@/shared/ui/icon'
+
+export const TOAST_MS = 4000
+
+export interface StageToast {
+  /** "Minuet in G moved to Done", "3 pieces moved to Backlog" */
+  message: string
+  /** the flag when left out; the toast after adding pieces to a collection
+   * draws the collection's icon, a deletion's the bin */
+  icon?: IconName
+  /** tells one move's toast from the next */
+  key: number
+  undo: () => Promise<void>
+}
+
+const toast = shallowRef<StageToast>()
+/** Shared by the pages that place the toast, several of which are alive at
+ * once (one per tab, and those under the page on top): a finger is on the
+ * toast, and how many place it. */
+export const toastPlaces = { held: ref(false), count: 0 }
+let moves = 0
+
+/** The toast shown after a move, until it times out. */
+export const useStageToast = () => toast
+
+/** Shows a toast with Undo in place of the one showing. `gone` runs once
+ * Undo can't be pressed any more: a second after the toast timed out, gave
+ * way to another or left with its page, as it fades out still pressable. */
+export function offerUndo({
+  message,
+  icon,
+  undo,
+  gone,
+}: Pick<StageToast, 'message' | 'icon' | 'undo'> & { gone?: () => void }) {
+  const key = ++moves
+  let over = false
+  const stop = watch(toast, (now) => {
+    if (now?.key === key) return
+    stop()
+    setTimeout(() => {
+      if (over) return
+      over = true
+      gone?.()
+    }, 1000)
+  })
+  toast.value = {
+    message,
+    icon,
+    key,
+    undo: async () => {
+      if (over) return
+      over = true
+      if (toast.value?.key === key) toast.value = undefined
+      await undo()
+    },
+  }
+}
+
+/** Moves pieces between stages; `changed` runs after a move or its Undo. */
+export function useMoveStage(changed: () => void) {
+  const { scores } = useAdapters()
+
+  async function store(moved: { piece: Piece; stage: PieceStage }[]) {
+    await Promise.all(
+      moved.map(({ piece, stage }) => scores.update(piece.id, { stage })),
+    )
+    libraryChanges.value++
+    changed()
+  }
+
+  /** Moves the pieces not already there to the stage, with a toast
+   * offering Undo. */
+  async function moveTo(pieces: Piece[], stage: PieceStage) {
+    const moving = pieces.filter((p) => p.stage !== stage)
+    if (moving.length === 0) return
+    await store(moving.map((piece) => ({ piece, stage })))
+    offerUndo({
+      message: `${moving.length === 1 ? moving[0]!.title : `${moving.length} pieces`} moved to ${stageLabel(stage)}`,
+      undo: () => store(moving.map((piece) => ({ piece, stage: piece.stage }))),
+    })
+  }
+
+  return { moveTo }
+}
+
+/** The three stages as choices, the current one checked (none when the
+ * pieces are in different stages). */
+export const stageChoices = (
+  current: PieceStage | undefined,
+  move: (stage: PieceStage) => void,
+): Choice[] =>
+  STAGES.map((s) => ({
+    label: s.label,
+    checked: s.value === current,
+    run: () => move(s.value),
+  }))

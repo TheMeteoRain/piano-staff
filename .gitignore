@@ -10,8 +10,7 @@ cypress/screenshots
 cypress/videos
 cypress/downloads
 
-# Android / Bubblewrap TWA build — generated project + signing secrets.
-# twa-manifest.json is intentionally NOT ignored (it's the build config).
+# Android builds and signing keys
 /android/
 /app/
 /build/
@@ -29,3 +28,44 @@ manifest-checksum.txt
 *.aab
 *.apk
 *.apk.idsig
+
+# Desktop build of apps/web
+dist-tauri
+
+# Playwright output
+test-results
+playwright-report
+
+# Private scores for local test runs only
+packages/engine/test/fixtures/local
+# Maestro's models and code are private (docs/backend.md, Maestro)
+packages/omr/
+*.onnx
+
+# Sample scores each developer puts in for themselves (dev-scores/README.md)
+apps/web/dev-scores/*
+!apps/web/dev-scores/README.md
+
+# Photo import captures (development only; README)
+.omr-captures/
+
+# scripts/lighthouse.mjs output
+lighthouse-reports
+
+# Playwright storage the setup project saves (e2e/pieces.setup.ts)
+e2e/.state
+
+# the local sign-in server's keys (dev/kratos/local.template.yml)
+/dev/kratos/local.yml
+
+# Design tools' files, project documents and working notes, kept on the
+# developer's machine
+/AGENTS.md
+/ARCHITECTURE.md
+/DESIGN.md
+/FEATURES.md
+/PRODUCT.md
+/penpot/
+/PENPOT.md
+/.impeccable/
+/docs/

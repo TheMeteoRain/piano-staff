@@ -1,0 +1,119 @@
+# The library on a fresh install, importing scores through the system file
+# picker and its preview, the stage switch, a piece's sheet (Move to with its toast and
+# Undo) and search. Push the test scores first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+#   adb push packages/engine/test/fixtures/schumann-op25-18-venetianische-lieder-2.mxl /sdcard/Download/
+#   printf 'PK not a score' > /tmp/Broken.mxl && adb push /tmp/Broken.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Library'
+- assertVisible: 'No scores yet'
+- assertVisible: 'Import a piece you’re learning'
+- assertVisible: 'Or start a drill'
+
+# a file that is not a score
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'Broken.mxl'
+- assertVisible: 'This file couldn’t be opened'
+- assertVisible: '.*Nothing in your library was changed.*'
+
+# choosing another file from the failure previews it: what the score says,
+# its title and composer to change; Cancel saves nothing
+- tapOn: 'Choose another file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- assertVisible: 'Import score'
+- assertVisible: '4 KB · compressed MusicXML'
+- assertVisible: 'F major or D minor'
+- assertVisible: '3/4 · 80 bpm'
+- assertVisible: '23'
+- assertVisible: 'Piano · RH, LH + 1 staff'
+- assertVisible: 'Stays on this device'
+- tapOn: 'Cancel'
+- assertVisible: 'No scores yet'
+
+# imported with a title of the learner's own, it starts in Backlog and
+# shows as Just imported on Learning
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn:
+    id: 'preview-title'
+- eraseText: 30
+- inputText: 'Scheiden'
+- pressKey: Enter
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Scheiden'
+    timeout: 30000
+- assertVisible: '1 score'
+- assertVisible: 'Just imported.*Johannes Brahms'
+- assertVisible: 'Learning 0'
+- assertVisible: 'Backlog 1'
+
+# the + imports more; the stage switch counts both in Backlog
+- tapOn: 'Import'
+- waitForAnimationToEnd
+- tapOn: 'Choose a MusicXML file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'schumann-op25-18-venetianische-lieder-2.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '2 scores'
+    timeout: 30000
+- tapOn: 'Backlog 2'
+- assertVisible: 'Backlog'
+# the row names what the score states, once it is read
+- extendedWaitUntil:
+    visible: 'Scheiden, Johannes Brahms.*, F major or D minor · 3/4 · 80 bpm, Backlog, added today'
+    timeout: 20000
+
+# a piece's sheet moves it to Learning, with a toast that undoes it
+- tapOn: 'More for Scheiden'
+- waitForAnimationToEnd
+- assertVisible: 'Add to collection, 0'
+- tapOn: 'Move to, Backlog'
+- waitForAnimationToEnd
+- tapOn: 'Learning'
+- assertVisible: 'Scheiden moved to Learning'
+- assertVisible: 'Learning 1'
+- tapOn: 'Undo'
+- assertVisible: 'Learning 0'
+
+# search: the match shows while typing, keyboard up
+- tapOn: 'All 2'
+- tapOn: 'Search scores'
+- inputText: 'sch'
+- assertVisible: 'Scheiden, Johannes Brahms.*'
+- eraseText: 3
+- inputText: 'Rachmaninoff'
+- hideKeyboard
+- assertVisible: 'No pieces match “Rachmaninoff”'
+- tapOn:
+    text: 'Clear search'
+    index: 1
+- assertVisible: 'Scheiden, Johannes Brahms.*'

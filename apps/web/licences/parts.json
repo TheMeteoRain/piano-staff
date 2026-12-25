@@ -1,0 +1,76 @@
+{
+  "parts": [
+    {
+      "name": "Bravura",
+      "licence": "OFL-1.1",
+      "texts": [
+        "Bravura-OFL-1.1.txt"
+      ]
+    },
+    {
+      "name": "Bravura Text",
+      "version": "1.482",
+      "licence": "OFL-1.1",
+      "texts": [
+        "Bravura-OFL-1.1.txt"
+      ],
+      "keywords": [
+        "music font"
+      ]
+    },
+    {
+      "name": "Splendid Grand Piano",
+      "licence": "Public domain",
+      "texts": [
+        "../public/piano/splendid-grand-piano/PUBLIC-DOMAIN.txt"
+      ],
+      "keywords": [
+        "piano sound",
+        "samples"
+      ]
+    },
+    {
+      "name": "OpenScore Lieder Corpus",
+      "licence": "CC0-1.0",
+      "texts": [
+        "CC0-1.0.txt"
+      ],
+      "keywords": [
+        "Shared",
+        "scores"
+      ]
+    },
+    {
+      "name": "PDMX",
+      "licence": "CC-BY-4.0",
+      "texts": [
+        "../public/reader/LICENSE-CC-BY-4.0.txt"
+      ],
+      "keywords": [
+        "Maestro",
+        "Shared",
+        "scores"
+      ]
+    },
+    {
+      "name": "DeepScoresV2",
+      "licence": "CC-BY-4.0",
+      "texts": [
+        "../public/reader/LICENSE-CC-BY-4.0.txt"
+      ],
+      "keywords": [
+        "Maestro"
+      ]
+    }
+  ],
+  "packageTexts": {
+    "smplr": "smplr-MIT.txt",
+    "verovio": "verovio-LGPL-3.0.txt",
+    "alloc-stdlib": "alloc-no-stdlib-BSD-3-Clause.txt",
+    "dlopen2": "dlopen2-MIT.txt",
+    "libappindicator-sys": "Apache-2.0.txt",
+    "selectors": "MPL-2.0.txt",
+    "https://github.com/madsmtm/objc2": "objc2-MIT.txt",
+    "https://github.com/wravery/webview2-rs": "webview2-rs-MIT.txt"
+  }
+}

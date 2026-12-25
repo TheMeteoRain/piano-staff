@@ -1,0 +1,6 @@
+export { default as FirstLine } from './ui/FirstLine.vue'
+export { default as FirstPage } from './ui/FirstPage.vue'
+export { default as WholeScore } from './ui/WholeScore.vue'
+export { useReadScore } from './model/read-score'
+export { useListen, type Listen } from './model/listen'
+export { pieceMusic, sharedMusic, type Music } from './model/music'

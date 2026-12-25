@@ -1,0 +1,10 @@
+The Splendid Grand Piano samples ship no licence file. Their source,
+https://github.com/sfzinstruments/SplendidGrandPiano, says in its README:
+
+Public Domain samples by AKAI
+
+This samples set was released as public domain in early 2000 by Akai company.
+It's a Steinway samples with 4 velocity layers.
+The version we put here is the 256 MB version.
+All samples has been properly fixed and converted to flac,
+and mapped to SFZ format with ARIA extensions by kinwie.

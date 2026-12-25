@@ -1,0 +1,238 @@
+import { onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import {
+  barAt,
+  initialPracticeState,
+  loopWithin,
+  practice,
+  practiceRecord,
+  type LoadedScore,
+  type LoopBars,
+  type Piece,
+  type Practice,
+  type PracticeRecord,
+  type SharedPiece,
+  type SharedVersion,
+} from '@piano-staff/core'
+import { useAdapters } from '@/shared/adapters'
+import { pieceFile } from '@piano-staff/core/score-edit'
+
+export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
+
+/**
+ * A piece opened for practice: its score loaded for engraving and playback
+ * (without the empty measures at its end),
+ * the practice state (core, practice.ts) kept reactive and following the
+ * player's clock every frame, the screen kept awake while it plays, and the
+ * piece's practice record saved whenever playback pauses and when the
+ * screen closes, once the learner has played in this visit, with the time
+ * playback played (waiting for the learner in wait mode included, the
+ * falling view's lead-in measure not). A score of Shared that isn't in the
+ * Library opens the same way (openShared) and saves nothing until it is
+ * added (keepAs), which then keeps this visit.
+ */
+export function usePracticeSession() {
+  const {
+    scores,
+    notation,
+    player,
+    practice: records,
+    keepAwake,
+    preferences,
+    exporter,
+    shared,
+  } = useAdapters()
+  const status = ref<SessionStatus>('loading')
+  const piece = shallowRef<Piece>()
+  /** the score of Shared that is open, while it isn't in the Library */
+  const guest = shallowRef<{ piece: SharedPiece; version: SharedVersion }>()
+  const score = shallowRef<LoadedScore>()
+  const session = shallowRef<Practice>()
+  const audioReady = ref(false)
+  /** the loop the learner used last time, from the practice record */
+  const lastLoop = shallowRef<LoopBars>()
+  const state = reactive({
+    ...initialPracticeState(),
+    appSound: preferences.get('appSound'),
+  })
+  let record: PracticeRecord | undefined
+  let played = false
+  // when the piece last started playing or the time was last counted, while
+  // it plays (not during the lead-in)
+  let playingSince: number | undefined
+  const counting = () => state.playing && state.leadInMs === 0
+  // the time played before the piece was in the Library
+  let unsavedMs = 0
+  let closed = false
+
+  /** Opens the piece; the piano's samples load once `sheetShown` settles. */
+  async function open(pieceId: string, sheetShown: Promise<void> = Promise.resolve()) {
+    try {
+      const found = await scores.get(pieceId)
+      const file =
+        found &&
+        (await pieceFile(found, { scores, exporter }, { played: true }))
+      if (!found || !file) {
+        status.value = 'missing'
+        return
+      }
+      piece.value = found
+      record = await records.get(pieceId)
+      await start(file, sheetShown)
+    } catch (error) {
+      console.warn('Could not open the piece for practice', error)
+      status.value = 'failed'
+    }
+  }
+
+  /** Opens a score of Shared by its id, as `open` opens a piece. */
+  async function openShared(id: string, sheetShown: Promise<void> = Promise.resolve()) {
+    try {
+      const found = (await shared.pieces()).find((p) => p.versions.some((v) => v.id === id))
+      const version = found?.versions.find((v) => v.id === id)
+      if (!found || !version) {
+        status.value = 'missing'
+        return
+      }
+      guest.value = { piece: found, version }
+      const file = await pieceFile(
+        { id, scoreHash: id, edits: 0 },
+        { scores: { file: () => shared.file(version), patches: async () => [] }, exporter },
+        { played: true },
+      )
+      await start(file!, sheetShown)
+    } catch (error) {
+      console.warn('Could not open a score from Shared', error)
+      status.value = 'failed'
+    }
+  }
+
+  /** The open score of Shared is this piece from now on; without one (its
+   * adding was undone), it is only looked at again. */
+  async function keepAs(added: Piece | undefined) {
+    piece.value = added
+    record = undefined
+    if (added) await save()
+  }
+
+  async function start(file: ArrayBuffer, sheetShown: Promise<void>) {
+    const loaded = await notation.load(file)
+    lastLoop.value = loopWithin(record?.loop, loaded.playback.measures.length)
+    // resume where the learner stopped, unless that was the very end
+    if (record && record.positionMs < loaded.playback.durationMs)
+      state.positionMs = record.positionMs
+    score.value = loaded
+    session.value = practice(player, loaded.playback, state)
+    status.value = 'ready'
+    await sheetShown
+    if (closed) return
+    await player.load(loaded.playback)
+    if (closed) return
+    session.value.apply()
+    audioReady.value = true
+  }
+
+  /** The open piece as corrected or updated (its details, and with
+   * `scoreChanged` its score), kept at the measure it is on. */
+  async function correct(corrected: Piece, scoreChanged: boolean) {
+    piece.value = corrected
+    if (!scoreChanged || !score.value) return
+    session.value?.pause()
+    await save()
+    const at = barAt(score.value.playback.measures, state.positionMs).index
+    audioReady.value = false
+    try {
+      const file = await pieceFile(corrected, { scores, exporter }, { played: true })
+      const loaded = await notation.load(file!)
+      if (closed) return
+      const { measures } = loaded.playback
+      state.loop = loopWithin(state.loop, measures.length) ?? null
+      state.positionMs = measures[Math.min(at, measures.length) - 1]?.startMs ?? 0
+      score.value = loaded
+      session.value = practice(player, loaded.playback, state)
+      await player.load(loaded.playback)
+      if (closed) return
+      session.value.apply()
+      audioReady.value = true
+    } catch (error) {
+      console.warn('Could not open the corrected score', error)
+      status.value = 'failed'
+    }
+  }
+
+  async function save() {
+    if (!played || !score.value) return
+    const now = Date.now()
+    const playedMs = unsavedMs + (playingSince === undefined ? 0 : now - playingSince)
+    playingSince = counting() ? now : undefined
+    unsavedMs = piece.value ? 0 : playedMs
+    if (!piece.value) return
+    record = practiceRecord(
+      piece.value.id,
+      score.value.playback,
+      state,
+      record,
+      new Date(now),
+      playedMs,
+    )
+    await records.save(record)
+  }
+
+  watch(
+    () => state.playing,
+    (playing) => {
+      if (playing) {
+        played = true
+        keepAwake.hold()
+      } else {
+        keepAwake.release()
+        void save()
+      }
+    },
+  )
+  watch(counting, (on) => {
+    if (on) playingSince = Date.now()
+    // a restart's lead-in while playing: the time so far is counted
+    else if (state.playing) void save()
+  })
+  watch(
+    () => state.loop,
+    () => void save(),
+  )
+  watch(
+    () => state.appSound,
+    (on) => preferences.set('appSound', on),
+  )
+
+  // the session follows the player's clock every frame while it plays
+  let frame = 0
+  const tick = () => {
+    session.value?.tick()
+    frame = state.playing ? requestAnimationFrame(tick) : 0
+  }
+  watch(
+    () => state.playing,
+    (playing) => {
+      if (playing && !frame) frame = requestAnimationFrame(tick)
+    },
+    { immediate: true },
+  )
+  const onHidden = () => {
+    if (document.visibilityState === 'hidden') void save()
+  }
+  document.addEventListener('visibilitychange', onHidden)
+
+  onBeforeUnmount(() => {
+    closed = true
+    cancelAnimationFrame(frame)
+    document.removeEventListener('visibilitychange', onHidden)
+    if (state.playing) session.value?.pause()
+    player.stop()
+    keepAwake.release()
+    void save()
+  })
+
+  return {
+    status, piece, guest, score, session, state, audioReady, lastLoop,
+    open, openShared, keepAs, correct, save,
+  }
+}

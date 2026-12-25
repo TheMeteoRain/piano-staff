@@ -1,0 +1,140 @@
+# Deleting on the phone: a piece with Undo from its sheet, several with one
+# Undo from the choosing bar's bin, a collection with Undo, back in place
+# with its piece, and Delete local data. Push the test scores first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+#   adb push packages/engine/test/fixtures/schumann-op25-18-venetianische-lieder-2.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+
+# two pieces and a collection with one of them
+- tapOn: 'MusicXML or .mxl file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '1 score'
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: 'Import'
+- waitForAnimationToEnd
+- tapOn: 'Choose a MusicXML file'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'schumann-op25-18-venetianische-lieder-2.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '2 scores'
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: 'Backlog 2'
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Add to collection, 0'
+- waitForAnimationToEnd
+- tapOn: 'New collection…'
+- waitForAnimationToEnd
+- inputText: 'Recital in May'
+- tapOn: 'Create and add'
+- waitForAnimationToEnd
+
+# one piece, brought back in its stage and its collection
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden was deleted'
+    timeout: 5000
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Backlog 2'
+    timeout: 5000
+- assertVisible: 'Scheiden und Meiden, In 1 collection: Recital in May.*'
+
+# several with one Undo; the bin is off with nothing chosen
+- tapOn: 'More'
+- waitForAnimationToEnd
+- tapOn: 'Select.*'
+- waitForAnimationToEnd
+- tapOn: 'Delete'
+- assertVisible: '0 selected'
+- tapOn: 'Select all'
+- assertVisible: '2 selected'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: '2 pieces were deleted'
+    timeout: 5000
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Backlog 2'
+    timeout: 5000
+- assertVisible: 'Scheiden und Meiden, In 1 collection: Recital in May.*'
+
+# a collection, deleted on its page: Collections shows the toast
+- tapOn:
+    id: 'tab-collections'
+- waitForAnimationToEnd
+- tapOn: 'All collections, 1'
+- waitForAnimationToEnd
+- tapOn: 'Recital in May, 1 score'
+- waitForAnimationToEnd
+- tapOn: 'More for Recital in May'
+- waitForAnimationToEnd
+- tapOn: 'Delete collection'
+- extendedWaitUntil:
+    visible: 'No collections yet'
+    timeout: 5000
+- assertVisible: 'Recital in May was deleted. Its pieces stay in your library.'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Recital in May, 1 score'
+    timeout: 5000
+
+# a piece whose Undo is not taken stays deleted over a restart
+- tapOn: 'Library'
+- tapOn: 'More for Zwei venetianische Lieder.*'
+- waitForAnimationToEnd
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: 'Undo'
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: '1 score · 1 in backlog|1 score'
+    timeout: 20000
+
+# everything: Cancel keeps it, Delete local data starts on an empty Library
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- tapOn: 'Search settings'
+- inputText: 'delete'
+- hideKeyboard
+- tapOn: 'Delete…'
+- waitForAnimationToEnd
+- assertVisible: 'This removes your 1 piece, 1 collection and settings from this device. It can’t be undone.'
+- tapOn: 'Cancel'
+- waitForAnimationToEnd
+- tapOn: 'Delete…'
+- waitForAnimationToEnd
+- tapOn: 'Delete local data'
+- extendedWaitUntil:
+    visible: 'No scores yet'
+    timeout: 30000
+- tapOn:
+    id: 'tab-collections'
+- extendedWaitUntil:
+    visible: 'All collections, 0'
+    timeout: 5000

@@ -1,0 +1,115 @@
+# Exercises as a deck: a note drill from its card's sheet to its results,
+# then the last result on the card after a restart; the topic menu; Theory's
+# one-mode card starting its drill. The feedback after each answer shows too
+# briefly for Maestro to check; the results check the answers. The launch
+# arguments fix the round (developer builds only): seed 5 asks the bass clef
+# F3, A3, G2; length 3 ends it there; 60 seconds a question keep a slow
+# emulator from timing out. Answering at your own pace takes each note as it
+# comes in, so taps never wait for the notes to reach the line. The first
+# and last screenshots show the staff in the same place and size (Maestro
+# cannot measure it). Flash cards and the cheat sheets have their own flows.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      seed: 5
+      length: 3
+      seconds: 60
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- tapOn:
+    id: 'own-pace'
+- back
+- tapOn: 'Exercises'
+- assertVisible: 'Swipe sideways for drills, up or down for topics'
+- assertVisible: 'Topic: Note reading'
+- assertVisible: 'C4 to C6, ledger lines included'
+- assertVisible: 'Tap to select mode'
+- assertVisible: '.*Name it at your own pace.*'
+
+# the next drill, then a swipe back and forth
+- tapOn: 'Next: Bass clef'
+- assertVisible: 'E2 to C4, ledger lines included'
+- swipe:
+    direction: LEFT
+- assertVisible: 'Previous: Bass clef'
+- swipe:
+    direction: RIGHT
+- assertVisible: 'Next: Grand staff'
+
+# a tap on the card offers its modes
+- tapOn: 'E2 to C4, ledger lines included'
+- assertVisible: 'Play'
+- assertVisible: 'No timer, no score'
+- assertVisible: 'Notes on the staff'
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Name the note on the line'
+    timeout: 30000
+- assertVisible: 'Question 1 of 3'
+- takeScreenshot: note-game-first
+
+# F3, right, with a letter button
+- tapOn:
+    text: 'F'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Question 2 of 3'
+    timeout: 10000
+
+# A3, wrong, with a key of the on-screen piano
+- tapOn: 'C4'
+- extendedWaitUntil:
+    visible: 'Question 3 of 3'
+    timeout: 10000
+
+# G2, right, with the piano
+- takeScreenshot: note-game-last
+- tapOn: 'G4'
+- extendedWaitUntil:
+    visible: '2 of 3 correct'
+    timeout: 15000
+- assertVisible: 'Drill finished'
+- assertVisible: 'A3'
+- assertVisible: 'Ask my misses more often'
+- tapOn: 'Back to exercises'
+- assertVisible: '67% last time · Today'
+
+# the result is kept, and the deck opens on the weakest drill
+- stopApp
+- launchApp
+- tapOn: 'Exercises'
+- assertVisible: 'E2 to C4, ledger lines included'
+- assertVisible: '67% last time · Today'
+
+# the topic menu, then Theory's chord drill, which has only Play: seed 5
+# asks E minor, D♭ major, A minor
+- stopApp
+- launchApp:
+    arguments:
+      seed: 5
+      length: 3
+      seconds: 60
+- tapOn: 'Exercises'
+- tapOn: 'Topic: Note reading'
+- assertVisible: 'Cheat sheets'
+- tapOn: 'Theory'
+- assertVisible: 'Topic: Theory'
+- assertVisible: 'Tap to play'
+- tapOn: 'Tap to play'
+- extendedWaitUntil:
+    visible: 'Which chord?'
+    timeout: 30000
+- tapOn: 'E minor'
+- extendedWaitUntil:
+    visible: 'Question 2 of 3'
+    timeout: 10000
+- tapOn: 'D♭ major'
+- extendedWaitUntil:
+    visible: 'Question 3 of 3'
+    timeout: 10000
+- tapOn: 'A minor'
+- extendedWaitUntil:
+    visible: '3 of 3 correct'
+    timeout: 15000

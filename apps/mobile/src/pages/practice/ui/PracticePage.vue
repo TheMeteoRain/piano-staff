@@ -1,0 +1,847 @@
+<script setup lang="ts">
+// Practice on the phone, full screen and focus-first (DESIGN.md, Practice
+// is immersive): the score fills the screen in the score WebView, which
+// engraves, draws and plays it; the native top bar and player bar float
+// over it on any sign of the learner (a tap on the music, a gesture on it, a
+// tool closed) for 3 s, then leave while the music plays; a tap never hides
+// them. The music takes the same touches as on the web phone: a double tap
+// jumps to a measure, a long press draws a loop, the playhead and the loop's
+// ends are dragged. One
+// tool at a time opens as a bottom sheet. Scrolled away from the playhead by
+// hand while it plays, a "Follow playhead" chip brings it back. Playback
+// pauses on the last bar with a card to play again. Wait mode (switched on in
+// the hands tool, where the phone has MIDI) stops at each note until the MIDI
+// keyboard plays it; a keyboard that goes away mid-practice gets a notice
+// (which can be dismissed, leaving a quiet "MIDI off" line) and wait mode
+// pauses until it is back. More's Move to row and
+// the end card's Mark as done move the piece between stages; reaching the
+// end never moves it. The layout (Page, with or without page breaks, or
+// Continuous) is remembered.
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+} from 'nativescript-vue'
+import type { GridLayout } from '@nativescript/core'
+import {
+  barAt,
+  loopLabel,
+  markedBeat,
+  STAGES,
+  stageLabel,
+  type Layout,
+  type LoopBars,
+  type PieceStage,
+  type SheetGesture,
+} from '@piano-staff/core'
+import { StageToast, stageChoices, useMoveStage } from '@/features/move-stage'
+import { useAdapters } from '@/shared/adapters'
+import { launchNumber } from '@/shared/lib/launch-arguments'
+import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
+import { fullScreen, goBack } from '@/shared/lib/navigation'
+import { useNotationPaper } from '@/shared/lib/notation-paper'
+import { usePreference } from '@/shared/lib/preferences'
+import { BottomSheet } from '@/shared/ui/bottom-sheet'
+import { Button } from '@/shared/ui/button'
+import { ChoiceSheet } from '@/shared/ui/choice'
+import { Icon } from '@/shared/ui/icon'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { InlineNotice } from '@/shared/ui/inline-notice'
+import { SegmentedControl } from '@/shared/ui/segmented'
+import { StatusPill } from '@/shared/ui/status-pill'
+import { Stepper } from '@/shared/ui/stepper'
+import { Switch } from '@/shared/ui/switch'
+import { usePracticeSession } from '../model/practice-session'
+import { showScoreView } from '../model/score-view'
+import PlayerPanel, { type Tool } from './PlayerPanel.vue'
+import PracticeTopBar, { type PracticeView } from './PracticeTopBar.vue'
+import FallingNotes from './FallingNotes.vue'
+import FollowChip from './FollowChip.vue'
+import ToolSheet from './ToolSheet.vue'
+import WaitPill from './WaitPill.vue'
+
+const props = defineProps<{
+  pieceId: string
+  /** the tab's frame the page opened in, for going back */
+  frame: string
+}>()
+
+// the controls leave this long after the last sign of the learner; tests may
+// keep them longer, as a tap of theirs takes seconds
+const CONTROLS_MS = (launchNumber('controls') ?? 3) * 1000
+// room the top bar and the player bar cover over the music, in points
+const TOP = 72
+const BOTTOM = 240
+// how far the falling notes rise while the player bar shows, so the bar
+// never covers the keyboard
+const LIFT = 250
+
+const {
+  surface,
+  status,
+  piece,
+  score,
+  session,
+  state,
+  audioReady,
+  lastLoop,
+  open,
+  gestured,
+  playheadMoved,
+} = usePracticeSession()
+const { themeDark, whitePaper } = useNotationPaper()
+const barNumbers = usePreference('barNumbers')
+
+const view = ref<PracticeView>('sheet')
+// the lead-in measure plays in falling notes only, after every pause when
+// the learner chose so in Settings
+const leadInAfterPause = usePreference('leadInAfterPause')
+watch(
+  [view, session, leadInAfterPause],
+  () =>
+    session.value?.setLeadIn(view.value === 'falling', leadInAfterPause.value),
+  { immediate: true },
+)
+
+// --- wait mode: switched in the hands tool, paused while no keyboard is
+// connected
+/** keys played wrong in wait mode, lit until released */
+const wrongKeys = ref<number[]>([])
+const midi = useMidiKeyboard((event) => {
+  if (event.type === 'off') {
+    wrongKeys.value = wrongKeys.value.filter((p) => p !== event.pitch)
+    session.value?.keyUp(event.pitch)
+    return
+  }
+  if (session.value?.keyDown(event.pitch) === 'wrong')
+    wrongKeys.value = [...wrongKeys.value, event.pitch]
+})
+watch(
+  [midi.name, session],
+  ([name]) => session.value?.setWaitPaused(!name),
+  { immediate: true },
+)
+// the disconnect notice can be closed; a quiet line above the player bar
+// keeps it findable until the keyboard is back
+const noticeDismissed = ref(false)
+watch(midi.disconnected, (gone) => {
+  if (!gone) noticeDismissed.value = false
+})
+
+const DEFAULT_ZOOM = 75
+const zoom = ref(DEFAULT_ZOOM)
+// a phone has no room for Two pages: it shows as pages with their breaks
+const sheetLayout = usePreference('sheetLayout')
+const pageBreaks = usePreference('pageBreaks')
+const layout = computed<Layout>({
+  get: () => (sheetLayout.value === 'continuous' ? 'continuous' : 'page'),
+  set: (to) => (sheetLayout.value = to),
+})
+const breaksShown = computed(
+  () =>
+    sheetLayout.value === 'two-pages' ||
+    (sheetLayout.value === 'page' && pageBreaks.value),
+)
+function togglePageBreaks() {
+  if (layout.value === 'continuous') return
+  const on = !breaksShown.value
+  sheetLayout.value = 'page'
+  pageBreaks.value = on
+}
+const tool = ref<Tool | null>(null)
+const more = ref(false)
+
+const options = () => ({
+  layout: layout.value,
+  paper: breaksShown.value,
+  zoom: zoom.value / 100,
+  defaultZoom: DEFAULT_ZOOM / 100,
+  top: TOP,
+  bottom: BOTTOM,
+  dark: themeDark.value,
+  whitePaper: whitePaper.value,
+  barNumbers: barNumbers.value,
+})
+onMounted(() => void open(props.pieceId, options()))
+watch([zoom, layout, breaksShown, themeDark, whitePaper, barNumbers], () => {
+  if (score.value) void surface.setOptions(options())
+})
+
+const bar = computed(() =>
+  score.value
+    ? barAt(score.value.playback.measures, state.positionMs)
+    : undefined,
+)
+const lastBar = computed(
+  () => score.value?.playback.measures.at(-1)?.label ?? '…',
+)
+const marked = computed(() =>
+  score.value ? markedBeat(score.value.playback, state.positionMs) : undefined,
+)
+const progress = computed(() =>
+  score.value && score.value.playback.durationMs > 0
+    ? Math.min(1, state.positionMs / score.value.playback.durationMs)
+    : 0,
+)
+
+// the bars the loop takes when switched on: the last loop, or until the
+// learner picks bars, four bars from the playhead
+const draft = ref<LoopBars>({ from: 1, to: 4 })
+let picked = false
+watch(lastLoop, (loop) => {
+  if (!loop) return
+  draft.value = loop
+  picked = true
+})
+watch(
+  () => bar.value?.index,
+  (from) => {
+    if (!from || state.loop || picked || !score.value) return
+    draft.value = {
+      from,
+      to: Math.min(score.value.playback.measures.length, from + 3),
+    }
+  },
+)
+function pick(bars: LoopBars) {
+  draft.value = bars
+  picked = true
+}
+watch(
+  () => state.loop,
+  (loop) => {
+    if (loop) draft.value = { ...loop }
+  },
+)
+
+// --- controls: shown, then gone while playing unless a tool is open
+const shown = ref(true)
+let hideTimer: ReturnType<typeof setTimeout> | undefined
+function reveal() {
+  shown.value = true
+  clearTimeout(hideTimer)
+  hideTimer = setTimeout(() => {
+    if (state.playing && !tool.value && !more.value) shown.value = false
+  }, CONTROLS_MS)
+}
+watch(() => state.playing, reveal)
+// a tool closed: the 3 s start again from here
+watch([tool, more], ([open, moreOpen]) => open || moreOpen || reveal())
+onUnmounted(() => clearTimeout(hideTimer))
+
+// what a long press is drawing, named in a status pill
+const drawing = ref<string | null>(null)
+function onGesture(e: { data: SheetGesture }) {
+  reveal()
+  if (e.data.kind === 'drawing') drawing.value = e.data.label
+  else gestured(e.data)
+}
+
+const sheetOpen = computed({
+  get: () => tool.value !== null,
+  set: (open: boolean) => {
+    if (!open) tool.value = null
+  },
+})
+const LAYOUTS = [
+  { value: 'page', label: 'Page', icon: 'file-text' as const },
+  { value: 'continuous', label: 'Continuous', icon: 'align-justify' as const },
+]
+
+// where the playhead is while the learner has scrolled away from it
+const side = ref('following')
+const followChip = computed(
+  () => side.value !== 'following' && state.playing && view.value === 'sheet',
+)
+const chipSide = computed(() =>
+  ['up', 'down', 'left', 'right'].includes(side.value)
+    ? (side.value as 'up' | 'down' | 'left' | 'right')
+    : undefined,
+)
+// scrolling the music away from the playhead is a sign of the learner: the
+// controls show, with the chip above them
+function onSide(e: { data: string }) {
+  if (side.value === 'following' && e.data !== 'following') reveal()
+  side.value = e.data
+}
+
+function followAgain() {
+  surface.follow()
+  reveal()
+}
+
+// only the learner moves a piece: More's Move to row, the end card's Mark
+// as done
+const { scores } = useAdapters()
+const { moveTo } = useMoveStage(async () => {
+  const id = piece.value?.id
+  const now = id && (await scores.get(id))
+  if (now) piece.value = now
+})
+function moveStage(to: PieceStage) {
+  if (piece.value) void moveTo([piece.value], to)
+}
+const stages = computed(() => stageChoices(piece.value?.stage, moveStage))
+const stageSheet = ref(false)
+const stageLine = computed(() => {
+  const stage = piece.value?.stage
+  const found = STAGES.find((s) => s.value === stage)
+  return stage && found ? `${stageLabel(stage)} · ${found.hint}` : ''
+})
+function openStageSheet() {
+  more.value = false
+  stageSheet.value = true
+}
+
+const back = () => goBack(props.frame)
+// the score WebView is taken out as the page leaves, before the page's own
+// views are torn down
+let takeOut: (() => void) | undefined
+function onPlace(e: { object: object }) {
+  takeOut ??= showScoreView(e.object as GridLayout, surface.attach, {
+    musicTap: reveal,
+    sheetGesture: onGesture,
+    followSide: onSide,
+    playheadMoved: (e: { data: number }) => playheadMoved(e.data),
+  })
+}
+function leave() {
+  takeOut?.()
+  takeOut = undefined
+}
+const onLeft = (e: { isBackNavigation: boolean }) => {
+  if (e.isBackNavigation) leave()
+}
+onBeforeUnmount(leave)
+</script>
+
+<template>
+  <Page
+    actionBarHidden="true"
+    androidStatusBarBackground="transparent"
+    @navigatedTo="fullScreen = true"
+    @navigatedFrom="onLeft"
+  >
+    <GridLayout rows="auto, *, auto" class="practice">
+      <!-- the score page, engraved and played inside the WebView -->
+      <GridLayout
+        row="0"
+        rowSpan="3"
+        class="practice-score"
+        @loaded="onPlace"
+      />
+
+      <!-- falling notes cover the score WebView, which keeps playing -->
+      <GridLayout
+        v-if="view === 'falling' && score"
+        row="0"
+        rowSpan="3"
+        class="practice-falling"
+      >
+        <FallingNotes
+          :score="score"
+          :state="state"
+          :position="() => surface.player.position()"
+          :zoom="zoom"
+          :wrong="wrongKeys"
+          :translateY="shown ? -LIFT : 0"
+          @tap="reveal"
+        />
+      </GridLayout>
+
+      <Label
+        v-if="
+          view === 'falling' &&
+          score &&
+          shown &&
+          !state.playing &&
+          state.positionMs === 0
+        "
+        row="1"
+        text="Tap Play to start"
+        class="practice-start"
+      />
+
+      <EmptyState
+        v-if="status === 'missing' || status === 'failed'"
+        row="1"
+        :icon="status === 'missing' ? 'search-x' : 'triangle-alert'"
+        :title="
+          status === 'missing'
+            ? 'This piece isn’t in your library'
+            : 'This score couldn’t be opened'
+        "
+        :body="
+          status === 'missing'
+            ? 'It may have been removed. Your other pieces are in the Library.'
+            : 'Nothing in your library was changed. Try opening it again, or choose another piece.'
+        "
+        action="Back to Library"
+        class="practice-empty"
+        @action="back"
+      />
+      <Label
+        v-else-if="status === 'loading'"
+        row="1"
+        text="Engraving the score…"
+        class="practice-loading"
+      />
+
+      <PracticeTopBar
+        v-if="shown && piece"
+        v-model:view="view"
+        row="0"
+        :title="score?.title || piece.title"
+        :bar="bar?.label ?? '1'"
+        :last-bar="lastBar"
+        class="practice-top"
+        @back="back"
+        @more="more = true"
+      />
+
+      <InlineNotice
+        v-if="midi.disconnected.value && !noticeDismissed && shown"
+        row="1"
+        icon="piano"
+        title="MIDI keyboard disconnected"
+        body="Playback goes on. Wait mode pauses until the keyboard is back."
+        action="Reconnect"
+        dismissible
+        verticalAlignment="top"
+        class="practice-notice"
+        @action="midi.check()"
+        @dismiss="noticeDismissed = true"
+      />
+
+      <StackLayout
+        v-if="state.ended && score"
+        row="1"
+        class="practice-end"
+        verticalAlignment="top"
+      >
+        <Label text="End of the piece" class="practice-end-title" />
+        <Label
+          text="You played to the last measure."
+          class="practice-end-body"
+        />
+        <!-- an offer only: reaching the end never moves the piece to Done;
+             while it shows, Library takes its own row -->
+        <GridLayout
+          v-if="piece && piece.stage !== 'done'"
+          columns="*, *"
+          rows="auto, auto"
+          class="practice-end-actions"
+        >
+          <Button
+            col="0"
+            kind="primary"
+            label="Play again"
+            class="practice-end-left"
+            @press="session?.play()"
+          />
+          <Button
+            col="1"
+            kind="ghost"
+            label="Mark as done"
+            class="practice-end-right"
+            @press="moveStage('done')"
+          />
+          <Button
+            row="1"
+            colSpan="2"
+            kind="ghost"
+            label="Library"
+            class="practice-end-row"
+            @press="back"
+          />
+        </GridLayout>
+        <GridLayout v-else columns="*, *" class="practice-end-actions">
+          <Button
+            col="0"
+            kind="primary"
+            label="Play again"
+            class="practice-end-left"
+            @press="session?.play()"
+          />
+          <Button
+            col="1"
+            kind="ghost"
+            label="Library"
+            class="practice-end-right"
+            @press="back"
+          />
+        </GridLayout>
+      </StackLayout>
+
+      <StackLayout row="2" class="practice-above" verticalAlignment="bottom">
+        <StageToast class="practice-toast" />
+        <FollowChip
+          v-if="shown && followChip"
+          :side="chipSide"
+          horizontalAlignment="right"
+          class="practice-follow"
+          @press="followAgain"
+        />
+        <StatusPill
+          v-if="shown && drawing"
+          icon="repeat"
+          accent
+          :label="drawing"
+          horizontalAlignment="center"
+          class="practice-wait"
+        />
+        <GridLayout
+          v-if="shown && midi.disconnected.value && noticeDismissed"
+          columns="auto, auto, auto"
+          horizontalAlignment="left"
+          class="practice-midi-off"
+        >
+          <Icon col="0" name="piano" :size="16" class="practice-midi-glyph" />
+          <Label
+            col="1"
+            :text="`MIDI off${state.wait ? ' · Wait mode paused' : ''}`"
+            class="practice-midi-text"
+          />
+          <Label
+            col="2"
+            text="Reconnect"
+            accessibilityRole="button"
+            class="practice-midi-action"
+            @tap="midi.check()"
+          />
+        </GridLayout>
+        <WaitPill
+          v-else-if="shown && state.waiting && view === 'sheet'"
+          :stop="state.waiting"
+          class="practice-wait"
+        />
+        <PlayerPanel
+          v-if="shown && session && score"
+          row="2"
+          :session="session"
+          :state="state"
+          :score="score"
+          :audio-ready="audioReady"
+          :marked="marked"
+          class="practice-bottom"
+          @open="tool = $event"
+        />
+      </StackLayout>
+      <StackLayout
+        v-if="!shown && score && view === 'sheet'"
+        row="2"
+        class="practice-hint"
+        verticalAlignment="bottom"
+      >
+        <FollowChip
+          v-if="followChip"
+          :side="chipSide"
+          horizontalAlignment="right"
+          class="practice-follow"
+          @press="followAgain"
+        />
+        <WaitPill
+          v-if="state.waiting"
+          :stop="state.waiting"
+        />
+        <StatusPill
+          v-else-if="state.loop"
+          icon="repeat"
+          accent
+          horizontalAlignment="center"
+          :label="`Looping measures ${loopLabel(score.playback, state.loop)}`"
+        />
+        <StatusPill
+          v-else
+          label="Tap the music for controls"
+          horizontalAlignment="center"
+        />
+      </StackLayout>
+
+      <!-- the 2pt progress hairline along the bottom edge -->
+      <GridLayout row="2" class="practice-progress" verticalAlignment="bottom">
+        <StackLayout
+          horizontalAlignment="left"
+          :width="`${progress * 100}%`"
+          class="practice-progress-done"
+        />
+      </GridLayout>
+
+      <BottomSheet v-model:open="sheetOpen">
+        <ToolSheet
+          v-if="tool && session"
+          :tool="tool"
+          :session="session"
+          :state="state"
+          :draft="draft"
+          :marked="marked"
+          :has-hands="
+            !!score?.parts.includes('rh') && score.parts.includes('lh')
+          "
+          :wait-offered="midi.supported"
+          @draft="pick"
+          @done="tool = null"
+        />
+      </BottomSheet>
+      <BottomSheet v-model:open="more" title="More">
+        <GridLayout columns="*, auto" class="practice-more-row">
+          <Label col="0" text="Zoom" class="practice-more-label" />
+          <Stepper
+            v-model="zoom"
+            col="1"
+            :min="50"
+            :max="200"
+            :step="10"
+            :format="(z: number) => `${z}%`"
+          />
+        </GridLayout>
+        <GridLayout columns="*, auto" class="practice-more-row">
+          <Label col="0" text="Layout" class="practice-more-label" />
+          <SegmentedControl v-model="layout" col="1" :items="LAYOUTS" />
+        </GridLayout>
+        <!-- off and dimmed in Continuous, which has no pages -->
+        <GridLayout
+          columns="*, auto"
+          :class="['practice-more-row', { off: layout === 'continuous' }]"
+          accessible="true"
+          accessibilityRole="switch"
+          accessibilityLabel="Page breaks"
+          :accessibilityState="breaksShown ? 'checked' : 'unchecked'"
+          @tap="togglePageBreaks"
+        >
+          <StackLayout col="0" verticalAlignment="center">
+            <Label text="Page breaks" class="practice-more-label" />
+            <Label
+              text="Shows the pages as they print"
+              class="practice-more-meta"
+            />
+          </StackLayout>
+          <Switch
+            col="1"
+            :model-value="breaksShown"
+            isUserInteractionEnabled="false"
+          />
+        </GridLayout>
+        <GridLayout
+          v-if="piece"
+          columns="auto, *, auto"
+          class="practice-more-move"
+          accessible="true"
+          accessibilityRole="button"
+          :accessibilityLabel="`Move to, ${stageLine}`"
+          @tap="openStageSheet"
+        >
+          <GridLayout col="0" class="practice-more-tile">
+            <Icon name="flag" :size="18" class="practice-more-tile-glyph" />
+          </GridLayout>
+          <StackLayout col="1" class="practice-more-text">
+            <Label text="Move to" class="practice-more-title" />
+            <Label :text="stageLine" class="practice-more-meta" />
+          </StackLayout>
+          <Icon
+            col="2"
+            name="chevron-right"
+            :size="18"
+            class="practice-more-chevron"
+          />
+        </GridLayout>
+        <Button
+          kind="ghost"
+          label="Done"
+          class="practice-more-done"
+          @press="more = false"
+        />
+      </BottomSheet>
+      <ChoiceSheet
+        v-model:open="stageSheet"
+        title="Move to"
+        :subtitle="piece?.title"
+        :items="stages"
+      />
+    </GridLayout>
+  </Page>
+</template>
+
+<style>
+.practice {
+  background-color: var(--card);
+}
+.practice-falling {
+  background-color: var(--thumb);
+}
+.ns-dark .practice-falling {
+  background-color: var(--card);
+}
+.practice-start {
+  height: 44;
+  padding: 0 16;
+  border-radius: 8;
+  border-width: 1;
+  border-color: var(--hair);
+  background-color: var(--card);
+  box-shadow: var(--elevation-raised);
+  font-family: Figtree-Medium;
+  font-size: 15;
+  color: var(--ink);
+  horizontal-align: center;
+  vertical-align: center;
+}
+.practice-loading {
+  font-size: 13;
+  color: var(--ink-2);
+  horizontal-align: center;
+  vertical-align: center;
+}
+.practice-empty {
+  margin-top: 80;
+}
+.practice-top {
+  margin: 8 8 0 8;
+}
+.practice-bottom {
+  margin: 0 8 10 8;
+}
+.practice-hint {
+  margin-left: 8;
+  margin-right: 8;
+  margin-bottom: 28;
+}
+.practice-progress {
+  height: 2;
+  background-color: var(--track);
+}
+.practice-progress-done {
+  background-color: var(--accent);
+}
+.practice-end {
+  margin: 8;
+  padding: 20;
+  border-radius: 12;
+  border-width: 1;
+  border-color: var(--hair);
+  background-color: var(--card);
+  box-shadow: var(--elevation-raised);
+}
+.practice-end-title {
+  font-family: Figtree-Bold;
+  font-size: 22;
+  letter-spacing: -0.02;
+  color: var(--ink);
+}
+.practice-end-body {
+  margin-top: 8;
+  font-size: 15;
+  color: var(--ink-2);
+}
+.practice-end-actions {
+  margin-top: 18;
+}
+.practice-end-left {
+  margin-right: 5;
+}
+.practice-end-right {
+  margin-left: 5;
+}
+.practice-more-row {
+  height: 60;
+  border-bottom-width: 1;
+  border-color: var(--hair);
+}
+.practice-more-row.off {
+  opacity: 0.4;
+}
+.practice-above {
+  margin: 0 8 10 8;
+}
+.practice-above .practice-bottom {
+  margin: 0;
+}
+.practice-notice {
+  margin: 8 8 0 8;
+}
+.practice-midi-off {
+  height: 44;
+  margin-bottom: 10;
+  padding: 0 6 0 12;
+  border-radius: 8;
+  border-width: 1;
+  border-color: var(--hair);
+  background-color: var(--card);
+  box-shadow: var(--elevation-rest);
+}
+.practice-midi-glyph,
+.practice-midi-text {
+  color: var(--ink-2);
+  vertical-align: center;
+}
+.practice-midi-text {
+  margin-left: 8;
+}
+.practice-midi-text,
+.practice-midi-action {
+  font-family: Figtree-SemiBold;
+  font-size: 13;
+}
+.practice-midi-action {
+  height: 42;
+  padding: 0 6;
+  margin-left: 6;
+  color: var(--accent);
+  vertical-align: center;
+}
+.practice-wait {
+  margin-bottom: 12;
+}
+.practice-toast {
+  margin-bottom: 10;
+  horizontal-align: center;
+}
+.practice-follow {
+  margin: 0 8 10 0;
+}
+.practice-end-row {
+  margin-top: 10;
+}
+.practice-more-move {
+  padding: 10 0;
+}
+.practice-more-tile {
+  width: 36;
+  height: 36;
+  border-radius: 8;
+  background-color: var(--accent-soft);
+}
+.practice-more-tile-glyph {
+  horizontal-align: center;
+  vertical-align: center;
+  color: var(--accent);
+}
+.practice-more-text {
+  margin-left: 12;
+  vertical-align: center;
+}
+.practice-more-title {
+  font-family: Figtree-SemiBold;
+  font-size: 15;
+  color: var(--ink);
+}
+.practice-more-meta {
+  font-size: 13;
+  color: var(--ink-2);
+}
+.practice-more-chevron {
+  color: var(--ink-2);
+  vertical-align: center;
+}
+.practice-more-done {
+  margin-top: 12;
+}
+.practice-more-label {
+  font-size: 15;
+  color: var(--ink);
+  vertical-align: center;
+}
+</style>

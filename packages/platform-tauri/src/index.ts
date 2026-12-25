@@ -1,0 +1,6 @@
+// Tauri adapters for the desktop app; its other ports use platform-web.
+export { tauriAppUpdates } from './app-updates'
+export { tauriOpenedFiles } from './opened-file'
+export { tauriMidiInput, type TauriBridge } from './midi-input'
+export { tauriSystemParts } from './system-parts'
+export { tauriChoosePlace, tauriSaveFile } from './save-file'

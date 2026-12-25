@@ -1,0 +1,265 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, user-scalable=no"
+    />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      /* lyrics, tempo and other text in the score */
+      @font-face {
+        font-family: 'Liberation Serif';
+        src: url('fonts/LiberationSerif-Regular.ttf');
+      }
+      @font-face {
+        font-family: 'Liberation Serif';
+        font-style: italic;
+        src: url('fonts/LiberationSerif-Italic.ttf');
+      }
+      @font-face {
+        font-family: 'Liberation Serif';
+        font-weight: bold;
+        src: url('fonts/LiberationSerif-Bold.ttf');
+      }
+      @font-face {
+        font-family: 'Liberation Serif';
+        font-weight: bold;
+        font-style: italic;
+        src: url('fonts/LiberationSerif-BoldItalic.ttf');
+      }
+      /* bar numbers and the loop label, as in the app */
+      @font-face {
+        font-family: Figtree;
+        font-weight: 500;
+        src: url('fonts/Figtree-Medium.ttf');
+      }
+      @font-face {
+        font-family: Figtree;
+        font-weight: 600;
+        src: url('fonts/Figtree-SemiBold.ttf');
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--card);
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #score {
+        position: relative;
+        /* the marks lie under the notes but over the paper */
+        isolation: isolate;
+        /* a finger scrolls; a double tap is the app's, never a zoom */
+        touch-action: pan-x pan-y;
+      }
+      /* the pages as they print: sheets of paper on the ground */
+      .printed {
+        background: var(--ground);
+      }
+      .printed body {
+        background: transparent;
+      }
+      .printed #score {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 32px;
+        width: max-content;
+        min-width: 100%;
+        box-sizing: border-box;
+        padding: 0 24px;
+      }
+      .score-page {
+        position: relative;
+        box-sizing: border-box;
+      }
+      .score-page::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        border-radius: 12px;
+        background: var(--card);
+        box-shadow: var(--elevation-rest);
+      }
+      .page-number {
+        position: absolute;
+        left: 0;
+        right: 0;
+        text-align: center;
+        color: var(--ink-2);
+        font: 500 11px/1 Figtree, sans-serif;
+      }
+      #score.continuous {
+        width: max-content;
+      }
+      /* Verovio draws in currentColor, so the tokens recolour the music */
+      #score svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        color: var(--page-ink);
+        fill: currentColor;
+      }
+      #score.continuous svg {
+        width: auto;
+        height: calc(100vh - 220px);
+      }
+      #score svg text {
+        font-family: 'Liberation Serif', serif;
+      }
+      #score .staff > path {
+        stroke: var(--page-line);
+      }
+      #score .mNum,
+      #score .mNum text {
+        fill: var(--ink-2);
+        font-family: Figtree, sans-serif;
+        font-style: normal;
+        font-weight: 500;
+      }
+      #score g.staff {
+        transition: opacity 150ms;
+      }
+      #score .awaited {
+        color: var(--accent);
+        fill: var(--accent);
+      }
+      /* the practice marks (practice.ts) */
+      .marks {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+      }
+      .loop-band {
+        position: absolute;
+        border-radius: 4px;
+        background: var(--accent-soft);
+      }
+      .loop-bracket {
+        position: absolute;
+        height: 2px;
+        background: var(--accent);
+      }
+      .loop-drawing {
+        background: color-mix(in srgb, var(--accent) 22%, transparent);
+      }
+      /* a loop's end: a small cap in a 44px touch area */
+      .loop-cap {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin: -22px 0 0 -22px;
+        touch-action: none;
+      }
+      .loop-cap::before {
+        content: '';
+        width: 4px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--accent);
+        transition:
+          width 100ms,
+          height 100ms;
+      }
+      .loop-cap.grabbed::before {
+        width: 6px;
+        height: 24px;
+        box-shadow: 0 0 0 2px var(--card);
+      }
+      .loop-label {
+        position: absolute;
+        top: -9px;
+        padding: 0 6px;
+        background: var(--card);
+        color: var(--accent);
+        font: 600 13px/18px Figtree, sans-serif;
+        white-space: nowrap;
+      }
+      /* a 2px line in a 44px touch area */
+      .playhead {
+        position: absolute;
+        top: 0;
+        left: -22px;
+        width: 44px;
+        touch-action: none;
+      }
+      .playhead::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 21px;
+        width: 2px;
+        background: var(--accent);
+      }
+      .playhead::after {
+        content: '';
+        position: absolute;
+        top: -4px;
+        left: 18px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        transition:
+          transform 100ms,
+          box-shadow 100ms;
+      }
+      .playhead.grabbed::before {
+        left: 20.5px;
+        width: 3px;
+      }
+      .playhead.grabbed::after {
+        transform: scale(1.75);
+        box-shadow: 0 0 0 1px var(--card);
+      }
+      .snap {
+        position: absolute;
+        top: 0;
+        left: -1px;
+        width: 2px;
+        background: color-mix(in srgb, var(--accent) 32%, transparent);
+        pointer-events: none;
+      }
+      .readout {
+        position: absolute;
+        top: 0;
+        left: 0;
+        padding: 0 10px;
+        border: 1px solid var(--hair);
+        border-radius: 8px;
+        background: var(--card);
+        box-shadow: var(--elevation-rest);
+        color: var(--ink);
+        font: 600 12px/26px Figtree, sans-serif;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .touch-ring {
+        position: absolute;
+        top: -22px;
+        left: -22px;
+        width: 44px;
+        height: 44px;
+        box-sizing: border-box;
+        border: 1px solid var(--accent);
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--accent) 32%, transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="score"></div>
+    <script src="score.js"></script>
+  </body>
+</html>

@@ -1,0 +1,157 @@
+/* Design tokens (generated from DESIGN.md); light or dark follows the device */
+/* by path: postcss-import cannot read a package's exports map */
+@import '../node_modules/@piano-staff/tokens/src/tokens.native.css';
+
+/* NativeScript sizes are device-independent points; letter-spacing is in em */
+.shell,
+Page {
+  background-color: var(--ground);
+  color: var(--ink);
+  font-family: Figtree-Regular;
+}
+
+.icon {
+  font-family: lucide;
+}
+
+.display {
+  font-family: Figtree-Bold;
+  font-size: 34;
+  letter-spacing: -0.025;
+  color: var(--ink);
+}
+
+/* a section's title (18 bold) and the aside after it (13 medium) */
+.section {
+  margin-top: 28;
+  font-family: Figtree-Bold;
+  font-size: 18;
+  letter-spacing: -0.01;
+  color: var(--ink);
+}
+.section-aside {
+  font-family: Figtree-Medium;
+  font-size: 13;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+.screen-header {
+  padding: 16 16 0 16;
+}
+
+.avatar-button {
+  width: 44;
+  height: 44;
+  border-radius: 22;
+  border-width: 1;
+  border-color: var(--hair-strong);
+  background-color: var(--thumb);
+  vertical-align: center;
+}
+.avatar-initials-button {
+  font-family: Figtree-Bold;
+  font-size: 15;
+  color: var(--ink);
+  horizontal-align: center;
+  vertical-align: center;
+}
+.avatar-icon {
+  color: var(--ink-2);
+  horizontal-align: center;
+  vertical-align: center;
+}
+
+/* sub-page bar: back link in the accent */
+.nav-bar {
+  height: 44;
+  padding: 0 8;
+}
+.nav-back-icon {
+  color: var(--accent);
+  vertical-align: center;
+}
+.nav-back {
+  color: var(--accent);
+  font-family: Figtree-Regular;
+  font-size: 17;
+  vertical-align: center;
+}
+
+.row-card {
+  margin: 24 16 0 16;
+  height: 48;
+  padding: 0 16;
+  border-radius: 12;
+  border-width: 1;
+  border-color: var(--hair);
+  background-color: var(--card);
+}
+.row-icon {
+  color: var(--ink-2);
+  vertical-align: center;
+}
+.row-label {
+  margin-left: 12;
+  font-size: 15;
+  color: var(--ink);
+  vertical-align: center;
+}
+
+/* phone tab bar */
+.tab-bar {
+  padding: 0 8;
+  border-top-width: 1;
+  border-top-color: var(--hair);
+  background-color: var(--tabbar);
+}
+.tab {
+  height: 49;
+  vertical-align: center;
+}
+.tab-icon,
+.tab-label {
+  horizontal-align: center;
+  color: var(--ink-2);
+}
+.tab-label {
+  margin-top: 3;
+  font-size: 11;
+  font-family: Figtree-Medium;
+}
+.tab.active .tab-icon,
+.tab.active .tab-label {
+  color: var(--accent);
+}
+.tab.active .tab-label {
+  font-family: Figtree-SemiBold;
+}
+
+/* developer pages (DEVELOPMENT_TOOLS builds only) */
+.dev-link {
+  margin: 24 16 0 16;
+  height: 44;
+  font-size: 15;
+  color: var(--accent);
+}
+.dev-status {
+  padding: 4 16 8 16;
+  font-size: 13;
+  color: var(--ink-2);
+}
+.dev-modes {
+  padding: 0 8;
+}
+.dev-modes .dev-link {
+  margin: 0 8;
+}
+.dev-list {
+  background-color: var(--ground);
+}
+.dev-thumb {
+  margin: 6 16;
+  height: 96;
+  padding: 8;
+  border-radius: 8;
+  background-color: var(--thumb);
+}

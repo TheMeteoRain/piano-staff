@@ -1,0 +1,31 @@
+{
+  "name": "@piano-staff/platform-native",
+  "private": true,
+  "type": "module",
+  "description": "NativeScript adapters for the core ports.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./score-webview/*": "./src/score-webview/*",
+    "./at-work-webview/*": "./src/at-work-webview/*"
+  },
+  "dependencies": {
+    "@nativescript-community/insomnia": "^2.0.2",
+    "@nativescript-community/sqlite": "^4.1.0",
+    "@nativescript-community/ui-document-picker": "^1.1.29",
+    "@piano-staff/core": "workspace:*",
+    "@piano-staff/engine": "workspace:*",
+    "@piano-staff/platform-web": "workspace:*",
+    "fflate": "0.8.3",
+    "verovio": "^6.3.0"
+  },
+  "peerDependencies": {
+    "@nativescript/core": "~9.1.0"
+  },
+  "devDependencies": {
+    "@nativescript/core": "~9.1.3",
+    "@nativescript/types-android": "9.0.0",
+    "@piano-staff/platform-fake": "workspace:*",
+    "@types/sql.js": "^1.4.11",
+    "sql.js": "^1.15.1"
+  }
+}

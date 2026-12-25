@@ -1,0 +1,22 @@
+# Added on top of otel-collector.yaml by the `grafana` compose profile: the
+# photo import telemetry also goes to Grafana Cloud's OTLP endpoint, besides
+# the local JSON lines. Credentials come from .env (.env.template).
+extensions:
+  basicauth/grafana:
+    client_auth:
+      username: ${env:GRAFANA_INSTANCE_ID}
+      password: ${env:GRAFANA_OTLP_TOKEN}
+
+exporters:
+  otlphttp/grafana:
+    endpoint: ${env:GRAFANA_OTLP_ENDPOINT}
+    auth:
+      authenticator: basicauth/grafana
+
+service:
+  extensions: [basicauth/grafana]
+  pipelines:
+    traces:
+      exporters: [file/traces, otlphttp/grafana]
+    metrics:
+      exporters: [file/metrics, otlphttp/grafana]

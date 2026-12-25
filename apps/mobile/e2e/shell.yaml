@@ -1,0 +1,34 @@
+# The phone shell: the four tabs (Library, Exercises, Progress, Collections),
+# the Collections tab's sheet, and Library -> Profile -> Settings and back.
+# Run with an emulator or device connected: pnpm --filter mobile test:e2e
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Library'
+- assertNotVisible: 'Practice'
+- tapOn: 'Exercises'
+- assertVisible: 'Exercises'
+- tapOn: 'Progress'
+- assertVisible: 'Progress'
+
+# Collections opens its sheet over the page
+- tapOn: 'Collections'
+- waitForAnimationToEnd
+- assertVisible: 'Star a collection to keep it here'
+- assertVisible: 'All collections, 0'
+- assertVisible: 'New collection…'
+- tapOn: 'All collections, 0'
+- waitForAnimationToEnd
+- assertVisible: 'No collections yet'
+- assertVisible: 'Keep pieces together'
+
+- tapOn: 'Library'
+- tapOn: 'Profile'
+- assertVisible: 'Settings'
+- tapOn: 'Settings'
+- assertVisible: 'Profile'
+- back
+- assertVisible: 'Profile'
+- back
+- assertVisible: 'Library'

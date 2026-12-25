@@ -1,2 +1,6 @@
-pnpm 11.10
-nodejs 26.5.0
+pnpm 12.15.0
+nodejs 26.12.1
+rust 1.99.1
+git-lfs 3.8.1
+java temurin-21.0.13+9.0.LTS
+maestro cli-2.11.0

@@ -1,0 +1,206 @@
+import { onUnmounted, reactive, ref, shallowRef, watch } from 'nativescript-vue'
+import {
+  handsFaded,
+  initialPracticeState,
+  practice,
+  practiceRecord,
+  type LoadedScore,
+  type LoopBars,
+  type Piece,
+  type Practice,
+  type PracticeRecord,
+  type SheetGesture,
+  type SurfaceOptions,
+} from '@piano-staff/core'
+import { pieceFile } from '@piano-staff/core/score-edit'
+import { useAdapters } from '@/shared/adapters'
+
+export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
+
+// the app's own state follows the player this often; the playhead on the
+// page moves every frame inside the score WebView
+const TICK_MS = 50
+// wait mode stops this long before a note: a tick can come late, and the
+// pause takes a moment to reach the player in the WebView
+const WAIT_LEAD_MS = 120
+
+/**
+ * A piece opened for practice on the phone, with its saved corrections and
+ * without the empty measures at its end: engraved, drawn and played in
+ * the page's score WebView (a ScoreSurface), the practice state (core,
+ * practice.ts) following the surface's player, the loop, the hand that isn't
+ * the learner's and the notes wait mode waits for drawn on the page, the screen kept awake while it plays, and the piece's
+ * practice record saved whenever playback pauses and when the page closes,
+ * once the learner has played in this visit, with the time playback played
+ * (the falling view's lead-in measure not).
+ */
+export function usePracticeSession() {
+  const {
+    scores,
+    exporter,
+    preferences,
+    practice: records,
+    keepAwake,
+    scoreSurface,
+  } = useAdapters()
+  const surface = scoreSurface()
+  const status = ref<SessionStatus>('loading')
+  const piece = shallowRef<Piece>()
+  const score = shallowRef<LoadedScore>()
+  const session = shallowRef<Practice>()
+  const audioReady = ref(false)
+  const lastLoop = shallowRef<LoopBars>()
+  const state = reactive({
+    ...initialPracticeState(),
+    appSound: preferences.get('appSound'),
+  })
+  // when play was tapped, for the log line measuring play to the playhead
+  let playTapped = 0
+  const opened = Date.now()
+  let record: PracticeRecord | undefined
+  let played = false
+  let closed = false
+  // when the piece last started playing or the time was last counted, while
+  // it plays (not during the lead-in)
+  let playingSince: number | undefined
+  const counting = () => state.playing && state.leadInMs === 0
+
+  async function open(pieceId: string, options: SurfaceOptions) {
+    try {
+      const found = await scores.get(pieceId)
+      const file = found && (await pieceFile(found, { scores, exporter }, { played: true }))
+      if (!found || !file) {
+        status.value = 'missing'
+        return
+      }
+      piece.value = found
+      record = await records.get(pieceId)
+      if (record?.loop)
+        lastLoop.value = { from: record.loop.from, to: record.loop.to }
+      const loaded = await surface.open(file, options)
+      console.log(`[practice] first page ${Date.now() - opened} ms`)
+      if (record && record.positionMs < loaded.playback.durationMs)
+        state.positionMs = record.positionMs
+      score.value = loaded
+      session.value = practice(
+        surface.player,
+        loaded.playback,
+        state,
+        undefined,
+        { waitLeadMs: WAIT_LEAD_MS },
+      )
+      status.value = 'ready'
+      if (closed) return
+      await surface.player.load(loaded.playback)
+      if (closed) return
+      session.value.apply()
+      audioReady.value = true
+      console.log(`[practice] play ready ${Date.now() - opened} ms`)
+    } catch (error) {
+      console.warn('Could not open the piece for practice', error)
+      status.value = 'failed'
+    }
+  }
+
+  async function save() {
+    if (!played || !piece.value || !score.value) return
+    const now = Date.now()
+    const playedMs = playingSince === undefined ? 0 : now - playingSince
+    playingSince = counting() ? now : undefined
+    record = practiceRecord(
+      piece.value.id,
+      score.value.playback,
+      state,
+      record,
+      new Date(now),
+      playedMs,
+    )
+    await records.save(record)
+  }
+
+  watch(
+    () => state.playing,
+    (playing) => {
+      if (playing) {
+        played = true
+        playTapped = Date.now()
+        keepAwake.hold()
+      } else {
+        keepAwake.release()
+        void save()
+      }
+    },
+  )
+  // the player goes back to its start when the piece runs out; the playhead
+  // on the page stays on the last bar
+  watch(
+    () => state.ended,
+    (ended) => ended && surface.player.seek(state.positionMs),
+  )
+  watch(counting, (on) => {
+    if (on) playingSince = Date.now()
+    // a restart's lead-in while playing: the time so far is counted
+    else if (state.playing) void save()
+  })
+  watch(
+    () => [state.loop, state.hands, state.waiting?.timeMs] as const,
+    () =>
+      surface.setMarks({
+        loop: state.loop,
+        faded: handsFaded(state.hands),
+        waitingMs: state.waiting?.timeMs ?? null,
+      }),
+  )
+  watch(
+    () => state.loop,
+    () => void save(),
+  )
+
+  watch(
+    () => state.appSound,
+    (on) => preferences.set('appSound', on),
+  )
+
+  const timer = setInterval(() => session.value?.tick(), TICK_MS)
+
+  /** Does what the learner did on the music in the score WebView. */
+  function gestured(gesture: SheetGesture) {
+    const s = session.value
+    if (!s) return
+    if (gesture.kind === 'seek-bar') s.seekBar(gesture.bar)
+    else if (gesture.kind === 'scrub-start') s.scrubStart()
+    else if (gesture.kind === 'scrub') s.seek(gesture.timeMs)
+    else if (gesture.kind === 'scrub-end') s.scrubEnd()
+    else if (gesture.kind === 'loop') s.setLoop(gesture.loop)
+  }
+
+  /** The score WebView saw its playhead move (at `at`, the device clock). */
+  function playheadMoved(at: number) {
+    if (playTapped)
+      console.log(`[practice] play to playhead ${at - playTapped} ms`)
+    playTapped = 0
+  }
+
+  onUnmounted(() => {
+    closed = true
+    clearInterval(timer)
+    if (state.playing) session.value?.pause()
+    surface.close()
+    keepAwake.release()
+    void save()
+  })
+
+  return {
+    surface,
+    status,
+    piece,
+    score,
+    session,
+    state,
+    audioReady,
+    lastLoop,
+    open,
+    gestured,
+    playheadMoved,
+  }
+}

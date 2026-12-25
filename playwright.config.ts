@@ -1,0 +1,48 @@
+import { availableParallelism, freemem, loadavg } from 'node:os'
+import { defineConfig, devices } from '@playwright/test'
+
+// End-to-end tests run against the production build of apps/web, in Chromium
+// and in WebKit (the engine behind Safari and the Tauri app on macOS and Linux).
+// E2E_PORT serves the build elsewhere, so worktrees testing at once don't
+// reuse each other's server.
+const port = Number(process.env.E2E_PORT ?? 4173)
+
+// Each test engraves scores with Verovio, and too many parallel browsers run
+// the machine out of memory and time out: one worker while the machine is
+// busy, more while memory and processors are free. E2E_WORKERS overrides it.
+function workers() {
+  if (process.env.E2E_WORKERS) return Number(process.env.E2E_WORKERS)
+  const freeGb = freemem() / 2 ** 30
+  const load = loadavg()[0] / availableParallelism()
+  if (freeGb >= 12 && load < 0.5) return 3
+  if (freeGb >= 6 && load < 0.75) return 2
+  return 1
+}
+
+const browsers = [
+  ['chromium', devices['Desktop Chrome']],
+  ['webkit', devices['Desktop Safari']],
+] as const
+
+export default defineConfig({
+  testDir: 'e2e',
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  workers: workers(),
+  reporter: process.env.CI ? 'github' : 'list',
+  use: { baseURL: `http://localhost:${port}` },
+  // each browser first imports the stored pieces (e2e/pieces.setup.ts)
+  projects: browsers.flatMap(([name, device]) => [
+    { name: `${name}-setup`, testMatch: /\.setup\.ts$/, use: { ...device } },
+    { name, use: { ...device }, dependencies: [`${name}-setup`] },
+  ]),
+  webServer: {
+    // DEVELOPMENT_TOOLS adds the developer pages the engine tests drive;
+    // the empty account setting wins over a developer's .env.local;
+    // e2e-build.mjs skips the build when nothing it bundles changed
+    command: `DEVELOPMENT_TOOLS=true VITE_ACCOUNT_API= node scripts/e2e-build.mjs && pnpm --filter web preview --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
+    // a preview already running on this port (this worktree's) is used as is
+    reuseExistingServer: !process.env.CI,
+  },
+})

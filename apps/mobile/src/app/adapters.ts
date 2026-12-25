@@ -1,0 +1,61 @@
+import {
+  androidPhotoPicker,
+  documentFilePicker,
+  insomniaKeepAwake,
+  nativeCollectionStore,
+  nativeDeviceData,
+  nativePracticeRecords,
+  nativeDrillResults,
+  nativeMidiInput,
+  nativePreferences,
+  nativeReadingStore,
+  nativeScoreStore,
+  scoreWebView,
+  webViewNoteSound,
+  webViewNotationRenderer,
+  webViewScoreExporter,
+  webViewScoreSurface,
+  webViewSteadyFrames,
+  webViewThumbnailImages,
+} from '@piano-staff/platform-native'
+import type { PhotoReader } from '@piano-staff/core'
+import type { Adapters } from '@/shared/adapters'
+
+// Composition root for iOS and Android: the native adapter for every port.
+// Notation runs in the hidden score WebView App.vue mounts and attaches.
+export const notationView = scoreWebView()
+// Photos and PDFs are read by the backend, which isn't built yet
+// (docs/backend.md, Maestro). With no Maestro to offer, the app offers score
+// files only and never calls the rest.
+const noReader = () => Promise.reject(new Error('Photos can’t be read yet'))
+const photoReader: PhotoReader = {
+  maestros: [],
+  signedIn: () => false,
+  signIn: noReader,
+  check: noReader,
+  read: noReader,
+}
+const scores = nativeScoreStore()
+const exporter = webViewScoreExporter(notationView)
+
+export const adapters: Adapters = {
+  scores,
+  collections: nativeCollectionStore(),
+  drillResults: nativeDrillResults(),
+  notation: webViewNotationRenderer(notationView),
+  midi: nativeMidiInput(),
+  noteSound: webViewNoteSound(notationView),
+  thumbnails: webViewThumbnailImages(notationView, scores, exporter),
+  exporter,
+  files: documentFilePicker(),
+  photoReader,
+  photos: androidPhotoPicker(),
+  pdfRenderer: { open: noReader },
+  preferences: nativePreferences(),
+  practice: nativePracticeRecords(),
+  readings: nativeReadingStore(),
+  data: nativeDeviceData(),
+  keepAwake: insomniaKeepAwake(),
+  steadyFrames: webViewSteadyFrames(notationView),
+  scoreSurface: webViewScoreSurface,
+}

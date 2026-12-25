@@ -1,0 +1,33 @@
+{
+  "name": "mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/main.ts",
+  "scripts": {
+    "android": "DEVELOPMENT_TOOLS=true ns run android",
+    "build:android": "ns build android",
+    "type-check": "vue-tsc --noEmit",
+    "test:e2e": "maestro test e2e"
+  },
+  "dependencies": {
+    "@nativescript-community/insomnia": "^2.0.2",
+    "@nativescript-community/sqlite": "^4.1.0",
+    "@nativescript-community/ui-document-picker": "^1.1.29",
+    "@nativescript-community/ui-webview": "^1.6.2",
+    "@nativescript/core": "~9.1.0",
+    "@piano-staff/core": "workspace:*",
+    "@piano-staff/engine": "workspace:*",
+    "@piano-staff/platform-native": "workspace:*",
+    "@piano-staff/tokens": "workspace:*",
+    "nativescript-vue": "^3.1.2"
+  },
+  "devDependencies": {
+    "@nativescript/android": "~9.1.1",
+    "@nativescript/types": "~9.0.0",
+    "@nativescript/webpack": "~5.0.31",
+    "@types/node": "^20.0.0",
+    "rolldown": "1.2.15",
+    "typescript": "~6.0.0",
+    "vue-tsc": "^3.3.13"
+  }
+}

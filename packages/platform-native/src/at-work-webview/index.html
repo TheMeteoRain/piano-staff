@@ -1,0 +1,252 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, user-scalable=no"
+    />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: transparent;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .well {
+        position: relative;
+        width: 440px;
+        height: 370px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: var(--track);
+        transform-origin: 0 0;
+      }
+      /* a paper: white in every theme, printed in ink-2 */
+      .sheet {
+        position: absolute;
+        left: 114px;
+        top: 35px;
+        width: 212px;
+        height: 300px;
+        border-radius: 2px;
+        background: var(--card);
+        box-shadow: var(--elevation-raised);
+      }
+      .cipher {
+        position: absolute;
+        inset: 0;
+        fill: var(--staff);
+      }
+      .cipher path {
+        transition: opacity 300ms;
+      }
+      .cipher .off {
+        opacity: 0;
+      }
+      .corner {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border: 0 solid var(--accent);
+        opacity: 0;
+        transition: opacity 200ms;
+      }
+      .corner.on {
+        opacity: 1;
+      }
+      /* detecting: while Maestro looks at the page, its corner marks breathe 3px outward and back */
+      .corner.look {
+        animation: look 1.4s ease-in-out infinite;
+      }
+      @keyframes look {
+        50% {
+          translate: var(--dx) var(--dy);
+        }
+      }
+      /* a page's turn ends with an accent check disc on a 4px paper ring */
+      .stamp {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        display: grid;
+        width: 52px;
+        height: 52px;
+        margin: -26px 0 0 -26px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow:
+          0 0 0 4px var(--card),
+          var(--elevation-raised);
+        opacity: 0;
+      }
+      .stamp path {
+        fill: none;
+        stroke: var(--on-accent);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      /* straightening: where the page belongs, with two fainter thirds */
+      .guides {
+        position: absolute;
+        left: 114px;
+        top: 35px;
+        z-index: 1000;
+        width: 212px;
+        height: 300px;
+        border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+        border-radius: 3px;
+        box-sizing: border-box;
+        opacity: 0;
+        transition: opacity 250ms;
+      }
+      .guides.on {
+        opacity: 1;
+      }
+      .guides i {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1.5px dashed
+          color-mix(in srgb, var(--accent) 35%, transparent);
+      }
+      .sys {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+      }
+      .sys svg {
+        display: block;
+      }
+      .printed {
+        fill: var(--ink-2);
+        transition: opacity 250ms;
+      }
+      .staff {
+        fill: var(--page-line);
+      }
+      .hid .printed,
+      .hid .written {
+        opacity: 0;
+      }
+      /* while transcribing, a line shows only what Maestro has written */
+      .written {
+        position: absolute;
+        inset: 0 auto auto 0;
+        background: var(--card);
+        fill: var(--page-ink);
+        opacity: 0;
+        transition: opacity 500ms;
+      }
+      .writing:not(.hid) .written {
+        opacity: 1;
+      }
+      .measure {
+        color: var(--page-ink);
+        fill: currentColor;
+        opacity: 0;
+        transition:
+          opacity 350ms,
+          color 900ms;
+      }
+      .measure.got {
+        opacity: 1;
+      }
+      /* a measure just written comes in the accent, then turns ink (900ms) */
+      .measure.fresh {
+        color: var(--accent);
+        transition: opacity 350ms;
+      }
+      /* the reset wave: what the round before left fades and drifts up 3px */
+      .wave .measure,
+      .wave .ol {
+        transition:
+          opacity 300ms,
+          transform 300ms,
+          background-color 300ms;
+      }
+      .wave .measure:not(.got) {
+        transform: translateY(-3px);
+      }
+      .bad {
+        position: absolute;
+        border-radius: 3px;
+        background: var(--warn-mark);
+      }
+      .ol {
+        position: absolute;
+        left: -6px;
+        right: -6px;
+        top: 1px;
+        border: 2px solid var(--accent);
+        border-radius: 6px;
+        opacity: 0;
+        transform: scale(0.97);
+        transition:
+          opacity 300ms,
+          transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          background-color 400ms;
+      }
+      .ol.on {
+        opacity: 1;
+        transform: none;
+      }
+      .ol.done {
+        background: color-mix(in srgb, var(--accent) 7%, transparent);
+      }
+      .caret {
+        position: absolute;
+        top: 6px;
+        bottom: 6px;
+        width: 2px;
+        border-radius: 1px;
+        background: var(--accent);
+        animation: caret 1.2s ease-in-out infinite;
+        transition: left 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .badge {
+        position: absolute;
+        right: -9px;
+        top: -9px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0;
+        transform: scale(0.6);
+        transition:
+          opacity 250ms,
+          transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .badge.on {
+        opacity: 1;
+        transform: none;
+      }
+      .badge.off {
+        background: var(--warn);
+      }
+      .badge path {
+        fill: none;
+        stroke: var(--on-accent);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @keyframes caret {
+        50% {
+          opacity: 0.25;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="view"></div>
+    <script src="at-work.js"></script>
+  </body>
+</html>

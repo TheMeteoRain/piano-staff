@@ -1,0 +1,56 @@
+{
+  "parts": [
+    {
+      "name": "Bravura",
+      "licence": "OFL-1.1",
+      "texts": ["../../web/licences/Bravura-OFL-1.1.txt"],
+      "keywords": ["music font"]
+    },
+    {
+      "name": "Figtree",
+      "licence": "OFL-1.1",
+      "texts": ["../src/fonts/Figtree-OFL.txt"],
+      "keywords": ["font"]
+    },
+    {
+      "name": "Liberation Serif",
+      "licence": "OFL-1.1",
+      "texts": [
+        "../../../packages/platform-native/src/score-webview/fonts/LiberationSerif-OFL.txt"
+      ],
+      "keywords": ["font"]
+    },
+    {
+      "name": "Lucide",
+      "version": "1.61.0",
+      "licence": "ISC",
+      "texts": ["lucide-ISC.txt"],
+      "keywords": ["icons", "lucide-static"]
+    },
+    {
+      "name": "Splendid Grand Piano",
+      "licence": "Public domain",
+      "texts": [
+        "../../web/public/piano/splendid-grand-piano/PUBLIC-DOMAIN.txt"
+      ],
+      "keywords": ["piano sound", "samples"]
+    },
+    {
+      "name": "PDMX",
+      "licence": "CC-BY-4.0",
+      "texts": ["../../web/public/reader/LICENSE-CC-BY-4.0.txt"],
+      "keywords": ["Maestro"]
+    },
+    {
+      "name": "DeepScoresV2",
+      "licence": "CC-BY-4.0",
+      "texts": ["../../web/public/reader/LICENSE-CC-BY-4.0.txt"],
+      "keywords": ["Maestro"]
+    }
+  ],
+  "packageTexts": {
+    "@nativescript-community/insomnia": "insomnia-MIT.txt",
+    "smplr": "../../web/licences/smplr-MIT.txt",
+    "verovio": "../../web/licences/verovio-LGPL-3.0.txt"
+  }
+}
