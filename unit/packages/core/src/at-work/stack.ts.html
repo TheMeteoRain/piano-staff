@@ -1,0 +1,1387 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for packages/core/src/at-work/stack.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../../prettify.css" />
+    <link rel="stylesheet" href="../../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../../../index.html">All files</a> / <a href="index.html">packages/core/src/at-work</a> stack.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">99.21% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>252/254</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">96.96% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>160/165</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">96.87% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>62/64</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>195/195</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a>
+<a name='L260'></a><a href='#L260'>260</a>
+<a name='L261'></a><a href='#L261'>261</a>
+<a name='L262'></a><a href='#L262'>262</a>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a>
+<a name='L267'></a><a href='#L267'>267</a>
+<a name='L268'></a><a href='#L268'>268</a>
+<a name='L269'></a><a href='#L269'>269</a>
+<a name='L270'></a><a href='#L270'>270</a>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a>
+<a name='L283'></a><a href='#L283'>283</a>
+<a name='L284'></a><a href='#L284'>284</a>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a>
+<a name='L289'></a><a href='#L289'>289</a>
+<a name='L290'></a><a href='#L290'>290</a>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a>
+<a name='L306'></a><a href='#L306'>306</a>
+<a name='L307'></a><a href='#L307'>307</a>
+<a name='L308'></a><a href='#L308'>308</a>
+<a name='L309'></a><a href='#L309'>309</a>
+<a name='L310'></a><a href='#L310'>310</a>
+<a name='L311'></a><a href='#L311'>311</a>
+<a name='L312'></a><a href='#L312'>312</a>
+<a name='L313'></a><a href='#L313'>313</a>
+<a name='L314'></a><a href='#L314'>314</a>
+<a name='L315'></a><a href='#L315'>315</a>
+<a name='L316'></a><a href='#L316'>316</a>
+<a name='L317'></a><a href='#L317'>317</a>
+<a name='L318'></a><a href='#L318'>318</a>
+<a name='L319'></a><a href='#L319'>319</a>
+<a name='L320'></a><a href='#L320'>320</a>
+<a name='L321'></a><a href='#L321'>321</a>
+<a name='L322'></a><a href='#L322'>322</a>
+<a name='L323'></a><a href='#L323'>323</a>
+<a name='L324'></a><a href='#L324'>324</a>
+<a name='L325'></a><a href='#L325'>325</a>
+<a name='L326'></a><a href='#L326'>326</a>
+<a name='L327'></a><a href='#L327'>327</a>
+<a name='L328'></a><a href='#L328'>328</a>
+<a name='L329'></a><a href='#L329'>329</a>
+<a name='L330'></a><a href='#L330'>330</a>
+<a name='L331'></a><a href='#L331'>331</a>
+<a name='L332'></a><a href='#L332'>332</a>
+<a name='L333'></a><a href='#L333'>333</a>
+<a name='L334'></a><a href='#L334'>334</a>
+<a name='L335'></a><a href='#L335'>335</a>
+<a name='L336'></a><a href='#L336'>336</a>
+<a name='L337'></a><a href='#L337'>337</a>
+<a name='L338'></a><a href='#L338'>338</a>
+<a name='L339'></a><a href='#L339'>339</a>
+<a name='L340'></a><a href='#L340'>340</a>
+<a name='L341'></a><a href='#L341'>341</a>
+<a name='L342'></a><a href='#L342'>342</a>
+<a name='L343'></a><a href='#L343'>343</a>
+<a name='L344'></a><a href='#L344'>344</a>
+<a name='L345'></a><a href='#L345'>345</a>
+<a name='L346'></a><a href='#L346'>346</a>
+<a name='L347'></a><a href='#L347'>347</a>
+<a name='L348'></a><a href='#L348'>348</a>
+<a name='L349'></a><a href='#L349'>349</a>
+<a name='L350'></a><a href='#L350'>350</a>
+<a name='L351'></a><a href='#L351'>351</a>
+<a name='L352'></a><a href='#L352'>352</a>
+<a name='L353'></a><a href='#L353'>353</a>
+<a name='L354'></a><a href='#L354'>354</a>
+<a name='L355'></a><a href='#L355'>355</a>
+<a name='L356'></a><a href='#L356'>356</a>
+<a name='L357'></a><a href='#L357'>357</a>
+<a name='L358'></a><a href='#L358'>358</a>
+<a name='L359'></a><a href='#L359'>359</a>
+<a name='L360'></a><a href='#L360'>360</a>
+<a name='L361'></a><a href='#L361'>361</a>
+<a name='L362'></a><a href='#L362'>362</a>
+<a name='L363'></a><a href='#L363'>363</a>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a>
+<a name='L369'></a><a href='#L369'>369</a>
+<a name='L370'></a><a href='#L370'>370</a>
+<a name='L371'></a><a href='#L371'>371</a>
+<a name='L372'></a><a href='#L372'>372</a>
+<a name='L373'></a><a href='#L373'>373</a>
+<a name='L374'></a><a href='#L374'>374</a>
+<a name='L375'></a><a href='#L375'>375</a>
+<a name='L376'></a><a href='#L376'>376</a>
+<a name='L377'></a><a href='#L377'>377</a>
+<a name='L378'></a><a href='#L378'>378</a>
+<a name='L379'></a><a href='#L379'>379</a>
+<a name='L380'></a><a href='#L380'>380</a>
+<a name='L381'></a><a href='#L381'>381</a>
+<a name='L382'></a><a href='#L382'>382</a>
+<a name='L383'></a><a href='#L383'>383</a>
+<a name='L384'></a><a href='#L384'>384</a>
+<a name='L385'></a><a href='#L385'>385</a>
+<a name='L386'></a><a href='#L386'>386</a>
+<a name='L387'></a><a href='#L387'>387</a>
+<a name='L388'></a><a href='#L388'>388</a>
+<a name='L389'></a><a href='#L389'>389</a>
+<a name='L390'></a><a href='#L390'>390</a>
+<a name='L391'></a><a href='#L391'>391</a>
+<a name='L392'></a><a href='#L392'>392</a>
+<a name='L393'></a><a href='#L393'>393</a>
+<a name='L394'></a><a href='#L394'>394</a>
+<a name='L395'></a><a href='#L395'>395</a>
+<a name='L396'></a><a href='#L396'>396</a>
+<a name='L397'></a><a href='#L397'>397</a>
+<a name='L398'></a><a href='#L398'>398</a>
+<a name='L399'></a><a href='#L399'>399</a>
+<a name='L400'></a><a href='#L400'>400</a>
+<a name='L401'></a><a href='#L401'>401</a>
+<a name='L402'></a><a href='#L402'>402</a>
+<a name='L403'></a><a href='#L403'>403</a>
+<a name='L404'></a><a href='#L404'>404</a>
+<a name='L405'></a><a href='#L405'>405</a>
+<a name='L406'></a><a href='#L406'>406</a>
+<a name='L407'></a><a href='#L407'>407</a>
+<a name='L408'></a><a href='#L408'>408</a>
+<a name='L409'></a><a href='#L409'>409</a>
+<a name='L410'></a><a href='#L410'>410</a>
+<a name='L411'></a><a href='#L411'>411</a>
+<a name='L412'></a><a href='#L412'>412</a>
+<a name='L413'></a><a href='#L413'>413</a>
+<a name='L414'></a><a href='#L414'>414</a>
+<a name='L415'></a><a href='#L415'>415</a>
+<a name='L416'></a><a href='#L416'>416</a>
+<a name='L417'></a><a href='#L417'>417</a>
+<a name='L418'></a><a href='#L418'>418</a>
+<a name='L419'></a><a href='#L419'>419</a>
+<a name='L420'></a><a href='#L420'>420</a>
+<a name='L421'></a><a href='#L421'>421</a>
+<a name='L422'></a><a href='#L422'>422</a>
+<a name='L423'></a><a href='#L423'>423</a>
+<a name='L424'></a><a href='#L424'>424</a>
+<a name='L425'></a><a href='#L425'>425</a>
+<a name='L426'></a><a href='#L426'>426</a>
+<a name='L427'></a><a href='#L427'>427</a>
+<a name='L428'></a><a href='#L428'>428</a>
+<a name='L429'></a><a href='#L429'>429</a>
+<a name='L430'></a><a href='#L430'>430</a>
+<a name='L431'></a><a href='#L431'>431</a>
+<a name='L432'></a><a href='#L432'>432</a>
+<a name='L433'></a><a href='#L433'>433</a>
+<a name='L434'></a><a href='#L434'>434</a>
+<a name='L435'></a><a href='#L435'>435</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1695x</span>
+<span class="cline-any cline-yes">12165x</span>
+<span class="cline-any cline-yes">26259x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2121x</span>
+<span class="cline-any cline-yes">199374x</span>
+<span class="cline-any cline-yes">99687x</span>
+<span class="cline-any cline-yes">8484x</span>
+<span class="cline-any cline-yes">2121x</span>
+<span class="cline-any cline-yes">8484x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">660x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">71x</span>
+<span class="cline-any cline-yes">257x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">83x</span>
+<span class="cline-any cline-yes">83x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">83x</span>
+<span class="cline-any cline-yes">83x</span>
+<span class="cline-any cline-yes">83x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">257x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">257x</span>
+<span class="cline-any cline-yes">257x</span>
+<span class="cline-any cline-yes">508x</span>
+<span class="cline-any cline-yes">257x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6516x</span>
+<span class="cline-any cline-yes">4414x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2263x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">225x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2376x</span>
+<span class="cline-any cline-yes">80x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">2163x</span>
+<span class="cline-any cline-yes">2160x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2170x</span>
+<span class="cline-any cline-yes">2115x</span>
+<span class="cline-any cline-yes">2115x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">55x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">49x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">47x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">51x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2060x</span>
+<span class="cline-any cline-yes">2100x</span>
+<span class="cline-any cline-yes">2100x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">10540x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6453x</span>
+<span class="cline-any cline-yes">22073x</span>
+<span class="cline-any cline-yes">8604x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">1878x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1878x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1839x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">32273x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2572x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8503x</span>
+<span class="cline-any cline-yes">24704x</span>
+<span class="cline-any cline-yes">33207x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-yes">8356x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2151x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8604x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2108x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// Maestro at work's stack (FEATURES.md › Maestro at work): what the view
+// draws, as a timeline built from what the real reading reports. One paper
+// per photo lies in one pile; each step works on the top paper, and when it
+// is done with it the paper slides to the back. A paper's turn starts once
+// the turn before has ended and the real reading has reached that photo,
+// lasts at least about a second, and ends no sooner than the real work on
+// it, so the view never rushes and never runs ahead of the reading. Every
+// paper shows 4 lines, its slots: while transcribing, the photo's real lines
+// go into them in rounds (1–4, then 1–4 again), each new round cleared by a
+// reset wave, and slots the last round doesn't use write themselves in a
+// closing flourish. Verifying is one pass over the top page. The texts
+// follow the real reading on their own. A view opened as the reading
+// starts (`fresh`) plays everything the reading reports; one opened
+// mid-reading draws what came before as it stands, without playing it
+// again. `frame(t)` is the view at time t (ms, the clock `report` was given).
+import type { ReadingProgress } from '../ports/photo-reader'
+&nbsp;
+const STEPS: ReadingProgress['step'][] = ['photos', 'lines', 'straighten', 'notes', 'checking', 'ready']
+&nbsp;
+/** a photo landing on the pile while preparing, and the time each takes */
+const LAND = 450
+const PREP = 1100
+/** sliding to the back: out to the left over the pile, then in at the bottom */
+export const SLIDE = 800
+/** the stamp pops in this long before a turn ends */
+const STAMP = 350
+/** detecting: the corner marks breathe at least this long; then the lines'
+ * outlines start one after another within LAY, each drawing in DRAW */
+const SEARCH = 1000
+const LAY = 300
+const DRAW = 350
+/** straightening: the frame and corners, the turn into the frame, the stamp */
+const STRAIGHTEN = 1600
+const FRAME = 1450
+/** the least a paper's turn lasts in a step */
+const TURN = 1000
+/** verifying, on the top page only: its first badge this long after the
+ * step starts (once the last page has slid to the back), then a line every
+ * VER_LINE; Ready follows VER_END after the last */
+const VER_LEAD = 600
+const VER_LINE = 200
+const VER_END = 250
+/** an illustrated line: four measures of the minuet */
+export const MEASURES = 4
+/** every paper shows 4 lines, its slots, whatever its photo holds: 63px
+ * apart from 30px down, at staff space 2.8 */
+export const SLOTS = 4
+export const SPACE = 2.8
+export const <span class="fstat-no" title="function not covered" >slotTop = (k</span>: number) =&gt; <span class="cstat-no" title="statement not covered" >30 + k * 63</span>
+export const SLOT_HEIGHT = 10.6 * SPACE
+/** a new round's reset wave: each slot clears in WAVE, WAVE_GAP after the one above */
+export const WAVE = 300
+const WAVE_GAP = 90
+/** the closing flourish: slots the last round doesn't use write a measure
+ * every FLOURISH, from FLOURISH_LEAD before the page's transcribing ends */
+const FLOURISH = 30
+const FLOURISH_LEAD = 500
+&nbsp;
+/** the pile at 112%, fanned 18px apart, each paper deeper 3.5% smaller;
+ * papers past the fourth hide behind the bottom one */
+const SCALE = 1.12
+const FAN = 18
+const SHOWN = 4
+const PAPER_W = 212
+&nbsp;
+/** When the real reading reported each thing, by photo and by line (ms;
+ * -Infinity: before the view opened). */
+interface Facts {
+  /** the k-th photo ready */
+  prepared: number[]
+  looking: number[]
+  /** each photo's lines known, and how many */
+  found: number[]
+  lines: number[]
+  straightening: number[]
+  straightened: number[]
+  /** the reading reached the photo's lines */
+  transcribing: number[]
+  /** per line, when each illustrated measure was written */
+  measures: number[][]
+  written: number[]
+  /** the real check is done, and the score's share of measures that don't add up */
+  verified?: number
+  share: number
+}
+&nbsp;
+const ease = (u: number) =&gt; (u &lt; 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2)
+const clamp = (v: number) =&gt; Math.min(1, Math.max(0, v))
+const when = (v: number | undefined) =&gt; v ?? Infinity
+&nbsp;
+/** The 16 measures an illustrated page shows that get an ember mark, slot
+ * by slot: the score's share of measures that don't add up, at least one
+ * when there are any, spread evenly. */
+export function marksFor(share: number) {
+  const n = share &gt; 0 ? Math.max(1, Math.round(SLOTS * MEASURES * Math.min(1, share))) : 0
+  const spread = (i: number) =&gt; (i * 7 + 5) % 16
+  const order = Array.from({ length: SLOTS * MEASURES }, (_, i) =&gt; i).sort((a, b) =&gt; spread(a) - spread(b))
+  const marks: number[][] = Array.from({ length: SLOTS }, () =&gt; [])
+  for (const i of order.slice(0, n)) marks[Math.floor(i / MEASURES)]!.push(i % MEASURES)
+  return marks.map((m) =&gt; m.sort((a, b) =&gt; a - b))
+}
+&nbsp;
+/** One slot of a paper at time t: the real line it shows in the page's
+ * current round, or, in a slot the last round doesn't use, the flourish. */
+export interface LineFrame {
+  /** where its music comes from: odd lines draw the minuet's second half */
+  index: number
+  /** it shows the piece's last line */
+  final: boolean
+  /** the round it shows (0 the first), and the line it shows on its page
+   * (undefined: a slot the last round doesn't use) */
+  round: number
+  line?: number
+  /** the reset wave is clearing what the round before left */
+  wave: boolean
+  /** its music shows (it is decrypted) */
+  shown: boolean
+  /** its outline: undefined before it is found, then how far it has drawn (0–1) */
+  outline?: number
+  /** the measures written so far (0–4) */
+  written: number
+  /** the measure written last, while it is still in the accent */
+  fresh?: number
+  /** every measure written */
+  done: boolean
+  /** verified (the top page only): all adds up, or measures to look at */
+  check?: 'ok' | 'off'
+  /** its measures (0–3) with an ember mark, once verified */
+  marks: number[]
+  /** the caret, after this many measures */
+  caret?: number
+}
+&nbsp;
+export interface PaperFrame {
+  /** from the pile's place: x and the lift (px) */
+  x: number
+  lift: number
+  scale: number
+  z: number
+  opacity: number
+  /** 0 a tilted, keystoned photo; 1 level */
+  level: number
+  /** the stamp: 0 gone, 1 shown */
+  stamp: number
+  corners: 'off' | 'on' | 'look'
+  /** its lines are being written: the transcribed layer shows */
+  writing: boolean
+  /** which shuffle the scrambled symbols show */
+  shuffle: number
+  /** the symbols in the bands of the lines found so far are gone; `clear`:
+   * all of them */
+  decrypted: number
+  clear: boolean
+  /** its 4 slots, once its photo is detected */
+  lines: LineFrame[]
+}
+&nbsp;
+export interface Frame {
+  /** the step the view is on: 0 preparing … 4 verifying, 5 settled */
+  step: number
+  papers: PaperFrame[]
+  /** the straightening frame shows */
+  guides: boolean
+}
+&nbsp;
+/** The view's timeline for a reading of `papers` photos; `fresh`: the view
+ * opened as the reading started. */
+export function stackTimeline(papers: number, fresh = false) {
+  const N = Math.max(1, papers)
+  const f: Facts = {
+    prepared: [],
+    looking: [],
+    found: [],
+    lines: [],
+    straightening: [],
+    straightened: [],
+    transcribing: [],
+    measures: [],
+    written: [],
+    share: 0,
+  }
+  let opened = fresh
+  /** a fresh view's first report: the press, when the photos start landing */
+  let start: number | undefined
+  let checking: number | undefined
+&nbsp;
+  /** Notes what the reading reports now that it hadn't before. */
+  function report(progress: ReadingProgress, now: number) {
+    const at = opened ? now : -Infinity
+    opened = true
+    if (fresh) start ??= now
+    const set = (list: number[], i: number, yes: boolean) =&gt; {
+      if (yes &amp;&amp; list[i] === undefined) list[i] = at
+    }
+    const step = Math.max(0, STEPS.indexOf(progress.step))
+    const photo = progress.photo ?? 0
+    const seen = progress.seen ?? []
+    const ready = Math.min(N, step ? N : Math.max(0, photo - 1))
+    for (let k = 0; k &lt; ready; k++) set(f.prepared, k, true)
+    const all = seen.flatMap((p, i) =&gt; p.lines.map((line) =&gt; ({ line, photo: i })))
+    const reading = progress.line ? all[progress.line - 1]?.photo : undefined
+    for (let p = 0; p &lt; N; p++) {
+      set(f.looking, p, (step === 1 &amp;&amp; photo &gt;= p + 1) || step &gt; 1)
+      if (seen[p] &amp;&amp; f.found[p] === undefined) {
+        f.found[p] = at
+        f.lines[p] = seen[p]!.lines.length
+      }
+      set(f.straightening, p, (step === 2 &amp;&amp; photo &gt;= p + 1) || step &gt; 2)
+      set(f.straightened, p, (step === 2 &amp;&amp; photo &gt; p + 1) || step &gt; 2)
+      set(f.transcribing, p, (step === 3 &amp;&amp; reading !== undefined &amp;&amp; reading &gt;= p) || step &gt; 3)
+    }
+    if (step &gt;= 4) checking ??= at
+    all.forEach(({ line }, g) =&gt; {
+      const done = !!line.done || step &gt; 3
+      // a line moves a measure at a time; its last illustrated measure waits for its end
+      const written = done ? MEASURES : Math.min(MEASURES - 1, line.measures)
+      const times = (f.measures[g] ??= [])
+      for (let m = 0; m &lt; written; m++) times[m] ??= at
+      set(f.written, g, done)
+    })
+    const checked = all.every(({ line }) =&gt; line.off !== undefined || line.repeated)
+    if (f.verified === undefined &amp;&amp; step &gt;= 4 &amp;&amp; (step === 5 || checked)) {
+      f.verified = at
+      const kept = all.map(({ line }) =&gt; line).filter((line) =&gt; !line.repeated)
+      const measures = kept.reduce((sum, line) =&gt; sum + line.measures, 0)
+      f.share = measures ? kept.reduce((sum, line) =&gt; sum + (line.off?.length ?? <span class="branch-1 cbranch-no" title="branch not covered" >0), 0</span>) / measures : <span class="branch-1 cbranch-no" title="branch not covered" >0</span>
+    }
+  }
+&nbsp;
+  /** The turns, from the facts so far: when each starts and ends. */
+  function plan() {
+    const count = (p: number) =&gt; f.lines[p] ?? 0
+    const firstLine = (p: number) =&gt; Array.from({ length: p }, (_, q) =&gt; count(q)).reduce((a, b) =&gt; a + b, 0)
+    // preparing: the photos land last to first, so photo 1 is on top when it's done. A fresh
+    // view lands them from the press, as the photos are already chosen; each stamp waits
+    // for its photo to be prepared. A view opened mid-reading lands each as it is prepared.
+    const land: number[] = []
+    for (let k = 0; k &lt; N; k++)
+      land.push(Math.max(when(fresh ? start : f.prepared[k]), k ? land[k - 1]! + PREP : -Infinity))
+    const landE = land.map((t0, k) =&gt; Math.max(t0 + LAND, when(f.prepared[k])) + STAMP)
+    let free = Math.max(land[N - 1]! + PREP, ...landE)
+    const det = { S: [] as number[], L: [] as number[], E: [] as number[] }
+    for (let p = 0; p &lt; N; p++) {
+      const S = Math.max(free, when(f.looking[p]))
+      const L = Math.max(S + SEARCH, when(f.found[p]))
+      det.S.push(S)
+      det.L.push(L)
+      det.E.push((free = L + LAY + DRAW + STAMP))
+    }
+    const str = { S: [] as number[], E: [] as number[] }
+    for (let p = 0; p &lt; N; p++) {
+      const S = Math.max(free, when(f.straightening[p]))
+      str.S.push(S)
+      str.E.push((free = Math.max(S + STRAIGHTEN, when(f.straightened[p]) + STAMP)))
+    }
+    const notes = { S: [] as number[], E: [] as number[] }
+    for (let p = 0; p &lt; N; p++) {
+      const S = Math.max(free, when(f.transcribing[p]))
+      const lines = Array.from({ length: count(p) }, (_, k) =&gt; when(f.written[firstLine(p) + k]))
+      notes.S.push(S)
+      notes.E.push((free = Math.max(S + TURN, Math.max(when(f.transcribing[p]), ...lines) + STAMP)))
+    }
+    // verifying: one pass over the top page once the real check is done; no slide and no stamp
+    const verS = Math.max(free, when(checking))
+    const badge = Math.max(verS + (N &gt; 1 ? VER_LEAD : 0), when(f.verified))
+    const turns = [det, str, notes]
+    // every later step's turn ends with the paper sliding to the back, unless it is alone
+    const ops = [
+      ...land.map((t0, k) =&gt; ({ kind: 'land' as const, p: N - 1 - k, t0, dur: LAND })),
+      ...(N &gt; 1 ? turns.flatMap((s) =&gt; s.E.map((t0, p) =&gt; ({ kind: 'back' as const, p, t0, dur: SLIDE }))) : []),
+    ]
+      .filter((o) =&gt; o.t0 &lt; Infinity)
+      .sort((a, b) =&gt; a.t0 - b.t0)
+    const settled = badge + SLOTS * VER_LINE + VER_END
+    return { land, landE, det, str, notes, verS, badge, turns, ops, settled, firstLine, count }
+  }
+&nbsp;
+  const apply = (order: number[], op: { kind: 'land' | 'back'; p: number }) =&gt;
+    op.kind === 'land' ? [op.p, ...order] : [...order.filter((q) =&gt; q !== op.p), op.p]
+  const fanX = (d: number) =&gt; ((Math.min(N, SHOWN) - 1) * FAN) / 2 - Math.min(d, SHOWN - 1) * FAN
+  const away = { x: fanX(0) + 260, d: 0, z: 0, lift: 0, o: 0 }
+&nbsp;
+  /** each paper's place in the pile at time t */
+  function pile(ops: ReturnType&lt;typeof plan&gt;['ops'], t: number) {
+    let order: number[] = []
+    for (const op of ops) {
+      if (t &gt;= op.t0 + op.dur) {
+        order = apply(order, op)
+        continue
+      }
+      if (t &lt; op.t0) break
+      // under way: the moving paper has its own path, the others move between their places
+      const after = apply(order, op)
+      const u = (t - op.t0) / op.dur
+      const k = ease(u)
+      const at: Record&lt;number, typeof away&gt; = {}
+      for (const q of after)
+        if (q !== op.p) {
+          const d0 = order.indexOf(q)
+          const d1 = after.indexOf(q)
+          at[q] = { x: fanX(d0 + (d1 - d0) * k), d: d0 + (d1 - d0) * k, z: N - d1, lift: 0, o: 1 }
+        }
+      if (op.kind === 'land')
+        at[op.p] = { x: fanX(0) - (1 - k) * 260, d: 0, z: N + 1, lift: Math.sin(u * Math.PI) * 0.6, o: Math.min(1, u * 2.5) }
+      else {
+        // out to the left over the pile, then in at the back
+        const out = fanX(0) - PAPER_W * SCALE * 1.05
+        const lift = Math.sin(u * Math.PI)
+        const back = after.length - 1
+        at[op.p] =
+          u &lt; 0.5
+            ? { x: fanX(0) + (out - fanX(0)) * ease(u * 2), d: 0, z: N + 1, lift, o: 1 }
+            : <span class="branch-1 cbranch-no" title="branch not covered" >{ x: out + (fanX(back) - out) * ease(u * 2 - 1), d: back, z: 0, lift, o: 1 }</span>
+      }
+      return Array.from({ length: N }, (_, q) =&gt; at[q] ?? away)
+    }
+    return Array.from({ length: N }, (_, q) =&gt; {
+      const d = order.indexOf(q)
+      return d &lt; 0 ? away : { x: fanX(d), d, z: N - d, lift: 0, o: 1 }
+    })
+  }
+&nbsp;
+  /** The view at time t. */
+  function frame(t: number): Frame {
+    const pl = plan()
+    const { land, landE, det, str, notes, turns, ops, firstLine, count } = pl
+    const starts = [det.S[0]!, str.S[0]!, notes.S[0]!, pl.verS, pl.settled]
+    const step = starts.filter((s) =&gt; t &gt;= s).length
+    const places = pile(ops, t)
+    const strOn = str.S.findIndex((S, p) =&gt; t &gt;= S &amp;&amp; t &lt; str.E[p]!)
+    const total = Array.from({ length: N }, (_, p) =&gt; count(p)).reduce((a, b) =&gt; a + b, 0)
+    const allFound = Array.from({ length: N }, (_, p) =&gt; f.found[p] !== undefined).every(Boolean)
+    const marks = marksFor(f.share)
+&nbsp;
+    const stampOf = (p: number) =&gt; {
+      // each turn of this paper: when it ends, when the paper is covered, when the step after starts
+      const k = N - 1 - p
+      const nextStart = [det.S[p]!, str.S[p]!, notes.S[p]!, pl.verS]
+      const own = [
+        { E: landE[k]!, cover: k + 1 &lt; N ? land[k + 1]! + LAND : Infinity },
+        ...turns.map((s) =&gt; ({ E: s.E[p]!, cover: N &gt; 1 ? s.E[p]! + SLIDE : Infinity })),
+      ].map((o) =&gt; ({ ...o, next: nextStart.find((s) =&gt; s &gt; o.E - 0.001) ?? Infinity }))
+      const x = own.filter((o) =&gt; t &gt;= o.E - STAMP).pop()
+      // a stamp shows only at the end of a turn the view plays, never one before it opened
+      if (!x || x.E === -Infinity) return 0
+      const shown = clamp((t - x.E + STAMP) / 200)
+      // covered (tucked in, or another photo landing on top): gone out of sight
+      if (x.cover &lt;= x.next) return t &lt; x.cover ? shown : 0
+      // still uncovered when the next step starts: it fades then
+      return t &lt; x.next ? shown : clamp(1 - (t - x.next) / 250)
+    }
+&nbsp;
+    const papers = places.map(({ x, d, z, lift, o }, p): PaperFrame =&gt; {
+      const strS = str.S[p]!
+      const level = t &lt; strS ? 0 : ease(clamp((t - strS - 150) / 700))
+      const lookFrom = det.S[p]!
+      const L = det.L[p]!
+      const n = count(p)
+      const g0 = firstLine(p)
+      const S = notes.S[p]!
+      const E = notes.E[p]!
+      const foundAt = (k: number) =&gt; L + (LAY * k) / SLOTS
+      const cleared = L + LAY + DRAW
+      const looking = t &gt;= lookFrom &amp;&amp; t &lt; L + 200
+      const framing = t &gt;= strS &amp;&amp; t &lt; strS + FRAME &amp;&amp; t &lt; str.E[p]!
+      const shuffling = t &gt;= lookFrom &amp;&amp; t &lt; cleared
+      // when each real line on the page is written in the view, and when each round starts
+      const lineEnd = (i: number) =&gt; Math.max(when(f.written[g0 + i]), S)
+      const roundAt = (r: number) =&gt; (r ? lineEnd(r * SLOTS - 1) : <span class="branch-1 cbranch-no" title="branch not covered" >-Infinity)</span>
+      const last = Math.max(0, Math.floor((n - 1) / SLOTS))
+      const working = t &gt;= S &amp;&amp; t &lt; E ? Array.from({ length: n }, (_, i) =&gt; i).find((i) =&gt; t &lt; lineEnd(i)) : undefined
+      const lines =
+        f.lines[p] === undefined
+          ? []
+          : Array.from({ length: SLOTS }, (_, k): LineFrame =&gt; {
+              // the reset wave reaches this slot WAVE_GAP after the one above
+              let round = 0
+              while (round &lt; last &amp;&amp; t &gt;= roundAt(round + 1) + WAVE_GAP * k) round++
+              const wave = round &gt; 0 &amp;&amp; t &lt; roundAt(round) + WAVE_GAP * k + WAVE
+              const i = round * SLOTS + k
+              const g = g0 + i
+              const real = i &lt; n
+              const appear = real
+                ? (f.measures[g] ?? <span class="branch-1 cbranch-no" title="branch not covered" >[])</span>.map((m) =&gt; Math.max(m, S))
+                : Array.from({ length: MEASURES }, (_, j) =&gt; E - FLOURISH_LEAD + (k * MEASURES + j) * FLOURISH)
+              const written = appear.filter((a) =&gt; a &lt;= t).length
+              // measures come in order, so the one written last is the freshest
+              const fresh = real &amp;&amp; written &amp;&amp; t - appear[written - 1]! &lt; 500 ? written - 1 : -1
+              const checked = p === 0 &amp;&amp; t &gt;= pl.badge + VER_LINE * k
+              const marked = checked ? marks[k]! : []
+              return {
+                index: g0 + k,
+                final: real &amp;&amp; allFound &amp;&amp; g === total - 1,
+                round,
+                ...(real ? { line: i } : {}),
+                wave,
+                shown: t &gt;= foundAt(k) + DRAW * 0.6,
+                outline: t &gt;= foundAt(k) ? clamp((t - foundAt(k)) / DRAW) : undefined,
+                written,
+                ...(fresh &gt;= 0 ? { fresh } : {}),
+                done: real ? t &gt;= lineEnd(i) : written === MEASURES,
+                ...(checked ? { check: marked.length ? ('off' as const) : ('ok' as const) } : {}),
+                marks: marked,
+                ...(working === i ? { caret: written } : {}),
+              }
+            })
+      return {
+        x,
+        lift,
+        scale: SCALE * (1 - 0.035 * Math.min(d, SHOWN - 1)),
+        z,
+        opacity: o,
+        level,
+        stamp: stampOf(p),
+        corners: looking ? 'look' : framing ? 'on' : 'off',
+        writing: t &gt;= notes.S[0]!,
+        // five times a second while Maestro looks; then the last shuffle stays as it fades
+        shuffle: shuffling ? Math.floor(t / 200) : t &gt;= cleared &amp;&amp; cleared &gt; -Infinity ? Math.floor(cleared / 200) : 0,
+        decrypted: Array.from({ length: SLOTS }, (_, k) =&gt; k).filter((k) =&gt; t &gt;= foundAt(k)).length,
+        clear: t &gt;= cleared,
+        lines,
+      }
+    })
+    return { step, papers, guides: strOn &gt;= 0 &amp;&amp; t &lt; str.S[strOn]! + FRAME }
+  }
+&nbsp;
+  return { report, frame }
+}
+&nbsp;
+/** Every line found so far, in reading order. */
+&nbsp;
+/** The top paper's offset in the pile (for the frame of straightening). */
+export const <span class="fstat-no" title="function not covered" >topX = (<span class="cstat-no" title="statement not covered" >p</span>apers: number) =&gt; ((Math.min(Math.max(1, papers), SHOWN) - 1) * FAN) / 2</span>
+export const PILE_SCALE = SCALE
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-25T14:43:20.624Z
+            </div>
+        <script src="../../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../../sorter.js"></script>
+        <script src="../../../../block-navigation.js"></script>
+    </body>
+</html>
+    
