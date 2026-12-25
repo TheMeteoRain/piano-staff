@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.0.0-beta1](https://github.com/TheMeteoRain/piano-staff/compare/v0.8.1...v1.0.0-beta1) (2026-12-25)
+
+
+### Features
+
+* Musical Sight, rebuilt as web, desktop and Android apps ([a262540](https://github.com/TheMeteoRain/piano-staff/commit/a2625402b041b8810e240ef3e99e643e12e65696))
+
 ## [0.8.1](https://github.com/TheMeteoRain/piano-staff/compare/v0.8.0...v0.8.1) (2026-07-18)
 
 
