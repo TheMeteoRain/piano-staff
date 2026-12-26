@@ -7,6 +7,12 @@ appId: fi.akash.piano.mobile
 - retry:
     maxRetries: 3
     commands:
+      # a tap that missed may have opened the picker's menu
+      - runFlow:
+          when:
+            visible: 'Show hidden files'
+          commands:
+            - back
       - tapOn: 'Show roots'
       - waitForAnimationToEnd
       - tapOn: 'Downloads'

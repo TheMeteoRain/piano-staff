@@ -11,6 +11,7 @@ appId: fi.akash.piano.mobile
 - launchApp:
     clearState: true
     arguments:
+      steps: 0
       seed: 5
       length: 3
       seconds: 60
@@ -29,6 +30,9 @@ appId: fi.akash.piano.mobile
 - scrollUntilVisible:
     element: 'Check the connection'
     centerElement: true
+# off until the learner turns it on
+- tapOn:
+    id: 'use-midi'
 - assertVisible: 'No keyboard connected'
 - assertVisible: 'Last note, none'
 
@@ -66,8 +70,7 @@ appId: fi.akash.piano.mobile
 # the bass clef drill asks F3, A3, G2: right, the right letter in the wrong
 # octave, right
 - tapOn: 'Exercises'
-- tapOn: 'Next: Bass clef'
-- tapOn: 'E2 to C4, ledger lines included'
+- tapOn: 'Bass clef, .*'
 - tapOn: 'Play'
 - extendedWaitUntil:
     visible: 'Name the note on the line'
@@ -103,9 +106,7 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Back to exercises'
 
 # the chord drill asks E minor: its keys held together, in any order
-- tapOn: 'Topic: Note reading'
-- tapOn: 'Theory'
-- tapOn: 'Tap to play'
+- tapOn: 'Chords, .*'
 - extendedWaitUntil:
     visible: 'Which chord?'
     timeout: 30000
