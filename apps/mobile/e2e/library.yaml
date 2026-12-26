@@ -150,9 +150,9 @@ appId: fi.akash.piano.mobile
 - inputText: 'sch'
 - assertVisible: 'Scheiden, Johannes Brahms.*'
 - eraseText: 3
-- inputText: 'Rachmaninoff'
+- inputText: 'Zzyzx'
 - hideKeyboard
-- assertVisible: 'No scores match “Rachmaninoff”'
+- assertVisible: 'No scores match “Zzyzx”'
 - tapOn:
     text: 'Clear search'
     index: 1

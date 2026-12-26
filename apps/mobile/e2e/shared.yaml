@@ -53,6 +53,10 @@ appId: fi.akash.piano.mobile
 # back goes to the ways in, and then to the Library, where it is now
 - back
 - assertVisible: '.* free scores'
+# once the message over the title has gone
+- extendedWaitUntil:
+    notVisible: '.* added to Backlog'
+    timeout: 20000
 - tapOn: 'Library'
 - assertVisible: '1 score'
 - assertVisible: '.*, Backlog, Public'
