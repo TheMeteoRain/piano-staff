@@ -16,7 +16,7 @@
 // pauses until it is back. More's Move to row and
 // the end card's Mark as done move the piece between stages; reaching the
 // end never moves it. The layout (Page, with or without page breaks, or
-// Continuous) is remembered.
+// Continuous) starts as Page every time.
 import {
   computed,
   onBeforeUnmount,
@@ -24,10 +24,12 @@ import {
   onUnmounted,
   ref,
   watch,
+  type Ref,
 } from 'nativescript-vue'
 import type { GridLayout } from '@nativescript/core'
 import {
   barAt,
+  collectionNames,
   loopLabel,
   markedBeat,
   STAGES,
@@ -38,6 +40,7 @@ import {
   type SheetGesture,
   type SheetLayout,
 } from '@piano-staff/core'
+import { collectionChoices, useCollections } from '@/features/collections'
 import { StageToast, stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
@@ -57,6 +60,7 @@ import { Stepper } from '@/shared/ui/stepper'
 import { Switch } from '@/shared/ui/switch'
 import { usePracticeSession } from '../model/practice-session'
 import { showScoreView } from '../model/score-view'
+import AboutPiece from './AboutPiece.vue'
 import PlayerPanel, { type Tool } from './PlayerPanel.vue'
 import PracticeTopBar, { type PracticeView } from './PracticeTopBar.vue'
 import FallingNotes from './FallingNotes.vue'
@@ -81,6 +85,7 @@ const BOTTOM = 240
 const LIFT = 250
 
 const {
+  save,
   surface,
   status,
   piece,
@@ -293,10 +298,43 @@ const stageLine = computed(() => {
   const found = STAGES.find((s) => s.value === stage)
   return stage && found ? `${stageLabel(stage)} · ${found.hint}` : ''
 })
-function openStageSheet() {
+
+// More's Add to collection and About this score
+const { list: collections, toggle: toggleIn } = useCollections()
+const collectSheet = ref(false)
+const inCollections = computed(() =>
+  piece.value ? collectionNames(collections.value, piece.value.id) : [],
+)
+const collectionItems = computed(() =>
+  piece.value
+    ? collectionChoices(collections.value, [piece.value], toggleIn)
+    : [],
+)
+const about = ref(false)
+function openFromMore(sheet: Ref<boolean>) {
   more.value = false
-  stageSheet.value = true
+  sheet.value = true
 }
+const moreRows = computed(() => [
+  {
+    icon: 'flag' as const,
+    title: 'Move to',
+    line: stageLine.value,
+    open: () => openFromMore(stageSheet),
+  },
+  {
+    icon: 'bookmark' as const,
+    title: 'Add to collection',
+    line: inCollections.value.join(', ') || 'In no collection yet',
+    open: () => openFromMore(collectSheet),
+  },
+  {
+    icon: 'file-music' as const,
+    title: 'About this score',
+    line: 'Composer, key, tempo and your practice',
+    open: () => openFromMore(about),
+  },
+])
 
 const back = () => goBack(props.frame)
 // the score WebView is taken out as the page leaves, before the page's own
@@ -479,7 +517,6 @@ onBeforeUnmount(leave)
       </StackLayout>
 
       <StackLayout row="2" class="practice-above" verticalAlignment="bottom">
-        <StageToast class="practice-toast" />
         <FollowChip
           v-if="shown && followChip"
           :side="chipSide"
@@ -628,20 +665,21 @@ onBeforeUnmount(leave)
           />
         </GridLayout>
         <GridLayout
-          v-if="piece"
+          v-for="r in piece ? moreRows : []"
+          :key="r.title"
           columns="auto, *, auto"
           class="practice-more-move"
           accessible="true"
           accessibilityRole="button"
-          :accessibilityLabel="`Move to, ${stageLine}`"
-          @tap="openStageSheet"
+          :accessibilityLabel="`${r.title}, ${r.line}`"
+          @tap="r.open"
         >
           <GridLayout col="0" class="practice-more-tile">
-            <Icon name="flag" :size="18" class="practice-more-tile-glyph" />
+            <Icon :name="r.icon" :size="18" class="practice-more-tile-glyph" />
           </GridLayout>
           <StackLayout col="1" class="practice-more-text">
-            <Label text="Move to" class="practice-more-title" />
-            <Label :text="stageLine" class="practice-more-meta" />
+            <Label :text="r.title" class="practice-more-title" />
+            <Label :text="r.line" class="practice-more-meta" />
           </StackLayout>
           <Icon
             col="2"
@@ -663,6 +701,21 @@ onBeforeUnmount(leave)
         :subtitle="piece?.title"
         :items="stages"
       />
+      <ChoiceSheet
+        v-model:open="collectSheet"
+        title="Add to collection"
+        :subtitle="piece?.title"
+        :items="collectionItems"
+        boxes
+      />
+      <AboutPiece
+        v-if="piece"
+        v-model:open="about"
+        :piece="piece"
+        :duration-ms="score?.playback.durationMs"
+        :keep="save"
+      />
+      <StageToast row="0" rowSpan="3" class="practice-toast" />
     </GridLayout>
   </Page>
 </template>
@@ -798,8 +851,7 @@ onBeforeUnmount(leave)
   margin-bottom: 12;
 }
 .practice-toast {
-  margin-bottom: 10;
-  horizontal-align: center;
+  margin: 72 8 0 8;
 }
 .practice-follow {
   margin: 0 8 10 0;

@@ -3,7 +3,8 @@
 // 2pt padding; the selected item takes the indigo wash. Phone items are 38pt
 // tall inside a 44pt control; `iconsOnly` makes 44pt-wide icon items with
 // the labels as accessible names (the phone Sheet | Falling notes toggle);
-// `fill` stretches it to its parent's width, the items sharing it evenly.
+// `fill` stretches it to its parent's width, the items sharing it evenly
+// with less room at their sides.
 import { Icon, type IconName } from '../icon'
 
 defineProps<{
@@ -30,6 +31,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
         {
           'seg-selected': item.value === modelValue,
           'seg-icon-only': iconsOnly,
+          'seg-item-fill': fill,
         },
       ]"
       accessible="true"
@@ -73,6 +75,9 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
   height: 38;
   padding: 0 12;
   border-radius: 6;
+}
+.seg-item-fill {
+  padding: 0 2;
 }
 .seg-icon-only {
   width: 44;

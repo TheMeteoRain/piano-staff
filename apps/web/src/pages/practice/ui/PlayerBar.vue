@@ -9,6 +9,7 @@
 // control a shortcut acts on (`pressed`) shows the press a click would.
 import { computed } from 'vue'
 import {
+  METRONOME_CHOICES,
   loopLabel,
   type LoadedScore,
   type LoopBars,
@@ -20,7 +21,6 @@ import { useOnPhone } from '@/shared/lib/on-phone'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
-import { CLICKS } from './clicks'
 import PracticeTimeline from './PracticeTimeline.vue'
 import ToolPanel from './ToolPanel.vue'
 import ToolPopover from './ToolPopover.vue'
@@ -89,7 +89,7 @@ const tools = computed(() => {
       id: 'metronome' as const,
       icon: 'metronome' as const,
       label: 'Metronome',
-      value: CLICKS.find((c) => c.value === metronome)!.label,
+      value: METRONOME_CHOICES.find((c) => c.value === metronome)!.label,
       active: false,
     },
   ]

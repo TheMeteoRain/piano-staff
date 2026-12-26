@@ -1,13 +1,13 @@
-# Exercises as a deck: a note drill from its card's sheet to its results,
-# then the last result on the card after a restart; the topic menu; Theory's
-# one-mode card starting its drill. The feedback after each answer shows too
-# briefly for Maestro to check; the results check the answers. The launch
-# arguments fix the round (developer builds only): seed 5 asks the bass clef
-# F3, A3, G2; length 3 ends it there; 60 seconds a question keep a slow
-# emulator from timing out. Answering at your own pace takes each note as it
-# comes in, so taps never wait for the notes to reach the line. The first
-# and last screenshots show the staff in the same place and size (Maestro
-# cannot measure it). Flash cards and the cheat sheets have their own flows.
+# Exercises: a note drill from its card's sheet to its results, the last
+# result on the card after a restart, and Chords, whose one mode starts at
+# once. The feedback after each answer shows too briefly for Maestro to
+# check; the results check the answers. The launch arguments fix the round
+# (developer builds only): seed 5 asks the bass clef F3, A3, G2; length 3
+# ends it there; 60 seconds a question keep a slow emulator from timing out.
+# Answering at your own pace takes each note as it comes in, so taps never
+# wait for the notes to reach the line. The first and last screenshots show
+# the staff in the same place and size (Maestro cannot measure it). Flash
+# cards and the cheat sheets have their own flows.
 appId: fi.akash.piano.mobile
 ---
 - launchApp:
@@ -22,24 +22,12 @@ appId: fi.akash.piano.mobile
     id: 'own-pace'
 - back
 - tapOn: 'Exercises'
-- assertVisible: 'Swipe sideways for drills, up or down for topics'
-- assertVisible: 'Topic: Note reading'
-- assertVisible: 'C4 to C6, ledger lines included'
-- assertVisible: 'Tap to select mode'
-- assertVisible: '.*Name it at your own pace.*'
+- assertVisible: 'Reading music'
+- assertVisible: 'Keys and scales'
+- assertVisible: 'Treble clef, .*'
 
-# the next drill, then a swipe back and forth
-- tapOn: 'Next: Bass clef'
-- assertVisible: 'E2 to C4, ledger lines included'
-- swipe:
-    direction: LEFT
-- assertVisible: 'Previous: Bass clef'
-- swipe:
-    direction: RIGHT
-- assertVisible: 'Next: Grand staff'
-
-# a tap on the card offers its modes
-- tapOn: 'E2 to C4, ledger lines included'
+# a card offers its modes
+- tapOn: 'Bass clef, .*'
 - assertVisible: 'Play'
 - assertVisible: 'No timer, no score'
 - assertVisible: 'Notes on the staff'
@@ -49,6 +37,13 @@ appId: fi.akash.piano.mobile
     timeout: 30000
 - assertVisible: 'Question 1 of 3'
 - takeScreenshot: note-game-first
+
+# the cog: the round waits, and goes on where it was
+- tapOn: 'Exercise settings'
+- assertVisible: 'Round length'
+- assertVisible: 'Note sounds'
+- back
+- assertVisible: 'Question 1 of 3'
 
 # F3, right, with a letter button
 - tapOn:
@@ -74,17 +69,16 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'A3'
 - assertVisible: 'Ask my misses more often'
 - tapOn: 'Back to exercises'
-- assertVisible: '67% last time · Today'
+- assertVisible: 'Bass clef, 67%, Suggested next'
 
-# the result is kept, and the deck opens on the weakest drill
+# the result is kept, and the weakest drill is suggested
 - stopApp
 - launchApp
 - tapOn: 'Exercises'
-- assertVisible: 'E2 to C4, ledger lines included'
-- assertVisible: '67% last time · Today'
+- assertVisible: 'Bass clef, 67%, Suggested next'
 
-# the topic menu, then Theory's chord drill, which has only Play: seed 5
-# asks E minor, D♭ major, A minor
+# Chords has only Play, so its card starts it: seed 5 asks E minor, D♭
+# major, A minor
 - stopApp
 - launchApp:
     arguments:
@@ -92,12 +86,7 @@ appId: fi.akash.piano.mobile
       length: 3
       seconds: 60
 - tapOn: 'Exercises'
-- tapOn: 'Topic: Note reading'
-- assertVisible: 'Cheat sheets'
-- tapOn: 'Theory'
-- assertVisible: 'Topic: Theory'
-- assertVisible: 'Tap to play'
-- tapOn: 'Tap to play'
+- tapOn: 'Chords, .*'
 - extendedWaitUntil:
     visible: 'Which chord?'
     timeout: 30000

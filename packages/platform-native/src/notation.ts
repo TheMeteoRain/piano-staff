@@ -13,9 +13,8 @@ export function webViewNotationRenderer(view: ScoreWebView): NotationRenderer {
     firstPage: (file) => view.call<string>('firstPage', base64(file)),
     duration: (file) => view.call<number>('duration', base64(file)),
     snippet: (mei) => view.call<string>('snippet', mei),
-    // shortcut: export is web only for now; bridge printScore when the
-    // mobile app gets Export
-    printed: () => Promise.reject(new Error('Export is not on mobile yet')),
+    // the score exporter engraves the printed score inside the WebView
+    printed: () => Promise.reject(new Error('Printing runs in the WebView')),
     // shortcut: the editor is web only for now; bridge engrave when the
     // mobile app gets the editor
     engrave: () => Promise.reject(new Error('The editor is not on mobile yet')),

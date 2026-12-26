@@ -7,15 +7,18 @@
 // has MIDI. Bar numbers are the score's own.
 import { computed } from 'nativescript-vue'
 import {
+  METRONOME_CHOICES,
   TEMPO_MAX,
   TEMPO_MIN,
   TEMPO_STEP,
   barAt,
   beatUnitName,
   loopLabel,
+  metronomeLine,
   type Hands,
   type LoopBars,
   type MarkedBeat,
+  type Metronome,
   type Practice,
   type PracticeState,
 } from '@piano-staff/core'
@@ -67,6 +70,15 @@ const tempo = computed({
   get: () => percent.value,
   set: (v: number) => props.session.setTempo(v / 100),
 })
+
+// --- metronome
+const clicks = computed({
+  get: () => props.state.metronome,
+  set: (value: string) => props.session.setMetronome(value as Metronome),
+})
+const clicksLine = computed(() =>
+  metronomeLine(props.state.metronome, props.state.tempo, props.marked),
+)
 
 // --- hands
 const HANDS = [
@@ -242,6 +254,17 @@ const caption = computed(() => {
         :format="(n: number) => `${n}%`"
       />
     </GridLayout>
+  </StackLayout>
+
+  <StackLayout v-else-if="tool === 'metronome'">
+    <Label text="Metronome" class="ts-title" />
+    <SegmentedControl
+      v-model="clicks"
+      :items="METRONOME_CHOICES"
+      fill
+      class="ts-hands"
+    />
+    <Label :text="clicksLine" textWrap="true" class="ts-meta ts-note" />
   </StackLayout>
 
   <StackLayout v-else>

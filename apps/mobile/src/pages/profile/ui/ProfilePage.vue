@@ -11,6 +11,7 @@ import {
   initials,
   practiceDays,
   practiceTimeLabel,
+  renameProfile,
   streakLabel,
   type DrillResult,
   type PracticeRecord,
@@ -29,7 +30,7 @@ import { Icon } from '@/shared/ui/icon'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { Panel } from '@/shared/ui/panel'
 
-const { drillResults, practice } = useAdapters()
+const { drillResults, practice, preferences } = useAdapters()
 const name = usePreference('profileName')
 const results = ref<DrillResult[]>([])
 const records = ref<PracticeRecord[]>([])
@@ -65,12 +66,13 @@ function openProgress() {
 async function edit() {
   const answer = await Dialogs.prompt({
     title: 'Edit profile',
-    message: 'Your name, kept on this device only.',
+    message: 'Your name',
     defaultText: name.value,
     okButtonText: 'Save',
     cancelButtonText: 'Cancel',
   })
-  if (answer.result) name.value = answer.text.trim().slice(0, 40)
+  const next = answer.text?.trim().slice(0, 40) ?? ''
+  if (answer.result && next !== name.value) renameProfile(preferences, next)
 }
 </script>
 
@@ -89,7 +91,6 @@ async function edit() {
             />
             <StackLayout col="1" class="profile-title">
               <Label :text="name || 'Profile'" class="display" />
-              <Label text="Profile on this device" class="profile-sub" />
             </StackLayout>
             <Button
               col="2"
@@ -137,7 +138,6 @@ async function edit() {
             </GridLayout>
           </Panel>
 
-          <Label text="On this device" class="section-title device-title" />
           <Panel class="profile-rows">
             <GridLayout
               columns="*, auto"
@@ -172,11 +172,6 @@ async function edit() {
   margin-left: 14;
   vertical-align: center;
 }
-.profile-sub {
-  margin-top: 6;
-  font-size: 15;
-  color: var(--ink-2);
-}
 .profile-section {
   margin-top: 24;
 }
@@ -208,9 +203,6 @@ async function edit() {
   color: var(--ink-2);
   vertical-align: center;
 }
-.device-title {
-  margin-top: 26;
-}
 .panel.profile-stats {
   margin-top: 12;
   padding: 12 0;
@@ -233,7 +225,7 @@ async function edit() {
   color: var(--ink);
 }
 .panel.profile-rows {
-  margin-top: 12;
+  margin-top: 24;
   padding: 0 18;
 }
 .profile-row {

@@ -74,7 +74,7 @@ appId: fi.akash.piano.mobile
 - assertVisible: '2 selected'
 - tapOn: 'Delete'
 - extendedWaitUntil:
-    visible: '2 pieces were deleted'
+    visible: '2 scores were deleted'
     timeout: 5000
 - tapOn: 'Undo'
 - extendedWaitUntil:
@@ -96,7 +96,7 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     visible: 'No collections yet'
     timeout: 5000
-- assertVisible: 'Recital in May was deleted. Its pieces stay in your library.'
+- assertVisible: 'Recital in May was deleted. Its scores stay in your library.'
 - tapOn: 'Undo'
 - extendedWaitUntil:
     visible: 'Recital in May, 1 score'
@@ -124,7 +124,7 @@ appId: fi.akash.piano.mobile
 - hideKeyboard
 - tapOn: 'Delete…'
 - waitForAnimationToEnd
-- assertVisible: 'This removes your 1 piece, 1 collection and settings from this device. It can’t be undone.'
+- assertVisible: 'This removes your 1 score, 1 collection and settings from this device. It can’t be undone.'
 - tapOn: 'Cancel'
 - waitForAnimationToEnd
 - tapOn: 'Delete…'

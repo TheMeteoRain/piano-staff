@@ -43,7 +43,7 @@ const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
       class="first-import-title"
     />
     <Label
-      text="It stays on this device. Choose one way in."
+      text="Choose one way in."
       textWrap="true"
       class="first-import-line"
     />

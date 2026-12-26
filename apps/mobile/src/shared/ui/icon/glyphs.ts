@@ -6,6 +6,7 @@ export const GLYPHS = {
   target: '\u{e180}',
   'chart-no-axes-column-increasing': '\u{e06a}',
   'sliders-horizontal': '\u{e29a}',
+  settings: '\u{e154}',
   wrench: '\u{e1b1}',
   'user-round': '\u{e468}',
   'chevron-right': '\u{e06f}',

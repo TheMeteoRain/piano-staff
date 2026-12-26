@@ -5,7 +5,7 @@
 // keyboard (notes and chords); with Note sounds on, each answer that counts
 // sounds the item asked. When the round is over its result is stored and
 // the results page replaces this one; back goes to Exercises.
-import { computed, onUnmounted, ref } from 'nativescript-vue'
+import { computed, onUnmounted, ref, watch } from 'nativescript-vue'
 import {
   drill as findDrill,
   isTopic,
@@ -16,10 +16,12 @@ import {
   seededRandom,
   type Drill,
 } from '@piano-staff/core'
+import { DrillSettings } from '@/features/drill-settings'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
 import { fullScreen, goBack, openPage } from '@/shared/lib/navigation'
+import { usePreference } from '@/shared/lib/preferences'
 import { GameBar } from '@/widgets/game-bar'
 import { TopicSwitcher } from '@/widgets/topic-switcher'
 import ChoiceBoard from './ChoiceBoard.vue'
@@ -34,23 +36,29 @@ const seed = launchNumber('seed')
 // note drills move their notes at the speeds set in Settings
 const ms = (key: 'noteTravelSeconds' | 'noteWaitSeconds') =>
   preferences.get(key) * 1000
-const answerMs = (seconds ?? preferences.get('noteAnswerSeconds')) * 1000
-const motion =
-  drill.kind === 'notes'
-    ? {
-        travelMs: ms('noteTravelSeconds'),
-        waitMs: ms('noteWaitSeconds'),
-        answerMs,
-        ownPace: preferences.get('ownPace'),
-      }
-    : undefined
+const speeds = () => {
+  // every drill takes Settings › Time to answer
+  const answerMs = (seconds ?? preferences.get('noteAnswerSeconds')) * 1000
+  return {
+    answerMs,
+    motion:
+      drill.kind === 'notes'
+        ? {
+            travelMs: ms('noteTravelSeconds'),
+            waitMs: ms('noteWaitSeconds'),
+            answerMs,
+            ownPace: preferences.get('ownPace'),
+          }
+        : undefined,
+  }
+}
+const ownPace = usePreference('ownPace')
+const sounds = usePreference('noteSounds')
 
 const tick = ref(0)
 const game = playDrill({
   drill,
-  motion,
-  // every drill takes Settings › Time to answer
-  answerMs,
+  ...speeds(),
   random: seed === undefined ? Math.random : seededRandom(seed),
   weightMisses: preferences.get('weightMisses'),
   // engraving this drill's card staff starts the score WebView first
@@ -66,17 +74,26 @@ const game = playDrill({
 })
 onUnmounted(() => game.stop())
 
-const sounds = preferences.get('noteSounds')
-if (sounds && drill.kind !== 'keys')
-  noteSound.load().catch((error) => {
-    // the drill goes on without sound
-    console.warn('Could not load the piano', error)
-  })
+// the cog: the round waits while its settings are open
+const settings = ref(false)
+watch(settings, (open) => (open ? game.pause() : game.resume(speeds())))
+
+watch(
+  sounds,
+  (on) => {
+    if (!on || drill.kind === 'keys') return
+    noteSound.load().catch((error) => {
+      // the drill goes on without sound
+      console.warn('Could not load the piano', error)
+    })
+  },
+  { immediate: true },
+)
 // every answer goes through here, so each one that counts sounds the item
 // asked
 function answer(given: string, exact = false) {
   const counted = game.answer(given, exact)
-  if (counted && sounds) noteSound.play(itemPitches(drill.id, counted.item))
+  if (counted && sounds.value) noteSound.play(itemPitches(drill.id, counted.item))
 }
 
 // a connected MIDI keyboard answers note and chord drills
@@ -135,7 +152,9 @@ const close = () => goBack('exercises')
                 frozen: state.phase !== 'asking',
               }
         "
+        settings
         @close="close"
+        @settings="settings = true"
       >
         <!-- a staff topic's title switches topic or mode -->
         <template v-if="isTopic(drill.id)" #title>
@@ -156,7 +175,7 @@ const close = () => goBack('exercises')
         :last="state.last"
         :streak="state.streak"
         :moving="game.row"
-        :ownPace="!!motion?.ownPace"
+        :ownPace="ownPace"
         :midi="keyboard"
         @answer="answer"
       />
@@ -171,6 +190,7 @@ const close = () => goBack('exercises')
         :midi="keyboard"
         @answer="answer"
       />
+      <DrillSettings v-model:open="settings" :kind="drill.kind" />
     </GridLayout>
   </Page>
 </template>

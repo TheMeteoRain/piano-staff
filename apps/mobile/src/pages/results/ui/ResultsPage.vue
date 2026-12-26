@@ -60,6 +60,7 @@ const revisitText = computed(() =>
     ? revisitLine(
         result.value.drill,
         itemsToRevisit(all.value, result.value.drill),
+        missed.value.map((t) => t.item),
       )
     : '',
 )

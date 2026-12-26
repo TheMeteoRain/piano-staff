@@ -14,13 +14,11 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Progress'
 - assertVisible: 'Last 14 days · no practice yet'
 - assertVisible: 'Play a drill to see its score here.'
-- assertVisible: 'No pieces yet. Import one in the Library'
+- assertVisible: 'No scores yet. Import one in the Library'
 
-# the empty state's Exercises button opens the deck
+# the empty state's Exercises button opens Exercises
 - tapOn: 'Exercises'
-- assertVisible: 'Topic: Note reading'
-- tapOn: 'Next: Bass clef'
-- tapOn: 'E2 to C4, ledger lines included'
+- tapOn: 'Bass clef, .*'
 - tapOn: 'Play'
 - extendedWaitUntil:
     visible: 'Name the note on the line'

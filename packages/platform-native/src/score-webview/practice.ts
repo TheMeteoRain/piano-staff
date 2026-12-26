@@ -60,13 +60,16 @@ const WAIT_GAP_PX = 12
 // from their line
 const HINT_GAP = 40
 const LABEL_GAP = 20
+// how much of the cross's touch area stands clear after the label
+const CROSS = 24
 
 export function practiceSheet(engrave: Promise<Engraver>) {
   const player = smplrPlayer('piano', readFile)
   const sheet = document.getElementById('score')!
   const overlay = document.createElement('div')
   overlay.className = 'marks'
-  // the loop's ends, over the notes, where a finger can reach them
+  // the loop's ends and its cross, over the notes, where a finger can reach
+  // them
   const handles = document.createElement('div')
   const playhead = div('playhead')
   playhead.dataset.handle = 'playhead'
@@ -172,7 +175,31 @@ export function practiceSheet(engrave: Promise<Engraver>) {
         label.textContent = text
         bracket.append(label)
         const { left, right } = edges()
-        label.style.left = `${besideLine(row.x, label.offsetWidth, LABEL_GAP, { left, right }) - row.x}px`
+        // the cross follows the label, which leaves room for it at the edge
+        const from = besideLine(
+          row.x,
+          label.offsetWidth + CROSS,
+          LABEL_GAP,
+          { left, right },
+        )
+        label.style.left = `${from - row.x}px`
+        if (!gesture.draft) {
+          const cross = document.createElement('button')
+          cross.className = 'loop-cross'
+          cross.ariaLabel = 'Remove the loop'
+          cross.style.left = `${from + label.offsetWidth}px`
+          cross.style.top = `${row.top - 13}px`
+          // not a press on the music under it
+          cross.addEventListener('pointerdown', (e) => e.stopPropagation())
+          cross.addEventListener('click', (e) => {
+            e.stopPropagation()
+            window.nsWebViewBridge?.emit('sheetGesture', {
+              kind: 'loop',
+              loop: null,
+            })
+          })
+          handles.append(cross)
+        }
       }
     })
   }

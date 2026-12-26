@@ -50,7 +50,7 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     visible: 'Backup saved in Downloads'
     timeout: 30000
-- assertVisible: 'Saved Musical Sight backup .*\.zip · 1 piece\. Share it to keep a copy off this phone too\.'
+- assertVisible: 'Saved Musical Sight backup .*\.zip · 1 score\. Share it to keep a copy off this phone too\.'
 - takeScreenshot: backup-saved
 - tapOn: 'Share…'
 - extendedWaitUntil:
@@ -95,12 +95,12 @@ appId: fi.akash.piano.mobile
     env:
       FILE: 'Musical Sight backup .*\.zip'
 - extendedWaitUntil:
-    visible: 'Backup from .* · 1 piece · 1 collection'
+    visible: 'Backup from .* · 1 score · 1 collection'
     timeout: 20000
 - takeScreenshot: backup-restore
 - tapOn: 'Restore'
 - extendedWaitUntil:
-    visible: '1 piece added'
+    visible: '1 score added'
     timeout: 30000
 - takeScreenshot: backup-restored
 - tapOn: 'Done'

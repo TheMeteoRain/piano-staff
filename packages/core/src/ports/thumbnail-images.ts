@@ -1,4 +1,5 @@
 import type { Piece } from '../piece'
+import type { NoteLook } from '../staff-notes'
 
 /** Notation as images, for views that cannot draw the notation's SVG
  * themselves (the native apps). */
@@ -18,12 +19,27 @@ export interface ThumbnailImages {
   preview(file: ArrayBuffer, options?: { dark?: boolean }): Promise<string>
   /** A drill staff (an MEI snippet, drill-staff.ts), `width` points wide,
    * coloured as `image` is, saying where each note sits. `crop` trims it to
-   * the music (thumbnails); otherwise it keeps the room a game staff has. */
+   * the music (thumbnails); otherwise it keeps the room a game staff has.
+   * `heads` are drawn in place of the engraving's own noteheads (the Notes on
+   * the staff sheet). */
   snippet(
     mei: string,
     width: number,
-    options?: { crop?: boolean; dark?: boolean },
+    options?: { crop?: boolean; dark?: boolean; heads?: SnippetHead[] },
   ): Promise<SnippetImage>
+}
+
+/** A notehead drawn over an engraved note. */
+export interface SnippetHead {
+  /** the note's xml:id */
+  id: string
+  /** a quarter's filled head on a stem, or a whole note's open one */
+  look: NoteLook
+  /** the stem goes up */
+  up: boolean
+  landmark: boolean
+  /** written in the head */
+  letter?: string
 }
 
 export interface SnippetImage {

@@ -179,6 +179,31 @@ export function leadIn(
   return { beats: inBar, beatMs, ms: inBar * beatMs }
 }
 
+/** What the metronome can click on, slowest first. */
+export const METRONOME_CHOICES: { value: Metronome; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'measure', label: 'Measure' },
+  { value: 'two', label: '2 beats' },
+  { value: 'beat', label: 'Beat' },
+  { value: 'half', label: '½ beat' },
+]
+
+/** The line under the metronome's choices: its clicks a minute at the
+ * practice tempo. */
+export function metronomeLine(
+  metronome: Metronome,
+  tempo: number,
+  marked?: MarkedBeat,
+): string {
+  if (metronome === 'off') return 'Pick how often it clicks'
+  if (metronome === 'measure') return 'Clicks on the first beat of each measure'
+  if (!marked) return 'Clicks in time with the music'
+  // a beat is a quarter note, whatever the score counts its tempo in
+  const beats = marked.bpm * marked.quarters * tempo
+  const rate = { two: 0.5, beat: 1, half: 2 }[metronome]
+  return `${Math.round(beats * rate)} clicks a minute`
+}
+
 /** What the practice screen shows and the learner has set. */
 export interface PracticeState {
   positionMs: number

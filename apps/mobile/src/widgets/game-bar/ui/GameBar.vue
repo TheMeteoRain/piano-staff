@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The game bar (DESIGN.md, Game bar): close, the drill name over the
 // question count of a fixed round or a running tally, then the question
-// timer. Fixed rounds add the segmented progress
+// timer and the cog that opens the drill's settings (`settings`). Fixed rounds add the segmented progress
 // strip under the bar. On results only close and the title show; flash
 // cards count cards, not questions (`count`). The `title` slot replaces the
 // title (the topic switcher).
@@ -21,8 +21,9 @@ const props = defineProps<{
   /** one entry per question of a fixed round */
   strip?: ('right' | 'wrong' | 'again' | 'todo')[]
   timer?: { secondsLeft: number; total: number; frozen: boolean }
+  settings?: boolean
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; settings: [] }>()
 
 // the second line as plain, bold, plain text (one FormattedString whose
 // spans only change text, which NativeScript updates in place)
@@ -40,7 +41,7 @@ const sub = computed(() => {
 
 <template>
   <StackLayout class="game-bar">
-    <GridLayout columns="44, *, auto" class="game-bar-row">
+    <GridLayout columns="44, *, auto, auto" class="game-bar-row">
       <Button
         col="0"
         kind="icon-plain"
@@ -68,6 +69,15 @@ const sub = computed(() => {
         :total="timer.total"
         :frozen="timer.frozen"
         class="game-bar-timer"
+      />
+      <Button
+        v-if="settings"
+        col="3"
+        kind="icon-plain"
+        size="touch"
+        icon="settings"
+        label="Exercise settings"
+        @press="emit('settings')"
       />
     </GridLayout>
     <GridLayout

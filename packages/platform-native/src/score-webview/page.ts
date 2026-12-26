@@ -10,6 +10,7 @@ import type {
   NotationRenderer,
   PageImageType,
   PageView,
+  SnippetHead,
 } from '@piano-staff/core'
 import {
   engraver,
@@ -182,8 +183,14 @@ const score = {
    * `width` CSS px wide, each note coloured by its state class as the web
    * app's drill staff does. `crop` trims it to the music (thumbnails);
    * otherwise it keeps the game's fixed room and says where each note sits,
-   * as fractions of the image. */
-  async snippetPng(mei: string, width: number, crop: boolean, dark = false) {
+   * as fractions of the image. `heads` take the noteheads' place. */
+  async snippetPng(
+    mei: string,
+    width: number,
+    crop: boolean,
+    dark = false,
+    heads?: SnippetHead[],
+  ) {
     const svg = (await engrave).snippet(mei)
     const [note, staff, accent, warn] = notationRoles(
       dark,
@@ -215,9 +222,45 @@ const score = {
         ]),
       )
     }
+    if (heads) {
+      const [, , w, h] = viewBox(drawn)
+      const [paper, onAccent] = notationRoles(dark, '--thumb', '--on-accent')
+      const over = heads.map((head) => {
+        const at = positions[head.id]
+        if (!at) return ''
+        const ink = head.landmark ? accent : note
+        return headSvg(head, at.x * w, at.y * h, { ink, paper, onAccent })
+      })
+      drawn = drawn
+        .replace('</style>', `#${id} .notehead{visibility:hidden}</style>`)
+        .replace(/<\/svg>\s*$/, `${over.join('')}</svg>`)
+    }
     const [, , w, h] = viewBox(drawn)
     return { png: await toPng(drawn, width), ratio: h / w, positions }
   },
+}
+
+// the engraving's units in a staff space
+const SPACE = 18
+
+/** A notehead that can hold its letter, as the web app's LetteredNotes draws
+ * it: it fits between two lines. Lines are drawn in the current colour, as
+ * the engraving's own style has them. */
+function headSvg(
+  { look, up, landmark, letter }: SnippetHead,
+  x: number,
+  y: number,
+  { ink, paper, onAccent }: { ink: string; paper: string; onAccent: string },
+) {
+  const filled = look === 'quarter' || landmark
+  const stem =
+    look === 'quarter'
+      ? `<path d="${up ? 'M9 -2V-44' : 'M-9 2V44'}" stroke="currentColor" stroke-width="1.4"/>`
+      : ''
+  const text = letter
+    ? `<text text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="10.5" font-weight="700" fill="${landmark ? onAccent : filled ? paper : ink}">${letter}</text>`
+    : ''
+  return `<g color="${ink}" transform="translate(${x} ${y}) scale(${SPACE / 14.5})">${stem}<ellipse rx="9.2" ry="6.2" transform="rotate(-16)" stroke="currentColor" stroke-width="1.6" fill="${filled ? ink : paper}"/>${text}</g>`
 }
 
 /** Role colours as White Paper declares them (DESIGN.md), or as the dark

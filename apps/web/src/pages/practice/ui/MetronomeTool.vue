@@ -2,15 +2,16 @@
 // The metronome tool: off, or how often it clicks, with the clicks a minute
 // at the practice tempo (the clicks always keep to the music).
 import { computed } from 'vue'
-import type {
-  MarkedBeat,
-  Metronome,
-  Practice,
-  PracticeState,
+import {
+  METRONOME_CHOICES,
+  metronomeLine,
+  type MarkedBeat,
+  type Metronome,
+  type Practice,
+  type PracticeState,
 } from '@piano-staff/core'
 import { Button } from '@/shared/ui/button'
 import { SegmentedControl } from '@/shared/ui/segmented'
-import { CLICKS } from './clicks'
 
 const props = defineProps<{
   session: Practice
@@ -24,16 +25,9 @@ const clicks = computed({
   get: () => props.state.metronome,
   set: (value: string) => props.session.setMetronome(value as Metronome),
 })
-const caption = computed(() => {
-  const { metronome, tempo } = props.state
-  if (metronome === 'off') return 'Pick how often it clicks'
-  if (metronome === 'measure') return 'Clicks on the first beat of each measure'
-  if (!props.marked) return 'Clicks in time with the music'
-  // a beat is a quarter note, whatever the score counts its tempo in
-  const beats = props.marked.bpm * props.marked.quarters * tempo
-  const rate = { two: 0.5, beat: 1, half: 2 }[metronome]
-  return `${Math.round(beats * rate)} clicks a minute`
-})
+const caption = computed(() =>
+  metronomeLine(props.state.metronome, props.state.tempo, props.marked),
+)
 </script>
 
 <template>
@@ -47,7 +41,7 @@ const caption = computed(() => {
     </p>
     <SegmentedControl
       v-model="clicks"
-      :items="CLICKS"
+      :items="METRONOME_CHOICES"
       aria-label="Metronome clicks"
       fill
       class="mt-3"

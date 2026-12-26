@@ -2,6 +2,7 @@ import { onUnmounted, reactive, ref, shallowRef, watch } from 'nativescript-vue'
 import {
   handsFaded,
   initialPracticeState,
+  loopWithin,
   practice,
   practiceRecord,
   type LoadedScore,
@@ -12,6 +13,7 @@ import {
   type SheetGesture,
   type SurfaceOptions,
 } from '@piano-staff/core'
+import { Application } from '@nativescript/core'
 import { pieceFile } from '@piano-staff/core/score-edit'
 import { useAdapters } from '@/shared/adapters'
 
@@ -30,7 +32,7 @@ const WAIT_LEAD_MS = 120
  * the page's score WebView (a ScoreSurface), the practice state (core,
  * practice.ts) following the surface's player, the loop, the hand that isn't
  * the learner's and the notes wait mode waits for drawn on the page, the screen kept awake while it plays, and the piece's
- * practice record saved whenever playback pauses and when the page closes,
+ * practice record saved whenever playback pauses, when the app leaves the screen and when the page closes,
  * once the learner has played in this visit, with the time playback played
  * (the falling view's lead-in measure not).
  */
@@ -75,9 +77,8 @@ export function usePracticeSession() {
       }
       piece.value = found
       record = await records.get(pieceId)
-      if (record?.loop)
-        lastLoop.value = { from: record.loop.from, to: record.loop.to }
       const loaded = await surface.open(file, options)
+      lastLoop.value = loopWithin(record?.loop, loaded.playback.measures.length)
       console.log(`[practice] first page ${Date.now() - opened} ms`)
       if (record && record.positionMs < loaded.playback.durationMs)
         state.positionMs = record.positionMs
@@ -181,7 +182,12 @@ export function usePracticeSession() {
     playTapped = 0
   }
 
+  // the system may end an app in the background without another word
+  const onSuspend = () => void save()
+  Application.on(Application.suspendEvent, onSuspend)
+
   onUnmounted(() => {
+    Application.off(Application.suspendEvent, onSuspend)
     closed = true
     clearInterval(timer)
     if (state.playing) session.value?.pause()
@@ -191,6 +197,7 @@ export function usePracticeSession() {
   })
 
   return {
+    save,
     surface,
     status,
     piece,

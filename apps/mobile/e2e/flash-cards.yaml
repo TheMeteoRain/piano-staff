@@ -10,11 +10,9 @@ appId: fi.akash.piano.mobile
       seed: 5
       length: 3
 - tapOn: 'Exercises'
-- tapOn: 'Topic: Note reading'
-- tapOn: 'Key signatures'
-- assertVisible: 'Topic: Key signatures'
-- assertVisible: 'Tap to select mode'
-- tapOn: 'Tap to select mode'
+- scrollUntilVisible:
+    element: 'Sharps, .*'
+- tapOn: 'Sharps, .*'
 # no Play for the key topics
 - assertNotVisible: 'Play'
 - tapOn: 'Flash cards'
@@ -52,4 +50,4 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Knew it'
 - assertVisible: 'You knew 1 of 1 at first sight.'
 - tapOn: 'Done'
-- assertVisible: 'Topic: Key signatures'
+- assertVisible: 'Keys and scales'

@@ -156,7 +156,7 @@ const summary = computed(() => collectionsSummary(collections.value.length))
   padding: 16 16 24 16;
 }
 .collections-toast {
-  margin: 0 16 12 16;
+  margin: 8 16 0 16;
 }
 .collections-new {
   width: 44;

@@ -2,11 +2,12 @@
 // The phone player bar (DESIGN.md, Player Bar and Tools): the timeline,
 // transport with the 64pt round play button, then a 5-up grid of tool
 // tiles (value over label) ending in the app sound toggle. Loop, Tempo and
-// Hands open their sheet; the metronome tile turns it on and off; the sound
+// Hands and Metronome open their sheet; the sound
 // tile mutes everything the app plays from the piece. An active tool takes
 // the indigo wash.
 import { computed } from 'nativescript-vue'
 import {
+  METRONOME_CHOICES,
   loopLabel,
   type LoadedScore,
   type MarkedBeat,
@@ -18,7 +19,7 @@ import { Button } from '@/shared/ui/button'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import PracticeTimeline from './PracticeTimeline.vue'
 
-export type Tool = 'loop' | 'tempo' | 'hands'
+export type Tool = 'loop' | 'tempo' | 'hands' | 'metronome'
 
 const props = defineProps<{
   session: Practice
@@ -66,11 +67,11 @@ const tiles = computed(() => {
       id: 'metronome',
       icon: 'metronome',
       label: 'Metronome',
-      value: metronome === 'off' ? 'Off' : 'On',
+      value: METRONOME_CHOICES.find((c) => c.value === metronome)!.label,
       active: false,
     },
   ] as {
-    id: Tool | 'metronome'
+    id: Tool
     icon: IconName
     label: string
     value: string
@@ -78,11 +79,6 @@ const tiles = computed(() => {
   }[]
 })
 
-function press(id: Tool | 'metronome') {
-  if (id === 'metronome') 
-    props.session.setMetronome(props.state.metronome === 'off' ? 'beat' : 'off')
-  else emit('open', id)
-}
 // one pressed state per tile, the sound tile last
 const pressed = [0, 1, 2, 3, 4].map(() => usePressed())
 </script>
@@ -137,7 +133,7 @@ const pressed = [0, 1, 2, 3, 4].map(() => usePressed())
         accessible="true"
         accessibilityRole="button"
         :accessibilityLabel="`${tile.label}, ${tile.value}`"
-        @tap="press(tile.id)"
+        @tap="emit('open', tile.id)"
         @touch="pressed[i]!.onTouch"
       >
         <StackLayout class="tool-tile-body">

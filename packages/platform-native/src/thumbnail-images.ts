@@ -81,12 +81,12 @@ export function webViewThumbnailImages(
       )
       return `data:image/png;base64,${png}`
     },
-    async snippet(mei, width, { crop = false, dark = false } = {}) {
+    async snippet(mei, width, { crop = false, dark = false, heads } = {}) {
       const { png, ratio, positions } = await view.call<{
         png: string
         ratio: number
         positions: SnippetImage['positions']
-      }>('snippetPng', mei, width, crop, dark)
+      }>('snippetPng', mei, width, crop, dark, ...(heads ? [heads] : []))
       return { src: `data:image/png;base64,${png}`, ratio, positions }
     },
   }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The toast after moving pieces between stages: "Minuet in G moved to Done"
 // with Undo (also after adding pieces to a collection and after deleting),
-// for 4 s, held while a finger is on it so Undo stays reachable. It rises 4pt
-// and fades in over 150 ms. Screen readers hear it as it appears. The page
+// for 4 s, held while a finger is on it so Undo stays reachable; a sideways
+// swipe takes it away sooner. Filled with the accent so it is noticed, at the
+// top left. It comes in from the left and fades in over 300 ms. Screen readers hear it as it appears. The page
 // places it.
 import { onBeforeUnmount, watch } from 'nativescript-vue'
 import {
@@ -41,17 +42,45 @@ onBeforeUnmount(() => {
 function enter(e: EventData) {
   const view = e.object as View
   view.opacity = 0
-  view.translateY = 4
+  view.translateX = -16
   void view.animate({
     opacity: 1,
     translate: { x: 0, y: 0 },
-    duration: 150,
+    duration: 300,
     curve: CoreTypes.AnimationCurve.cubicBezier(0.2, 0.8, 0.2, 1),
   })
 }
+const SWIPED = 60
+let from = 0
 function onTouch(e: TouchGestureEventData) {
-  if (e.action === 'down') held.value = true
-  else if (e.action === 'up' || e.action === 'cancel') held.value = false
+  const view = e.view
+  // on the screen: the view itself moves with the finger
+  const x = e.getX() + view.translateX
+  if (e.action === 'down') {
+    held.value = true
+    from = x
+    return
+  }
+  const dx = x - from
+  if (e.action === 'move') {
+    view.translateX = dx
+    return
+  }
+  held.value = false
+  const gone = e.action === 'up' && Math.abs(dx) >= SWIPED
+  const key = toast.value?.key
+  void view
+    .animate({
+      opacity: gone ? 0 : 1,
+      translate: { x: gone ? dx * 3 : 0, y: 0 },
+      duration: 200,
+      curve: CoreTypes.AnimationCurve.easeOut,
+    })
+    .then(() => {
+      if (gone && toast.value?.key === key) toast.value = undefined
+    })
+    // taken off the page on its way
+    .catch(() => {})
 }
 </script>
 
@@ -91,30 +120,29 @@ function onTouch(e: TouchGestureEventData) {
   min-height: 44;
   padding: 4 4 4 14;
   border-radius: 12;
-  border-width: 1;
-  border-color: var(--hair);
-  background-color: var(--card);
+  background-color: var(--accent);
   box-shadow: var(--elevation-raised);
-  horizontal-align: center;
-  vertical-align: bottom;
+  horizontal-align: left;
+  vertical-align: top;
 }
 .stage-toast-icon {
   margin-right: 10;
   vertical-align: center;
-  color: var(--accent);
+  color: var(--on-accent);
 }
 .stage-toast-text {
   vertical-align: center;
   font-family: Figtree-SemiBold;
   font-size: 14;
-  color: var(--ink);
+  color: var(--on-accent);
 }
 .stage-toast-undo {
   height: 44;
+  text-decoration: underline;
   padding: 0 12;
   vertical-align: center;
   font-family: Figtree-SemiBold;
   font-size: 14;
-  color: var(--accent);
+  color: var(--on-accent);
 }
 </style>

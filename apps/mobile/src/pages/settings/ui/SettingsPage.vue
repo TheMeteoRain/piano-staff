@@ -87,6 +87,7 @@ const PHONE_ROWS = new Set([
   'delete-all',
   'version',
   'licences',
+  'notice',
   ...(DEVELOPMENT_TOOLS ? ['developer-pages'] : []),
 ])
 // search finds Open-source licences by any part's name too
@@ -343,6 +344,13 @@ const DRILL_ROWS = [
 const APP_ROWS = ['stored', 'tips', 'tips-again']
 const APPEARANCE_ROWS = ['theme', 'paper', 'bar-numbers']
 const DATA_ROWS = ['back-up', 'restore', 'reset', 'delete-all']
+// as the web's Settings says it
+const NOTE = [
+  'I made Musical Sight because I couldn’t find an app to import a score, read it, hear it and practise it without features locked behind a subscription or ads popping up.',
+  'The features in this app are free, and there are no ads. The only exceptions are the ones that cost money to keep running: servers, accounts and their synced data, and the AI models that turn photos into scores.',
+  'Those are free today too, but might become paid in the future. Everything else will always be free.',
+  'If Musical Sight has helped you on your musical journey and you are financially secure, you are free to support the project with a small donation.',
+]
 const ABOUT_ROWS = ['version', 'licences']
 </script>
 
@@ -628,6 +636,29 @@ const ABOUT_ROWS = ['version', 'licences']
               </StackLayout>
             </template>
 
+            <template v-if="shows('about') && row('notice')">
+              <Label text="A note from the developer" class="group-title" />
+              <StackLayout class="group settings-note">
+                <Label
+                  v-for="text in NOTE"
+                  :key="text"
+                  :text="text"
+                  textWrap="true"
+                  class="settings-note-text"
+                />
+                <Image
+                  src="~/assets/buy-me-a-coffee.webp"
+                  width="217"
+                  height="60"
+                  horizontalAlignment="left"
+                  accessible="true"
+                  accessibilityRole="link"
+                  accessibilityLabel="Buy me a coffee"
+                  @tap="open('https://www.buymeacoffee.com/meteorain')"
+                />
+              </StackLayout>
+            </template>
+
             <template v-if="DEVELOPMENT_TOOLS && shows('developer')">
               <Label text="Developer" class="group-title" />
               <StackLayout class="group">
@@ -749,6 +780,15 @@ const ABOUT_ROWS = ['version', 'licences']
 }
 .delete-cancel {
   margin-top: 8;
+}
+.settings-note {
+  padding: 16;
+}
+.settings-note-text {
+  margin-bottom: 12;
+  font-size: 15;
+  line-height: 4;
+  color: var(--ink);
 }
 .group-note {
   margin: 6 16 0 16;

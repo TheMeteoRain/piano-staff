@@ -24,8 +24,8 @@ import type { Adapters } from '@/shared/adapters'
 // Composition root for iOS and Android: the native adapter for every port.
 // Notation runs in the hidden score WebView App.vue mounts and attaches.
 export const notationView = scoreWebView()
-// Photos and PDFs are read by the backend, which isn't built yet
-// (docs/backend.md, Maestro). With no Maestro to offer, the app offers score
+// Photos and PDFs are read by the backend for signed-in learners
+// (docs/backend.md, Maestro); this app has no accounts. With no Maestro to offer, the app offers score
 // files only and never calls the rest.
 const noReader = () => Promise.reject(new Error('Photos can’t be read yet'))
 const photoReader: PhotoReader = {

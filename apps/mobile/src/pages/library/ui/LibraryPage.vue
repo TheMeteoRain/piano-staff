@@ -806,9 +806,8 @@ const choose = () => importer.value?.choose()
         </StackLayout>
       </ScrollView>
 
-      <!-- above the choosing bar while it shows -->
+      <StageToast class="library-toast" />
       <StackLayout class="library-overlay" isPassThroughParentEnabled="true">
-        <StageToast class="library-toast" />
         <SelectionBar
           v-if="choosing"
           :count="chosenPieces.length"
@@ -1037,6 +1036,6 @@ const choose = () => importer.value?.choose()
   vertical-align: bottom;
 }
 .library-toast {
-  margin: 0 16 12 16;
+  margin: 8 16 0 16;
 }
 </style>

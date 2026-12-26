@@ -74,7 +74,7 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Select all.*'
 - tapOn: 'Export…'
 - waitForAnimationToEnd
-- assertVisible: 'Export 2 pieces'
+- assertVisible: 'Export 2 scores'
 - assertVisible: 'Music export .*\.zip · 4 files.*'
 - tapOn: 'Share…'
 - extendedWaitUntil:

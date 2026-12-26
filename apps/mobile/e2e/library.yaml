@@ -10,7 +10,7 @@ appId: fi.akash.piano.mobile
     clearState: true
 - assertVisible: 'Library'
 - assertVisible: 'No scores yet'
-- assertVisible: 'Import a piece you’re learning'
+- assertVisible: 'Import a score you’re learning'
 - assertVisible: 'Or start a drill'
 
 # a file that is not a score
@@ -112,7 +112,7 @@ appId: fi.akash.piano.mobile
 - eraseText: 3
 - inputText: 'Rachmaninoff'
 - hideKeyboard
-- assertVisible: 'No pieces match “Rachmaninoff”'
+- assertVisible: 'No scores match “Rachmaninoff”'
 - tapOn:
     text: 'Clear search'
     index: 1

@@ -44,7 +44,7 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'No scores yet · a collection'
 
 # Add pieces chooses from the whole Library
-- tapOn: 'Add pieces'
+- tapOn: 'Add scores'
 - assertVisible: 'Add to Recital in May · '
 - tapOn: 'Scheiden und Meiden.*'
 - tapOn: 'Add to Recital in May'
@@ -57,7 +57,7 @@ appId: fi.akash.piano.mobile
 # back on the Collections screen, the row and its star
 - tapOn: 'Collections'
 - waitForAnimationToEnd
-- assertVisible: '1 collection · a piece can be in several'
+- assertVisible: '1 collection · a score can be in several'
 - assertVisible: 'Recital in May, 1 score'
 - tapOn: 'Star Recital in May'
 

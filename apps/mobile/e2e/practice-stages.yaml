@@ -1,6 +1,7 @@
 # Practice moves a piece between stages only by hand: the end-of-piece card
 # offers Mark as done, More's Move to row opens the Move to sheet; reaching
-# the end alone moves nothing. Playing counts toward Progress and Profile.
+# the end alone moves nothing. More's Add to collection and About this score,
+# and the metronome's choices, are opened on the way. Playing counts toward Progress and Profile.
 # Push the e2e "short" piece (8 measures at a quarter = 240) first:
 #   node -e "require('fs').writeFileSync('/tmp/short.musicxml', require('./e2e/pieces.ts').longPiece(8))"
 #   adb push /tmp/short.musicxml /sdcard/Download/
@@ -34,11 +35,53 @@ appId: fi.akash.piano.mobile
 - waitForAnimationToEnd
 - tapOn: 'Learning'
 - assertVisible: 'short moved to Learning'
+# a sideways swipe takes the message away
+- swipe:
+    from: 'short moved to Learning'
+    direction: RIGHT
+- assertNotVisible: 'short moved to Learning'
+
+# More's other sheets: a new collection with the piece in it, then what is
+# known of the piece
+- tapOn: 'More'
+- tapOn: 'Add to collection, In no collection yet'
+- waitForAnimationToEnd
+- assertVisible: 'New collection…'
+- back
+- tapOn: 'More'
+- tapOn: 'About this score, .*'
+- extendedWaitUntil:
+    visible: 'Measures: 8'
+    timeout: 15000
+- assertVisible: 'Stage: Learning'
+- takeScreenshot: about-score
+- back
+
+# the metronome's choices
+- tapOn: 'Metronome.*'
+- tapOn: '2 beats'
+- assertVisible: '120 clicks a minute'
+- takeScreenshot: metronome
+- tapOn: 'Off'
+- assertVisible: 'Pick how often it clicks'
+- back
+
+# the loop's cross on the sheet
+- tapOn: 'Loop, Off'
+- waitForAnimationToEnd
+- tapOn: '.*Loop these measures.*'
+- back
+- assertVisible: 'Loop, \d.*'
+- takeScreenshot: loop
+- tapOn: 'Remove the loop'
+- extendedWaitUntil:
+    visible: 'Loop, Off'
+    timeout: 10000
 
 # to the end: the card offers Mark as done, which moves it
 - tapOn: 'Play'
 - extendedWaitUntil:
-    visible: 'End of the piece'
+    visible: 'End of the score'
     timeout: 40000
 - assertVisible: 'Play again'
 - tapOn: 'Mark as done'

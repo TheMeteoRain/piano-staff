@@ -21,7 +21,7 @@ appId: fi.akash.piano.mobile
 - tapOn: 'All collections, 0'
 - waitForAnimationToEnd
 - assertVisible: 'No collections yet'
-- assertVisible: 'Keep pieces together'
+- assertVisible: 'Keep scores together'
 
 - tapOn: 'Library'
 - tapOn: 'Profile'

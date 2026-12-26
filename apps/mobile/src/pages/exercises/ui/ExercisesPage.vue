@@ -1,84 +1,140 @@
 <script setup lang="ts">
-// The Exercises hub on the phone, as on the web phone: the title and the
-// hint line over the deck (ExerciseDeck), which opens on the suggested
-// drill (the weakest last result, once there is one) and sits centred
-// between the header and the tab bar, in thumb reach. The cards take the
-// height left over (up to 520pt), measured when the page lays out, never
-// on a swipe; a short screen drops the hint line first. Results load again
-// whenever the page shows, so a finished round appears on return.
+// The Exercises hub on the phone, as on the web phone: a section for each
+// subject with a card for each drill or sheet, two to a row. The weakest
+// last result, once there is one, is suggested next. A card offers its modes
+// (TopicSheet), or starts its only one; a sheet's card opens it. Results
+// load again whenever the page shows, so a finished round appears on return.
 import { computed, ref } from 'nativescript-vue'
 import type { View } from '@nativescript/core'
-import { weakestDrill, type DrillId, type DrillResult } from '@piano-staff/core'
+import {
+  DECK_TOPICS,
+  lastResult,
+  modesInOrder,
+  playedThisWeek,
+  weakestDrill,
+  type DeckItem,
+  type DrillResult,
+} from '@piano-staff/core'
+import { openTopic } from '@/entities/drill'
 import { useAdapters } from '@/shared/adapters'
-import { fullScreen } from '@/shared/lib/navigation'
+import { fullScreen, openPage } from '@/shared/lib/navigation'
 import { ScreenTitle } from '@/shared/ui/screen-title'
-import ExerciseDeck from './ExerciseDeck.vue'
+import ExerciseCard from './ExerciseCard.vue'
+import TopicSheet from './TopicSheet.vue'
 
 const { drillResults } = useAdapters()
-const results = ref<DrillResult[]>([])
-
+const results = ref<DrillResult[]>()
 async function shown() {
   fullScreen.value = false
   results.value = await drillResults.list()
-  // the deck opens once, on the drill suggested when it first showed
-  start.value ??= weakestDrill(results.value)?.drill ?? ''
 }
-const start = ref<DrillId | ''>()
 
-// measured on the whole page, so dropping the hint never loops: the title
-// (61), the hint (28), the topic button (44 + 12), the row (16 + 44) and
-// 16 above and below
-const TITLE = 61
-const HINT = 28
-const AROUND = 148
-const MOST = 520
-const LEAST = 340
+const played = computed(() => playedThisWeek(results.value ?? []))
+const summary = computed(
+  () =>
+    `Short drills for reading music, keys and scales${played.value ? ` · ${played.value} played this week` : ''}`,
+)
+const suggested = computed(() => weakestDrill(results.value ?? [])?.drill)
+const result = (item: DeckItem) =>
+  item.drill && lastResult(results.value ?? [], item.drill.id)
+
+// a card's picture: half the page less its margins, the gap and the padding
 const page = ref(0)
 function onLayout(e: { object: View }) {
-  const h = e.object.getActualSize().height
-  if (h && h !== page.value) page.value = h
+  const w = e.object.getActualSize().width
+  if (w && w !== page.value) page.value = w
 }
-const compact = computed(() => page.value - TITLE - HINT - AROUND < 420)
-const cardHeight = computed(() =>
-  Math.max(
-    LEAST,
-    Math.min(MOST, page.value - TITLE - (compact.value ? 0 : HINT) - AROUND),
-  ),
-)
+const picture = computed(() => Math.floor((page.value - 32 - 12) / 2 - 18))
+
+// the card whose modes the sheet offers
+const chosen = ref<DeckItem>()
+const sheetOpen = ref(false)
+function open(item: DeckItem) {
+  if (!item.drill)
+    return openPage('cheat-sheet', 'exercises', { props: { sheet: item.id } })
+  const modes = modesInOrder(item.drill.id)
+  if (modes.length === 1) return openTopic(item.drill.id, modes[0]!)
+  chosen.value = item
+  sheetOpen.value = true
+}
+// a row under the last cards leaves room for their shadow, which Android cuts
+// off at the grid's edge
+const rows = (items: DeckItem[]) =>
+  [...Array(Math.ceil(items.length / 2)).fill('auto'), '24'].join(', ')
 </script>
 
 <template>
   <Page actionBarHidden="true" @navigatedTo="shown">
-    <GridLayout rows="auto, *" @layoutChanged="onLayout">
-      <StackLayout row="0" class="exercises-header">
-        <ScreenTitle text="Exercises" />
-        <Label
-          v-if="!compact"
-          text="Swipe sideways for drills, up or down for topics"
-          textWrap="true"
-          class="exercises-hint"
-        />
-      </StackLayout>
-      <GridLayout row="1">
-        <ExerciseDeck
-          v-if="start !== undefined && page"
-          :results="results"
-          :start="start || undefined"
-          :cardHeight="cardHeight"
-          verticalAlignment="center"
-        />
-      </GridLayout>
+    <GridLayout @layoutChanged="onLayout">
+      <ScrollView v-if="results && page">
+        <StackLayout class="exercises">
+          <ScreenTitle text="Exercises" class="exercises-title" />
+          <Label :text="summary" textWrap="true" class="exercises-summary" />
+          <StackLayout
+            v-for="section in DECK_TOPICS"
+            :key="section.name"
+          >
+            <Label
+              :text="section.name"
+              class="section exercises-name"
+              accessibilityRole="header"
+            />
+            <Label :text="section.line" textWrap="true" class="exercises-line" />
+            <GridLayout columns="*, *" :rows="rows(section.items)">
+              <ExerciseCard
+                v-for="(item, i) in section.items"
+                :key="item.id"
+                :row="Math.floor(i / 2)"
+                :col="i % 2"
+                :class="i % 2 ? 'exercises-right' : 'exercises-left'"
+                :item="item"
+                :width="picture"
+                :result="result(item)"
+                :suggested="suggested === item.id"
+                @open="open(item)"
+              />
+            </GridLayout>
+          </StackLayout>
+        </StackLayout>
+      </ScrollView>
+      <TopicSheet
+        v-if="chosen?.drill"
+        v-model:open="sheetOpen"
+        :drill="chosen.drill"
+        :name="chosen.name"
+        :line="chosen.line"
+        :result="result(chosen)"
+      />
     </GridLayout>
   </Page>
 </template>
 
 <style>
-.exercises-header {
-  padding: 16 16 0 16;
+/* margins on the parts, not padding here: Android cuts shadows and the
+   scrolling page off at a padding */
+.exercises {
+  padding-top: 16;
 }
-.exercises-hint {
-  margin-top: 8;
+.exercises-title {
+  margin: 0 16;
+}
+.exercises-summary {
+  margin: 8 16 24 16;
   font-size: 14;
   color: var(--ink-2);
+}
+.section.exercises-name {
+  margin: 0 16;
+}
+.exercises-line {
+  margin: 0 16;
+  font-size: 13;
+  color: var(--ink-2);
+}
+.exercises-left {
+  margin: 12 6 0 16;
+}
+.exercises-right {
+  margin: 12 16 0 6;
 }
 </style>
