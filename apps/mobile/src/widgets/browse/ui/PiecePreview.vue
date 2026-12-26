@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The picked piece in place of the list, as on the web phone: its first
 // page, with the others to turn to (each drawn only when asked for), then
-// all that is known of it. Its head says which piece of the list it is.
+// all that is known of it. The slot comes first. Its head says which piece of the list it is.
 import { computed, ref, watch } from 'nativescript-vue'
 import { Screen } from '@nativescript/core'
 import type { Fact, Piece } from '@piano-staff/core'
@@ -93,6 +93,7 @@ const label = computed(() =>
     </GridLayout>
     <ScrollView row="1">
       <StackLayout class="glance-body">
+        <slot />
         <StackLayout :class="['glance-page', paperClass]">
           <template v-if="page === 0">
             <Label :text="piece.title" textWrap="true" class="glance-name" />

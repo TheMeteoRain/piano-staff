@@ -21,7 +21,7 @@ const { src, paperClass } = usePicture(() => props.piece, 'page')
     <Label row="1" :text="piece.composer" maxLines="1" class="first-page-composer" />
     <!-- lets the page run past the frame and be cut off -->
     <AbsoluteLayout row="2" clipToBounds="true">
-      <Image v-if="src" :src="src" :width="width - 18" stretch="aspectFit" left="8" top="4" />
+      <Image v-if="src" :src="src" :width="width - 18" stretch="aspectFit" loadMode="async" left="8" top="4" />
     </AbsoluteLayout>
   </GridLayout>
 </template>

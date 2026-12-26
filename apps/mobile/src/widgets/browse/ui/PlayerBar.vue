@@ -2,14 +2,20 @@
 // The piece picked in the list, along the bottom above the tab bar, as on
 // the web phone: its title and composer (pressed, they show its preview),
 // Play for its first ten seconds, Open and Close. A line along the top edge
-// shows how far the opening has played.
+// shows how far the opening has played. The slot is for more to do with it.
 import { computed } from 'nativescript-vue'
 import type { Piece } from '@piano-staff/core'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import type { Listen } from '../model/listen'
 
-const props = defineProps<{ piece: Piece; listen: Listen }>()
+const props = defineProps<{
+  piece: Piece
+  listen: Listen
+  /** in place of its composer; `wrong` when it says what failed */
+  line?: string
+  wrong?: boolean
+}>()
 const emit = defineEmits<{
   listen: []
   open: []
@@ -19,15 +25,17 @@ const emit = defineEmits<{
 const on = computed(() => props.listen.now.value === props.piece.id)
 const failed = computed(() => props.listen.failed.value === props.piece.id)
 const line = computed(() =>
-  failed.value ? 'This score couldn’t be played' : props.piece.composer,
+  failed.value
+    ? 'This score couldn’t be played'
+    : (props.line ?? props.piece.composer),
 )
 </script>
 
 <template>
-  <GridLayout columns="*, auto, auto, auto" class="player-bar">
+  <GridLayout columns="*, auto, auto, auto, auto" class="player-bar">
     <StackLayout
       v-if="on"
-      colSpan="4"
+      colSpan="5"
       class="player-bar-share"
       :width="`${listen.share.value * 100}%`"
     />
@@ -43,7 +51,7 @@ const line = computed(() =>
         v-if="line"
         :text="line"
         maxLines="1"
-        :class="['player-bar-line', { failed }]"
+        :class="['player-bar-line', { failed: failed || wrong }]"
         accessibilityLiveRegion="1"
       />
     </StackLayout>
@@ -61,9 +69,12 @@ const line = computed(() =>
         class="piece-tile-listen-glyph"
       />
     </GridLayout>
-    <Button col="2" label="Open" class="player-bar-part" @press="emit('open')" />
+    <GridLayout v-if="$slots.default" col="2" class="player-bar-part">
+      <slot />
+    </GridLayout>
+    <Button col="3" label="Open" class="player-bar-part" @press="emit('open')" />
     <Button
-      col="3"
+      col="4"
       kind="icon-plain"
       icon="x"
       label="Close player"

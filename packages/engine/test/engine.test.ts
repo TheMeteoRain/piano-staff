@@ -55,6 +55,16 @@ beforeAll(async () => {
 const average = (notes: PlaybackNote[]) =>
   notes.reduce((s, n) => s + n.pitch, 0) / notes.length
 
+describe('withoutStaves', () => {
+  it('leaves no group that held only the staves left out', () => {
+    const piano = `<staffGrp><staffDef n="1"/><staffDef n="2"/></staffGrp>`
+    const other = `<staffGrp><grpSym symbol="bracket"/><staffGrp><label>II</label><staffDef n="3"/><staffDef n="4"/></staffGrp></staffGrp>`
+    expect(withoutStaves(`<staffGrp>${piano}${other}</staffGrp>`, [3, 4])).toBe(
+      `<staffGrp>${piano}</staffGrp>`,
+    )
+  })
+})
+
 describe('staffParts', () => {
   it('finds the piano grand staff after a singer', () => {
     const mei = `<staffGrp><staffDef n="1"/><staffGrp><grpSym symbol="brace"/><staffDef n="2"/><staffDef n="3"/></staffGrp></staffGrp>`

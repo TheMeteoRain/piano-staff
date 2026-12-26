@@ -19,6 +19,7 @@ import type {
   ScoreExporter,
   ScoreStore,
   ScoreSurface,
+  SharedScores,
   ThumbnailImages,
 } from '@piano-staff/core'
 
@@ -26,6 +27,7 @@ import type {
  * root in app/ builds it; features read it with useAdapters(). */
 export interface Adapters {
   scores: ScoreStore
+  shared: SharedScores
   collections: CollectionStore
   drillResults: DrillResults
   notation: NotationRenderer

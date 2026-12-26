@@ -14,7 +14,12 @@ appId: fi.akash.piano.mobile
     clearState: true
     arguments:
       controls: 30
-- tapOn: 'Import'
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml

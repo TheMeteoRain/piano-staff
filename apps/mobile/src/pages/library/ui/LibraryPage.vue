@@ -8,6 +8,9 @@
 // preview in place of the list. A piece just imported is picked.
 // Backlog sorts by Recently added, the others by Last practised, until the
 // learner puts a stage in their own order (a row's Change place).
+// Its title is also the way to Shared; under a search come the best few
+// scores of Shared that match and aren't here yet. A piece from Shared whose
+// score has a newer version there says Update available.
 // A row's ⋯ opens the piece's sheet: Practice, Start learning (Backlog),
 // Select, Details…, Export…, Move to, Change place, Add to collection, Delete; every move shows a toast with
 // Undo. The header's ⋯ offers Select: rows get checkboxes, the summary line
@@ -30,7 +33,7 @@ import {
   ref,
   watch,
 } from 'nativescript-vue'
-import { Application, Dialogs, Screen, type AndroidActivityBackPressedEventData } from '@nativescript/core'
+import { Application, Dialogs, type AndroidActivityBackPressedEventData } from '@nativescript/core'
 import {
   collectionNames,
   collectionNamed,
@@ -56,7 +59,6 @@ import {
   type Collection,
   type DetailChanges,
   type Facets,
-  type BrowseLook,
   type LibrarySort,
   type LibraryStage,
   type Piece,
@@ -86,7 +88,22 @@ import {
   useMoveStage,
   useStageToast,
 } from '@/features/move-stage'
+import {
+  BrowseTools,
+  FilterSheet,
+  PAGES_ACROSS,
+  PAGE_TILE,
+  PiecePreview,
+  PlaceSwitch,
+  PlayerBar,
+  SharedAdd,
+  SharedWhich,
+  useListen,
+  useScoreUpdate,
+  useShared,
+} from '@/widgets/browse'
 import { useAdapters } from '@/shared/adapters'
+import { countText } from '@/shared/lib/count'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import {
   activeTab,
@@ -101,19 +118,14 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Icon } from '@/shared/ui/icon'
 import { InlineNotice } from '@/shared/ui/inline-notice'
 import { ScreenTitle } from '@/shared/ui/screen-title'
-import { SegmentedControl } from '@/shared/ui/segmented'
 import { SearchField } from '@/shared/ui/search-field'
 import { Button } from '@/shared/ui/button'
 import type { PieceAction } from '../model/actions'
-import { useListen } from '../model/listen'
 import { useOwnOrder } from '../model/own-order'
 import AppSections from './AppSections.vue'
 import CollectionSheet from './CollectionSheet.vue'
 import EmptyLibrary from './EmptyLibrary.vue'
-import FilterSheet from './FilterSheet.vue'
 import PieceActions from './PieceActions.vue'
-import PiecePreview from './PiecePreview.vue'
-import PlayerBar from './PlayerBar.vue'
 import SelectionBar from './SelectionBar.vue'
 import StageSwitch from './StageSwitch.vue'
 
@@ -269,31 +281,58 @@ const reason = (piece: Piece) =>
 /** at the end of a piece's line: its stage in a list of several, else when
  * it was last practised or added */
 function status(piece: Piece) {
+  if (updates.available(piece)) return 'Update available'
   if (stage.value === 'all') return stageLabel(piece.stage)
   const at = records.value.get(piece.id)?.practisedAt
   return at ? practisedLabel(at).split(', ')[0]! : addedLabel(piece.createdAt)
 }
 
+// under a search in the Library, the best few of Shared not in it yet
+const shared = useShared()
+const updates = useScoreUpdate()
+watch(searching, (on) => on && !props.collectionId && void shared.load())
+const elsewhere = computed(() =>
+  searching.value && !props.collectionId && !choosing.value
+    ? find(shared.pieces.value, search.value, facets.value).filter(
+        (p) => !shared.ownOf(p),
+      )
+    : [],
+)
+const openShared = (words?: string) =>
+  openPage('shared', props.frame, {
+    props: { frame: props.frame, words },
+    still: !words,
+  })
+
 const look = usePreference('browseLook')
-const LOOKS: { value: BrowseLook; label: string; icon: 'align-justify' | 'layout-grid' | 'list' }[] = [
-  { value: 'lines', label: 'First lines', icon: 'align-justify' },
-  { value: 'pages', label: 'Pages', icon: 'layout-grid' },
-  { value: 'names', label: 'Names', icon: 'list' },
-]
-// pages stand beside each other, at least two
-const ROOM = Screen.mainScreen.widthDIPs - 32
-const ACROSS = Math.max(2, Math.floor(ROOM / 200))
-const PAGE_TILE = ROOM / ACROSS
-const across = computed(() => (look.value === 'pages' ? ACROSS : 1))
+const across = computed(() => (look.value === 'pages' ? PAGES_ACROSS : 1))
 
 // the piece in the player bar, until it is closed, whatever the search and
 // the filters do to the list meanwhile
 const listen = useListen()
 const pickedId = ref<string>()
-const picked = computed(() => pieces.value.find((p) => p.id === pickedId.value))
+/** the picked piece of Shared, when it is one */
+const pickedShared = computed(
+  () => pickedId.value && shared.pieceOf(pickedId.value),
+)
+const picked = computed(() =>
+  pickedShared.value
+    ? shared.guest(pickedShared.value)
+    : pieces.value.find((p) => p.id === pickedId.value),
+)
 const previewing = ref(false)
 const pickedAt = computed(() =>
   shown.value.findIndex((p) => p.id === pickedId.value),
+)
+// another version of a score of Shared was picked
+watch(
+  () => picked.value?.id,
+  (id) => {
+    if (id && id !== pickedId.value) {
+      listen.stop()
+      pickedId.value = id
+    }
+  },
 )
 function pick(piece: Piece) {
   if (listen.now.value !== piece.id) listen.stop()
@@ -365,6 +404,7 @@ async function refresh() {
     // start-up timing (am start -W, logcat "Fully drawn")
     setTimeout(() => Application.android?.foregroundActivity?.reportFullyDrawn())
   loaded.value = true
+  void updates.look(list)
   // pieces whose score isn't read for its details yet (just added)
   // show them once read
   if ((await readMissingFacts(list, { scores, exporter })).length) void refresh()
@@ -565,6 +605,15 @@ const pieceMenu = (piece: Piece): PieceAction[] => [
         },
       ]
     : []),
+  ...(updates.available(piece)
+    ? [
+        {
+          icon: 'rotate-cw' as const,
+          label: 'Update score',
+          run: () => void updateScore(piece),
+        },
+      ]
+    : []),
   { icon: 'list-checks', label: 'Select', run: () => chooseFrom(piece) },
   { icon: 'file', label: 'Details…', run: () => openDetails(piece) },
   { icon: 'download', label: 'Export…', run: () => openExport([piece]) },
@@ -592,6 +641,13 @@ const pieceMenu = (piece: Piece): PieceAction[] => [
   },
   { icon: 'x', label: 'Delete', warn: true, run: () => void deletePieces([piece]) },
 ]
+/** From its menu: a failure is said in its preview. */
+async function updateScore(piece: Piece) {
+  await updates.update(piece)
+  if (updates.failed.value !== piece.id) return
+  pick(piece)
+  previewing.value = true
+}
 const press = (piece: Piece) =>
   choosing.value ? toggle(piece) : pick(piece)
 function practise(piece: Piece) {
@@ -677,11 +733,17 @@ const choose = () => importer.value?.choose()
               <Icon name="chevron-left" :size="16" class="library-back-text" />
               <Label text="Collections" class="library-back-text library-back-label" />
             </StackLayout>
+            <PlaceSwitch
+              v-if="!collectionId"
+              place="library"
+              verticalAlignment="center"
+              @go="openShared()"
+            />
             <ScreenTitle
-              :text="collection?.name ?? 'Library'"
-              :row="collectionId ? 1 : 0"
-              col="0"
-              :colSpan="collectionId ? 2 : 1"
+              v-else
+              :text="collection?.name ?? ''"
+              row="1"
+              colSpan="2"
               textWrap="true"
               verticalAlignment="center"
             />
@@ -755,7 +817,7 @@ const choose = () => importer.value?.choose()
 
           <SearchField
             v-model="search"
-            :placeholder="collectionId ? 'Search this collection' : 'Search scores'"
+            :placeholder="collectionId ? 'Search this collection' : 'Search yours and shared'"
             :disabled="pieces.length === 0"
             class="library-search"
           />
@@ -765,47 +827,15 @@ const choose = () => importer.value?.choose()
             :counts="counts"
             class="library-stages"
           />
-          <GridLayout
+          <BrowseTools
             v-if="inView.length > 0"
-            columns="auto, *, auto"
+            v-model="look"
+            :filters="Object.keys(facets).length"
+            :sort="sortLabel"
             class="library-tools"
-          >
-            <GridLayout
-              col="0"
-              columns="auto, auto"
-              :class="['library-filters', { on: filtering }]"
-              accessible="true"
-              accessibilityRole="button"
-              :accessibilityLabel="filtering ? `Filters, ${Object.keys(facets).length} on` : 'Filters'"
-              @tap="filtersOpen = true"
-            >
-              <Icon name="sliders-horizontal" :size="16" class="library-filters-text" />
-              <Label
-                col="1"
-                :text="filtering ? `Filters ${Object.keys(facets).length}` : 'Filters'"
-                class="library-filters-text library-filters-label"
-              />
-            </GridLayout>
-            <StackLayout
-              col="1"
-              orientation="horizontal"
-              class="library-sort"
-              accessible="true"
-              accessibilityRole="button"
-              :accessibilityLabel="`Sort by, ${sortLabel}`"
-              @tap="sortOpen = true"
-            >
-              <Label :text="sortLabel" class="library-sort-label" />
-              <Icon name="chevron-down" :size="14" class="library-sort-glyph" />
-            </StackLayout>
-            <SegmentedControl
-              v-model="look"
-              col="2"
-              :items="LOOKS"
-              icons-only
-              accessibilityLabel="Show as"
-            />
-          </GridLayout>
+            @filters="filtersOpen = true"
+            @sort="sortOpen = true"
+          />
 
           <InlineNotice
             v-if="headsUp && photoReader.maestros.length"
@@ -862,7 +892,7 @@ const choose = () => importer.value?.choose()
               />
             </StackLayout>
             <EmptyState
-              v-else-if="shown.length === 0 && (searching || filtering)"
+              v-else-if="shown.length === 0 && elsewhere.length === 0 && (searching || filtering)"
               icon="search"
               :title="searching ? `No scores match “${search.trim()}”` : 'No scores match'"
               :body="
@@ -875,7 +905,7 @@ const choose = () => importer.value?.choose()
               @action="((search = ''), (facets = {}))"
             />
             <EmptyState
-              v-else-if="shown.length === 0"
+              v-else-if="shown.length === 0 && elsewhere.length === 0"
               icon="library-big"
               :title="`No scores in ${stage === 'all' ? 'your library' : stageLabel(stage)}`"
               body="Pick another stage to see the rest of your library."
@@ -935,6 +965,42 @@ const choose = () => importer.value?.choose()
                 </PieceTile>
               </GridLayout>
             </StackLayout>
+            <template v-if="elsewhere.length">
+              <GridLayout columns="*, auto" class="library-elsewhere">
+                <Label text="From Shared" class="section" accessibilityRole="header" marginTop="0" verticalAlignment="center" />
+                <Label
+                  col="1"
+                  :text="`See all ${countText(elsewhere.length)}`"
+                  class="library-see-all"
+                  accessibilityRole="button"
+                  @tap="openShared(search.trim())"
+                />
+              </GridLayout>
+              <StackLayout class="library-list library-more-list">
+                <GridLayout
+                  v-for="(piece, i) in elsewhere.slice(0, 3)"
+                  :key="piece.id"
+                  :class="{
+                    'library-divider': i > 0,
+                    'library-top': i === 0,
+                    'library-end': i === Math.min(3, elsewhere.length) - 1,
+                  }"
+                >
+                  <PieceTile
+                    :piece="shared.guest(piece)"
+                    :look="look === 'pages' ? 'lines' : look"
+                    :owned="false"
+                    :status="shared.levels(piece)"
+                    :width="PAGE_TILE"
+                    :playing="listen.now.value === shared.guest(piece).id"
+                    :loading="listen.now.value === shared.guest(piece).id && listen.loading.value"
+                    :current="pickedShared === piece"
+                    @press="pick(shared.guest(piece))"
+                    @listen="hear(shared.guest(piece))"
+                  />
+                </GridLayout>
+              </StackLayout>
+            </template>
           </template>
         </StackLayout>
       </ScrollView>
@@ -945,17 +1011,37 @@ const choose = () => importer.value?.choose()
         :at="pickedAt"
         :count="shown.length"
         @close="previewing = false"
-      />
+      >
+        <SharedWhich v-if="pickedShared" :piece="pickedShared" :shared="shared" />
+        <InlineNotice
+          v-else-if="updates.available(picked)"
+          heads-up
+          icon="rotate-cw"
+          title="Update available"
+          :body="
+            updates.failed.value === picked.id
+              ? 'It couldn’t be updated. Check your connection.'
+              : 'Shared has a newer version of this score. Your stage, collections and practice stay.'
+          "
+          :action="updates.failed.value === picked.id ? 'Try again' : 'Update'"
+          class="library-update"
+          @action="updates.update(picked)"
+        />
+      </PiecePreview>
       <PlayerBar
         v-if="picked && !choosing"
         row="1"
         :piece="picked"
         :listen="listen"
+        :line="pickedShared && shared.line(pickedShared)"
+        :wrong="!!pickedShared && shared.failed.value === pickedShared.id"
         @listen="hear(picked)"
-        @open="practise(picked)"
+        @open="pickedShared ? shared.open(pickedShared, frame) : practise(picked)"
         @preview="previewing = true"
         @close="closePicked"
-      />
+      >
+        <SharedAdd v-if="pickedShared" :piece="pickedShared" :shared="shared" />
+      </PlayerBar>
       <StageToast class="library-toast" />
       <StackLayout class="library-overlay" isPassThroughParentEnabled="true">
         <SelectionBar
@@ -1118,44 +1204,21 @@ const choose = () => importer.value?.choose()
 .library-tools {
   margin-top: 12;
 }
-.library-filters {
+.library-elsewhere {
+  margin-top: 24;
+}
+.library-see-all {
   height: 44;
-  padding: 0 12;
-  border-radius: 8;
-  border-width: 1;
-  border-color: var(--hair);
-  background-color: var(--card);
-}
-.library-filters.on {
-  background-color: var(--accent-soft-solid);
-}
-.library-filters-text {
   vertical-align: center;
-  color: var(--ink);
-}
-.library-filters.on .library-filters-text {
+  font-family: Figtree-SemiBold;
+  font-size: 15;
   color: var(--accent);
 }
-.library-filters-label {
-  margin-left: 6;
-  font-family: Figtree-SemiBold;
-  font-size: 14;
+.library-list.library-more-list {
+  margin-top: 4;
 }
-.library-sort {
-  height: 44;
-  margin: 0 12;
-  horizontal-align: right;
-}
-.library-sort-label {
-  vertical-align: center;
-  font-family: Figtree-SemiBold;
-  font-size: 13;
-  color: var(--ink);
-}
-.library-sort-glyph {
-  margin-left: 4;
-  vertical-align: center;
-  color: var(--ink-2);
+.library-update {
+  margin-bottom: 12;
 }
 .library-first {
   margin-top: 28;

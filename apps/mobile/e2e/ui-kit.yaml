@@ -7,6 +7,9 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - tapOn: 'Profile'
 - tapOn: 'Settings'
 - scrollUntilVisible:

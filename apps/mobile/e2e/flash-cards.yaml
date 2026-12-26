@@ -9,6 +9,9 @@ appId: fi.akash.piano.mobile
     arguments:
       seed: 5
       length: 3
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - tapOn: 'Exercises'
 - scrollUntilVisible:
     element: 'Sharps, .*'

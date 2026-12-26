@@ -15,6 +15,9 @@ appId: fi.akash.piano.mobile
       length: 3
       seconds: 60
       controls: 10
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - runScript:
     file: scripts/keyboard.js
     env:
@@ -120,7 +123,9 @@ appId: fi.akash.piano.mobile
 
 # Practice: wait mode, switched on in the hands tool
 - tapOn: 'Library'
-- tapOn: 'Import'
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml

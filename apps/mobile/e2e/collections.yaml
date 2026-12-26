@@ -7,9 +7,17 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+    # a tap on Undo takes seconds here
+    arguments:
+      toast: 15
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 
 # a piece to collect
-- tapOn: 'Import'
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -51,7 +59,7 @@ appId: fi.akash.piano.mobile
 # (the message covers the way back until it goes)
 - extendedWaitUntil:
     notVisible: 'Undo'
-    timeout: 15000
+    timeout: 25000
 - tapOn: 'Collections'
 - waitForAnimationToEnd
 - assertVisible: '1 collection · a score can be in several'

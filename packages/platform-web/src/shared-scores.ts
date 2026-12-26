@@ -58,7 +58,7 @@ export function httpSharedScores(url: string): SharedScores {
     })
     return list
   }
-  async function slice({ id }: SharedVersion, part: 'opening' | 'score') {
+  async function slice({ id }: Pick<SharedVersion, 'id'>, part: 'opening' | 'score') {
     await pieces()
     const place = places.get(id)
     if (!place) throw new Error(`No score ${id} in Shared`)

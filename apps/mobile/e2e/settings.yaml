@@ -8,6 +8,9 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - tapOn: 'Profile'
 
 # the profile's name, kept after the restart below

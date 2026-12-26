@@ -2,14 +2,15 @@
 // seconds, one score at a time.
 import { computed, onScopeDispose, ref } from 'nativescript-vue'
 import type { Piece } from '@piano-staff/core'
-import { pieceFile } from '@piano-staff/core/score-edit'
 import { useAdapters } from '@/shared/adapters'
+import { scoreFile } from '@/shared/lib/score-file'
 
 const LISTEN_MS = 10_000
 const EVERY_MS = 200
 
 export function useListen() {
-  const { listening, scores, exporter } = useAdapters()
+  const adapters = useAdapters()
+  const { listening } = adapters
   /** the piece that plays, or is about to */
   const now = ref<string>()
   const loading = ref(false)
@@ -35,7 +36,7 @@ export function useListen() {
     loading.value = true
     failed.value = undefined
     try {
-      const file = await pieceFile(piece, { scores, exporter })
+      const file = await scoreFile(piece, adapters, { opening: true })
       if (mine !== turn) return
       if (!file) throw new Error('No score to play')
       const length = await listening.start(file, LISTEN_MS)

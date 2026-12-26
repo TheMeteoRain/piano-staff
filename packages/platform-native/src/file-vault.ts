@@ -10,9 +10,16 @@ export const gate = storageGate()
 export const documentsVault = (folderName = 'scores'): FileVault =>
   gate.guard(folderVault(folderName))
 
+/** Files the system may clear when it needs the room. */
+export const cacheVault = (folderName: string): FileVault =>
+  gate.guard(folderVault(folderName, knownFolders.temp()))
+
 /** The same files, also reached while the gate is shut. */
-export function folderVault(folderName: string): FileVault {
-  const folder = knownFolders.documents().getFolder(folderName).path
+export function folderVault(
+  folderName: string,
+  parent = knownFolders.documents(),
+): FileVault {
+  const folder = parent.getFolder(folderName).path
   const fileOf = (hash: string) => path.join(folder, hash)
   const fs = getFileAccess()
   return {
@@ -54,7 +61,7 @@ export function folderVault(folderName: string): FileVault {
       if (error) throw error
     },
     async clear() {
-      await knownFolders.documents().getFolder(folderName).clear()
+      await parent.getFolder(folderName).clear()
     },
   }
 }

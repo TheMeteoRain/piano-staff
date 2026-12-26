@@ -11,6 +11,9 @@ appId: fi.akash.piano.mobile
       seed: 5
       length: 3
       seconds: 60
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - tapOn: 'Progress'
 - assertVisible: 'Last 14 days · no practice yet'
 - assertVisible: 'Play a drill to see its score here.'

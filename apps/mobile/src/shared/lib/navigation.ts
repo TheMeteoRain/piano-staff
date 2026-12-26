@@ -12,15 +12,20 @@ export function registerPages(entries: Record<string, Component>) {
 
 /** Opens a page on top of the tab's stack. With `passing`, the page leaves
  * the stack once another one opens over it, so back skips it (a drill and
- * its results go back to Exercises). */
+ * its results go back to Exercises). `still`: without the system's motion,
+ * for a page that stands beside the one it opens over. */
 export function openPage(
   name: string,
   frame: string,
-  { props, passing = false }: { props?: object; passing?: boolean } = {},
+  {
+    props,
+    passing = false,
+    still = false,
+  }: { props?: object; passing?: boolean; still?: boolean } = {},
 ) {
   const page = pages.get(name)
   if (!page) throw new Error(`No page registered as "${name}"`)
-  $navigateTo(page, { frame, props, backstackVisible: !passing })
+  $navigateTo(page, { frame, props, backstackVisible: !passing, animated: !still })
 }
 
 export function goBack(frame: string) {

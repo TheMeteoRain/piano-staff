@@ -26,6 +26,7 @@ const { src, paperClass } = usePicture(() => props.piece, 'image')
         :src="src"
         :height="height - 12"
         stretch="aspectFit"
+        loadMode="async"
         top="6"
         left="8"
       />

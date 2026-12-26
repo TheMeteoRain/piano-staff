@@ -194,9 +194,9 @@ const score = {
   },
 
   /** The staff thumbnail on white paper (or in the dark theme's colours),
-   * as a PNG (base64) `width` CSS px wide, for the app's ThumbnailImages
+   * as WebP (base64) `width` CSS px wide, for the app's ThumbnailImages
    * adapter. */
-  async thumbnailPng(
+  async thumbnailPicture(
     base64: string,
     width: number,
     dark = false,
@@ -204,14 +204,14 @@ const score = {
   ) {
     const [note, staff] = notationRoles(dark, '--note', '--staff')
     const svg = (await engrave).thumbnail(bytes(base64), bars)
-    return toPng(coloured(svg, note, staff), width)
+    return toPng(coloured(svg, note, staff), width, 'image/webp')
   },
 
   /** The first page as printed, the same way. */
-  async firstPagePng(base64: string, width: number, dark = false) {
+  async firstPagePicture(base64: string, width: number, dark = false) {
     const [note, staff] = notationRoles(dark, '--note', '--staff')
     const svg = (await engrave).firstPage(bytes(base64))
-    return toPng(coloured(svg, note, staff), width)
+    return toPng(coloured(svg, note, staff), width, 'image/webp')
   },
   /** Page `at` (from 0) as printed, the same way, and how many there are. */
   async sheetPng(base64: string, at: number, width: number, dark = false) {
@@ -362,7 +362,7 @@ function coloured(svg: string, note: string, staff: string) {
     .replace('</style>', `#${id} g.staff > path {stroke:${staff}}</style>`)
 }
 
-async function toPng(svg: string, width: number) {
+async function toPng(svg: string, width: number, type = 'image/png') {
   const [, , w, h] = viewBox(svg)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * devicePixelRatio)
@@ -376,7 +376,8 @@ async function toPng(svg: string, width: number) {
   )}`
   await img.decode()
   canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/png').slice('data:image/png;base64,'.length)
+  // WebP at quality 1 is lossless, and a quarter of the PNG's size
+  return canvas.toDataURL(type, 1).replace(/^data:[^,]*,/, '')
 }
 
 declare global {

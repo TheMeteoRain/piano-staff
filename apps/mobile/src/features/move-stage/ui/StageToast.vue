@@ -14,7 +14,7 @@ import {
   type View,
 } from '@nativescript/core'
 import { Icon } from '@/shared/ui/icon'
-import { TOAST_MS, toastPlaces, useStageToast } from '../model/stage'
+import { toastMs, toastPlaces, useStageToast } from '../model/stage'
 
 // a long message wraps, so Undo stays on the screen: less the toast's
 // margins and padding (52), its icon (26) and Undo (64)
@@ -28,7 +28,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 function arm() {
   clearTimeout(timer)
   if (toast.value && !held.value)
-    timer = setTimeout(() => (toast.value = undefined), TOAST_MS)
+    timer = setTimeout(() => (toast.value = undefined), toastMs())
 }
 // a held toast taken away never hears the finger lift
 watch(toast, () => (held.value = false))

@@ -36,8 +36,8 @@ const state = (item: Choice) =>
         class="choice-subtitle"
       />
       <GridLayout
-        v-for="item in items"
-        :key="item.label"
+        v-for="(item, i) in items"
+        :key="i"
         columns="auto, *, auto"
         :class="['choice-row', { 'choice-group': item.group, 'choice-off': item.disabled }]"
         accessible="true"

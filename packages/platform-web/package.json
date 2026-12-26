@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./score-exporter": "./src/score-exporter.ts",
+    "./shared-scores": "./src/shared-scores.ts",
     "./pdf-renderer": "./src/pdf-renderer.ts"
   },
   "dependencies": {

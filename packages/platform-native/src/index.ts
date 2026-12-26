@@ -42,6 +42,8 @@ export { webViewNoteSound } from './note-sound'
 export { webViewSteadyFrames } from './steady-frames'
 export { webViewListening } from './listening'
 export { webViewThumbnailImages } from './thumbnail-images'
+// Shared is read with fetch, which the app has too
+export { httpSharedScores } from '@piano-staff/platform-web/shared-scores'
 export { documentFilePicker } from './file-picker'
 export { webViewScoreExporter } from './score-exporter'
 export {
@@ -92,8 +94,8 @@ export const nativeDeviceData = (): DeviceData =>
     gate,
     connection(),
     [
-      ...['scores', 'thumbnails', 'reading'].map(folderVault),
-      ...['import-photos', 'export'].map((name) => ({
+      ...['scores', 'thumbnails', 'reading'].map((name) => folderVault(name)),
+      ...['import-photos', 'export', 'thumbnails'].map((name) => ({
         clear: async () =>
           void (await knownFolders.temp().getFolder(name).clear()),
       })),

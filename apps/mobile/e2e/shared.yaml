@@ -1,0 +1,69 @@
+# Shared on a fresh install, read from the live server, so it needs a
+# connection: the ways in, a filtered list, the player bar and preview,
+# practising a score without adding it, adding it with Undo, and finding
+# scores of Shared from the Library's search.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    # a tap on Undo takes seconds here
+    arguments:
+      toast: 15
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- assertVisible: 'No scores yet'
+- tapOn: 'Shared'
+- extendedWaitUntil:
+    visible: '.* free scores'
+    timeout: 30000
+- assertVisible: 'Baroque, .*'
+
+# a way in gives the list; picking a score offers it in the player bar
+- tapOn: 'Beginner, .*'
+- assertVisible: '.* of .* scores'
+- assertVisible: 'Filters, 1 on'
+- tapOn:
+    text: '.*, Beginner'
+    index: 0
+- tapOn: 'Preview .*'
+- extendedWaitUntil:
+    visible: 'Page 1'
+    timeout: 20000
+- assertVisible: '.*Beginner.*measures.*'
+
+# practised without adding it, then added from More
+- tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Measure 1 of .*'
+    timeout: 60000
+- tapOn: 'More'
+- assertNotVisible: 'Move to.*'
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '.* added to Backlog'
+    timeout: 20000
+- tapOn: 'More'
+- assertVisible: 'Move to.*'
+- tapOn: 'Done'
+- back
+- back
+- assertVisible: '.*, In library'
+
+# back goes to the ways in, and then to the Library, where it is now
+- back
+- assertVisible: '.* free scores'
+- tapOn: 'Library'
+- assertVisible: '1 score'
+- assertVisible: '.*, Backlog, Public'
+
+# the Library's search finds what isn't in it yet
+- tapOn: 'Search yours and shared'
+- inputText: 'moonlight'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'From Shared'
+    timeout: 20000
+- tapOn: 'See all .*'
+- assertVisible: 'Categories'
+- assertVisible: '.* of .* scores'

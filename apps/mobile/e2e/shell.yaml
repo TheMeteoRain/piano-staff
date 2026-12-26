@@ -5,6 +5,9 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - assertVisible: 'Library'
 - assertNotVisible: 'Practice'
 - tapOn: 'Exercises'

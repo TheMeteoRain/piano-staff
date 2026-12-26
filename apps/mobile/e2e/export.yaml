@@ -8,7 +8,12 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
-- tapOn: 'Import'
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -51,7 +56,9 @@ appId: fi.akash.piano.mobile
 - assertNotVisible: 'Choose one or more formats.*'
 
 # several pieces from the choosing bar
-- tapOn: 'Import'
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml

@@ -30,6 +30,7 @@ import type { GridLayout } from '@nativescript/core'
 import {
   barAt,
   collectionNames,
+  guestOf,
   loopLabel,
   markedBeat,
   STAGES,
@@ -42,6 +43,7 @@ import {
 } from '@piano-staff/core'
 import { collectionChoices, useCollections } from '@/features/collections'
 import { StageToast, stageChoices, useMoveStage } from '@/features/move-stage'
+import { useAddShared } from '@/widgets/browse'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
@@ -86,6 +88,8 @@ const LIFT = 250
 
 const {
   save,
+  keepAs,
+  guest,
   surface,
   status,
   piece,
@@ -315,7 +319,26 @@ function openFromMore(sheet: Ref<boolean>) {
   more.value = false
   sheet.value = true
 }
-const moreRows = computed(() => [
+// a score of Shared: nothing is saved until it is in the Library
+const inLibrary = computed(() => !!piece.value && !guestOf(piece.value.id))
+const { add, adding, failed: addFailed } = useAddShared()
+let left = false
+async function addToLibrary() {
+  if (!guest.value) return
+  const added = await add(guest.value.piece, guest.value.version, () => {
+    if (!left) void keepAs(undefined)
+  })
+  if (!added || left) return
+  more.value = false
+  await keepAs(added)
+}
+const aboutRow = {
+  icon: 'file-music' as const,
+  title: 'About this score',
+  line: 'Composer, key, tempo and your practice',
+  open: () => openFromMore(about),
+}
+const moreRows = computed(() => !inLibrary.value ? [aboutRow] : [
   {
     icon: 'folder-input' as const,
     title: 'Move to',
@@ -328,12 +351,7 @@ const moreRows = computed(() => [
     line: inCollections.value.join(', ') || 'In no collection yet',
     open: () => openFromMore(collectSheet),
   },
-  {
-    icon: 'file-music' as const,
-    title: 'About this score',
-    line: 'Composer, key, tempo and your practice',
-    open: () => openFromMore(about),
-  },
+  aboutRow,
 ])
 
 const back = () => goBack(props.frame)
@@ -349,6 +367,7 @@ function onPlace(e: { object: object }) {
   })
 }
 function leave() {
+  left = true
   takeOut?.()
   takeOut = undefined
 }
@@ -411,7 +430,9 @@ onBeforeUnmount(leave)
         :icon="status === 'missing' ? 'search-x' : 'triangle-alert'"
         :title="
           status === 'missing'
-            ? 'This score isn’t in your library'
+            ? guestOf(pieceId)
+              ? 'This score is no longer in Shared'
+              : 'This score isn’t in your library'
             : 'This score couldn’t be opened'
         "
         :body="
@@ -419,7 +440,7 @@ onBeforeUnmount(leave)
             ? 'It may have been removed. Your other scores are in the Library.'
             : 'Nothing in your library was changed. Try opening it again, or choose another score.'
         "
-        action="Back to Library"
+        :action="guestOf(pieceId) ? 'Back' : 'Back to Library'"
         class="practice-empty"
         @action="back"
       />
@@ -434,7 +455,7 @@ onBeforeUnmount(leave)
         v-if="shown && piece"
         v-model:view="view"
         row="0"
-        :title="score?.title || piece.title"
+        :title="piece.title"
         :bar="bar?.label ?? '1'"
         :last-bar="lastBar"
         class="practice-top"
@@ -470,7 +491,7 @@ onBeforeUnmount(leave)
         <!-- an offer only: reaching the end never moves the piece to Done;
              while it shows, Library takes its own row -->
         <GridLayout
-          v-if="piece && piece.stage !== 'done'"
+          v-if="inLibrary && piece?.stage !== 'done'"
           columns="*, *"
           rows="auto, auto"
           class="practice-end-actions"
@@ -493,7 +514,7 @@ onBeforeUnmount(leave)
             row="1"
             colSpan="2"
             kind="ghost"
-            label="Library"
+            :label="guestOf(pieceId) ? 'Back' : 'Library'"
             class="practice-end-row"
             @press="back"
           />
@@ -509,7 +530,7 @@ onBeforeUnmount(leave)
           <Button
             col="1"
             kind="ghost"
-            label="Library"
+            :label="guestOf(pieceId) ? 'Back' : 'Library'"
             class="practice-end-right"
             @press="back"
           />
@@ -688,6 +709,14 @@ onBeforeUnmount(leave)
             class="practice-more-chevron"
           />
         </GridLayout>
+        <Button
+          v-if="guest && !inLibrary"
+          icon="plus"
+          :label="addFailed ? 'It couldn’t be added. Try again' : 'Add to library'"
+          :loading="!!adding"
+          class="practice-more-done"
+          @press="addToLibrary"
+        />
         <Button
           kind="ghost"
           label="Done"

@@ -1,6 +1,7 @@
 import {
   androidPhotoPicker,
   documentFilePicker,
+  httpSharedScores,
   insomniaKeepAwake,
   nativeCollectionStore,
   nativeDeviceData,
@@ -21,6 +22,7 @@ import {
 } from '@piano-staff/platform-native'
 import type { PhotoReader } from '@piano-staff/core'
 import type { Adapters } from '@/shared/adapters'
+import { scoreFile } from '@/shared/lib/score-file'
 
 // Composition root for iOS and Android: the native adapter for every port.
 // Notation runs in the hidden score WebView App.vue mounts and attaches.
@@ -38,16 +40,20 @@ const photoReader: PhotoReader = {
 }
 const scores = nativeScoreStore()
 const exporter = webViewScoreExporter(notationView)
+const shared = httpSharedScores('https://piano.akash.fi/api/v1/shared')
 
 export const adapters: Adapters = {
   scores,
+  shared,
   collections: nativeCollectionStore(),
   drillResults: nativeDrillResults(),
   notation: webViewNotationRenderer(notationView),
   midi: nativeMidiInput(),
   listening: webViewListening(notationView),
   noteSound: webViewNoteSound(notationView),
-  thumbnails: webViewThumbnailImages(notationView, scores, exporter),
+  thumbnails: webViewThumbnailImages(notationView, (piece, options) =>
+    scoreFile(piece, { scores, shared, exporter }, options),
+  ),
   exporter,
   files: documentFilePicker(),
   photoReader,

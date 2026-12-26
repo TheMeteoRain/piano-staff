@@ -31,17 +31,21 @@ const props = withDefaults(
     current?: boolean
     selected?: boolean
     held?: boolean
+    /** in Shared's list: whether it is in the Library already */
+    owned?: boolean
     /** the names of the collections the piece is in, for its mark */
     collections?: string[]
     /** what a search found it by, when its title and composer don't say */
     found?: string
   }>(),
-  { selected: undefined, collections: () => [], found: undefined },
+  { selected: undefined, owned: undefined, collections: () => [], found: undefined },
 )
 const emit = defineEmits<{ press: []; listen: [] }>()
 
 // who can see it: Public (taken from Shared) or Private (the learner's own)
-const tags = computed(() => findable(props.piece).visibility ?? [])
+const tags = computed(() =>
+  props.owned === undefined ? (findable(props.piece).visibility ?? []) : [],
+)
 const choosing = computed(() => props.selected !== undefined)
 const washed = computed(
   () => (props.current && !choosing.value) || (props.selected && !props.held),
@@ -136,9 +140,10 @@ const listenGlyph = computed(() =>
         <Icon :name="listenGlyph" :size="16" class="piece-tile-listen-glyph" />
       </GridLayout>
       <StackLayout col="1" class="piece-tile-text" isUserInteractionEnabled="false">
-        <GridLayout columns="*, auto">
+        <GridLayout columns="*, auto, auto">
           <Label :text="piece.title" maxLines="1" class="piece-tile-title" />
-          <Label col="1" :text="status" class="piece-tile-meta piece-tile-status" />
+          <Icon v-if="owned" col="1" name="check" :size="14" class="piece-tile-owned" />
+          <Label col="2" :text="status" :class="['piece-tile-meta piece-tile-status', { last: owned !== undefined }]" />
         </GridLayout>
         <GridLayout columns="*, auto, auto">
           <Label :text="line" maxLines="1" :class="['piece-tile-meta piece-tile-middle', { found }]" />
@@ -221,6 +226,15 @@ const listenGlyph = computed(() =>
 .piece-tile-status {
   margin-left: 10;
   vertical-align: center;
+}
+/* no ⋯ after it */
+.piece-tile-status.last {
+  margin-right: 10;
+}
+.piece-tile-owned {
+  margin: 0 -6 0 10;
+  vertical-align: center;
+  color: var(--accent);
 }
 .piece-tile-tag {
   margin-left: 8;

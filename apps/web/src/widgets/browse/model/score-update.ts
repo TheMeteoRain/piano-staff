@@ -4,8 +4,7 @@
 import { ref, shallowRef } from 'vue'
 import {
   scoresOf,
-  sha256,
-  sourceOf,
+  takeUpdate,
   updateOf,
   type Piece,
   type SharedScore,
@@ -49,24 +48,13 @@ export function useScoreUpdate() {
     updating.value = id
     failed.value = undefined
     try {
-      const piece = await scores.get(id)
-      const now = piece && updateOf(piece, known.value)
-      if (!now) return false
-      const edited = piece.edits > 0 || (await scores.draft(id))?.base === piece.edits
-      if (edited && !anyway) {
-        asking.value = { piece, changed }
+      const taken = await takeUpdate(id, known.value, { scores, shared }, { anyway })
+      if (!taken) return false
+      if ('edited' in taken) {
+        asking.value = { piece: taken.edited, changed }
         return false
       }
-      const { version } = now
-      const file = await shared.file(version)
-      if (!(await sha256(file)).startsWith(version.hash))
-        throw new Error('Shared sent another file than its list says')
-      const { piece: updated, was } = await scores.replaceScore(id, {
-        file,
-        patches: [],
-        bars: String(version.bars),
-        source: sourceOf(now),
-      })
+      const { piece: updated, was } = taken
       libraryChanges.value++
       changed?.(updated)
       offerUndo({

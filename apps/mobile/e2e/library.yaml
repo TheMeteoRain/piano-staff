@@ -8,6 +8,12 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+    # a tap on Undo takes seconds here
+    arguments:
+      toast: 15
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - assertVisible: 'Library'
 - assertVisible: 'No scores yet'
 - assertVisible: 'Start building your library'
@@ -16,7 +22,9 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'Open Progress'
 
 # a file that is not a score
-- tapOn: 'Import'
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -47,7 +55,9 @@ appId: fi.akash.piano.mobile
 
 # imported with a title of the learner's own, it starts in Backlog and
 # is picked: the player bar offers it
-- tapOn: 'Import'
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -61,6 +71,8 @@ appId: fi.akash.piano.mobile
 - eraseText: 30
 - inputText: 'Scheiden'
 - pressKey: Enter
+# the keyboard is on its way out
+- waitForAnimationToEnd
 - tapOn: 'Add to library'
 - extendedWaitUntil:
     visible: 'Scheiden'
@@ -103,7 +115,9 @@ appId: fi.akash.piano.mobile
 - assertNotVisible: 'Preview Scheiden'
 
 # the + imports more; the stage switch counts both in Backlog
-- tapOn: 'Import'
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -132,7 +146,7 @@ appId: fi.akash.piano.mobile
 
 # search: the match shows while typing, keyboard up
 - tapOn: 'All 2'
-- tapOn: 'Search scores'
+- tapOn: 'Search yours and shared'
 - inputText: 'sch'
 - assertVisible: 'Scheiden, Johannes Brahms.*'
 - eraseText: 3
@@ -145,7 +159,7 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'Scheiden, Johannes Brahms.*'
 
 # a search by key says what it found, once the score has been read
-- tapOn: 'Search scores'
+- tapOn: 'Search yours and shared'
 - inputText: 'd minor'
 - hideKeyboard
 - assertVisible: 'Scheiden, Johannes Brahms, Backlog, Private, .*D minor'

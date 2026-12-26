@@ -570,9 +570,10 @@ export function spliceLine(page: string, line: string): string {
 }
 
 /** MEI without the given staves: their definitions, their bars and every
- * mark attached to them (lyrics, directions, dynamics, slurs). */
+ * mark attached to them (lyrics, directions, dynamics, slurs). Nor the
+ * groups that held only them: Verovio draws nothing at all with an empty one. */
 export function withoutStaves(mei: string, staves: number[]): string {
-  return staves.reduce(
+  let left = staves.reduce(
     (out, n) =>
       out
         .replace(
@@ -598,6 +599,14 @@ export function withoutStaves(mei: string, staves: number[]): string {
         ),
     mei,
   )
+  const empty =
+    /<staffGrp\b[^>]*>(?:(?!<staffGrp\b|<staffDef\b|<\/staffGrp>)[\s\S])*<\/staffGrp>/g
+  // one emptied group can be all another held
+  for (let was = ''; staves.length && was !== left; ) {
+    was = left
+    left = left.replace(empty, '')
+  }
+  return left
 }
 
 /**

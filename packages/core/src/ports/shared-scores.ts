@@ -7,7 +7,7 @@ export interface SharedScores {
   pieces(): Promise<SharedPiece[]>
   /** A score's first measures as MusicXML, for its first line and for
    * listening to it. */
-  opening(version: SharedVersion): Promise<ArrayBuffer>
+  opening(version: Pick<SharedVersion, 'id'>): Promise<ArrayBuffer>
   /** The whole score, as a compressed MusicXML file (.mxl). */
-  file(version: SharedVersion): Promise<ArrayBuffer>
+  file(version: Pick<SharedVersion, 'id'>): Promise<ArrayBuffer>
 }

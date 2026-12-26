@@ -1,6 +1,6 @@
 // The free scores in Shared, and what adding one to the Library keeps.
 import { byComposer, byTitle, type Findable, type Version } from './browse'
-import type { Piece, PieceSource } from './piece'
+import { newPiece, type Piece, type PieceSource } from './piece'
 
 /** One score of a piece in Shared. */
 export interface SharedVersion extends Version {
@@ -84,6 +84,26 @@ export const sourceOf = ({ piece, version }: SharedScore): PieceSource => ({
   style: piece.style,
   updated: version.updated,
 })
+
+const GUEST = 'shared:'
+
+/** A score of Shared as a piece that is in no library: lists, previews and
+ * practice show it like one of the learner's. Its hash names its file. */
+export const guestPiece = (score: SharedScore): Piece => ({
+  ...newPiece({
+    title: score.piece.title,
+    composer: score.piece.composer,
+    scoreHash: `shared-${score.version.hash}`,
+    bars: String(score.version.bars),
+    source: sourceOf(score),
+  }),
+  id: GUEST + score.version.id,
+})
+
+/** The id of the score in Shared a guest piece is, by the piece's id;
+ * undefined for a piece of the learner's. */
+export const guestOf = (pieceId: string): string | undefined =>
+  pieceId.startsWith(GUEST) ? pieceId.slice(GUEST.length) : undefined
 
 /** The score a piece added from Shared has there now, when it is another
  * file than the learner's and a later one. A list read before another device

@@ -4,7 +4,8 @@ import { Application } from '@nativescript/core'
  * DEVELOPMENT_TOOLS builds on Android only: tests fix a drill's questions
  * (and a deck of flash cards) with `seed`, shorten a round or deck with
  * `length`, give each question
- * `seconds` and keep Practice's controls up for `controls` seconds. */
+ * `seconds` and keep Practice's controls up for `controls` seconds and the message with
+ * Undo for `toast` seconds. */
 export function launchNumber(name: string): number | undefined {
   if (!__DEVELOPMENT_TOOLS__ || !__ANDROID__) return undefined
   const extras = Application.android.startActivity?.getIntent()?.getExtras()

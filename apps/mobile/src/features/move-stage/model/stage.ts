@@ -13,11 +13,13 @@ import {
   type PieceStage,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { launchNumber } from '@/shared/lib/launch-arguments'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import type { Choice } from '@/shared/ui/choice'
 import type { IconName } from '@/shared/ui/icon'
 
-export const TOAST_MS = 4000
+/** tests may keep it longer, as a tap of theirs takes seconds */
+export const toastMs = () => (launchNumber('toast') ?? 4) * 1000
 
 export interface StageToast {
   /** "Minuet in G moved to Done", "3 pieces moved to Backlog" */

@@ -1,8 +1,11 @@
 import { onUnmounted, reactive, ref, shallowRef, watch } from 'nativescript-vue'
 import {
+  guestOf,
+  guestPiece,
   handsFaded,
   initialPracticeState,
   loopWithin,
+  scoresOf,
   practice,
   practiceRecord,
   type LoadedScore,
@@ -10,12 +13,13 @@ import {
   type Piece,
   type Practice,
   type PracticeRecord,
+  type SharedScore,
   type SheetGesture,
   type SurfaceOptions,
 } from '@piano-staff/core'
 import { Application } from '@nativescript/core'
-import { pieceFile } from '@piano-staff/core/score-edit'
 import { useAdapters } from '@/shared/adapters'
+import { scoreFile } from '@/shared/lib/score-file'
 
 export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
 
@@ -34,11 +38,13 @@ const WAIT_LEAD_MS = 120
  * the learner's and the notes wait mode waits for drawn on the page, the screen kept awake while it plays, and the piece's
  * practice record saved whenever playback pauses, when the app leaves the screen and when the page closes,
  * once the learner has played in this visit, with the time playback played
- * (the falling view's lead-in measure not).
+ * (the falling view's lead-in measure not). A score of Shared (`guest`) is
+ * practised the same; nothing is saved until it is in the Library (keepAs).
  */
 export function usePracticeSession() {
   const {
     scores,
+    shared,
     exporter,
     preferences,
     practice: records,
@@ -48,6 +54,8 @@ export function usePracticeSession() {
   const surface = scoreSurface()
   const status = ref<SessionStatus>('loading')
   const piece = shallowRef<Piece>()
+  /** the open score of Shared */
+  const guest = shallowRef<SharedScore>()
   const score = shallowRef<LoadedScore>()
   const session = shallowRef<Practice>()
   const audioReady = ref(false)
@@ -65,12 +73,20 @@ export function usePracticeSession() {
   // when the piece last started playing or the time was last counted, while
   // it plays (not during the lead-in)
   let playingSince: number | undefined
+  // the time played before the score was in the Library
+  let unsavedMs = 0
   const counting = () => state.playing && state.leadInMs === 0
 
   async function open(pieceId: string, options: SurfaceOptions) {
     try {
-      const found = await scores.get(pieceId)
-      const file = found && (await pieceFile(found, { scores, exporter }, { played: true }))
+      const id = guestOf(pieceId)
+      if (id) guest.value = scoresOf(await shared.pieces()).get(id)
+      const found = guest.value
+        ? guestPiece(guest.value)
+        : await scores.get(pieceId)
+      const file =
+        found &&
+        (await scoreFile(found, { scores, shared, exporter }, { played: true }))
       if (!found || !file) {
         status.value = 'missing'
         return
@@ -103,11 +119,24 @@ export function usePracticeSession() {
     }
   }
 
+  /** The open score of Shared is this piece from now on; without one (its
+   * adding was undone), it is only looked at again. */
+  async function keepAs(added: Piece | undefined) {
+    if (!guest.value) return
+    piece.value = added ?? guestPiece(guest.value)
+    record = undefined
+    if (added) await save()
+  }
+
   async function save() {
     if (!played || !piece.value || !score.value) return
     const now = Date.now()
-    const playedMs = playingSince === undefined ? 0 : now - playingSince
+    const playedMs =
+      unsavedMs + (playingSince === undefined ? 0 : now - playingSince)
     playingSince = counting() ? now : undefined
+    const looking = guestOf(piece.value.id) !== undefined
+    unsavedMs = looking ? playedMs : 0
+    if (looking) return
     record = practiceRecord(
       piece.value.id,
       score.value.playback,
@@ -198,6 +227,8 @@ export function usePracticeSession() {
 
   return {
     save,
+    keepAs,
+    guest,
     surface,
     status,
     piece,

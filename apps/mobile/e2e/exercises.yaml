@@ -16,6 +16,9 @@ appId: fi.akash.piano.mobile
       seed: 5
       length: 3
       seconds: 60
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
 - tapOn: 'Profile'
 - tapOn: 'Settings'
 - tapOn:
