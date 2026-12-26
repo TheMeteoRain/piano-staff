@@ -1,4 +1,4 @@
-import type { AccountVendor } from '@piano-staff/core'
+import type { AccountVendor } from './ports/account'
 
 /** The account window's steps: `link` joins Google or Apple to an account,
  * the last three replace a forgotten password. */

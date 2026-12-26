@@ -10,6 +10,8 @@ import {
   AccountError,
   type Account,
   type AccountErrorCode,
+  type AccountLink,
+  type AccountStep,
   type AccountUser,
 } from '@piano-staff/core'
 import { syncNow, useSyncStatus } from '@/features/sync'
@@ -20,7 +22,6 @@ import { pageLeft } from '@/shared/lib/sign-in-return'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
-import type { AccountLink, AccountStep } from '../model/account-step'
 import AccountDialog from './AccountDialog.vue'
 import DeleteAccount from './DeleteAccount.vue'
 
@@ -100,7 +101,7 @@ const syncLine = computed(() => {
 const syncing = ref(false)
 async function syncAgain(join: boolean) {
   syncing.value = true
-  await syncNow(adapters, { join }).finally(() => (syncing.value = false))
+  await syncNow({ join }).finally(() => (syncing.value = false))
 }
 defineExpose({ signIn: () => show('sign-in') })
 </script>

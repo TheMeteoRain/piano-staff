@@ -1,14 +1,11 @@
 import type { PracticeRecord, PracticeRecords } from '@piano-staff/core'
 import type { SqlDatabase } from './score-store'
+import { tables } from './schema'
 
 /** PracticeRecords in SQL, one JSON row per piece so a record has the same
  * shape as on web. */
 export function sqlPracticeRecords(db: SqlDatabase): PracticeRecords {
-  let ready: Promise<unknown> | undefined
-  const open = () =>
-    (ready ??= db.execute(
-      'CREATE TABLE IF NOT EXISTS practice (piece_id TEXT PRIMARY KEY, practised_at TEXT NOT NULL, record TEXT NOT NULL)',
-    ))
+  const open = tables(db, 'practice')
   const parse = (row: Record<string, unknown>) =>
     JSON.parse(row.record as string) as PracticeRecord
   return {

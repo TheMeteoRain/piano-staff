@@ -8,14 +8,17 @@
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import {
   AccountError,
+  accountProblem,
+  VENDOR_NAMES,
   type Account,
+  type AccountLink,
   type AccountOptions,
+  type AccountProblem,
+  type AccountStep,
 } from '@piano-staff/core'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
-import { accountProblem, type AccountProblem } from '../model/account-problem'
-import { VENDOR_NAMES, type AccountLink, type AccountStep } from '../model/account-step'
 import AccountField from './AccountField.vue'
 import VendorMark from './VendorMark.vue'
 

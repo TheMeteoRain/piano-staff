@@ -1,5 +1,6 @@
 import { inject, type InjectionKey } from 'nativescript-vue'
 import type {
+  Account,
   CollectionStore,
   DeviceData,
   DrillResults,
@@ -20,6 +21,7 @@ import type {
   ScoreStore,
   ScoreSurface,
   SharedScores,
+  Syncing,
   ThumbnailImages,
 } from '@piano-staff/core'
 
@@ -51,6 +53,9 @@ export interface Adapters {
   readings: PhotoReadingStore
   /** all the stores keep, deleted at once */
   data: DeviceData
+  /** the optional sync account, and what keeps this phone the same as it */
+  account: Account
+  sync: NonNullable<Syncing['sync']>
   keepAwake: KeepAwake
   /** Keeps native motion at the full frame rate until release(). */
   steadyFrames: { hold(): void; release(): void }

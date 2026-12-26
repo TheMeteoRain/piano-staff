@@ -12,13 +12,13 @@ const SILENCE = 25_000
 
 /** SyncServer over the backend's HTTP API (apps/api). */
 export function httpSyncServer(
-  api: string,
+  options: { readonly api: string },
   account: Pick<Account, 'accessToken'>,
 ): SyncServer {
   async function ask(path: string, init: RequestInit = {}) {
     const token = await account.accessToken()
     if (!token) throw new AccountError('unavailable')
-    return fetch(`${api}/v1/${path}`, {
+    return fetch(`${options.api}/v1/${path}`, {
       ...init,
       headers: { ...init.headers, authorization: `Bearer ${token}` },
     }).catch(() => {

@@ -5,6 +5,8 @@
   "description": "Browser adapters for the core ports.",
   "exports": {
     ".": "./src/index.ts",
+    "./account": "./src/account.ts",
+    "./sync-server": "./src/sync-server.ts",
     "./score-exporter": "./src/score-exporter.ts",
     "./shared-scores": "./src/shared-scores.ts",
     "./pdf-renderer": "./src/pdf-renderer.ts"

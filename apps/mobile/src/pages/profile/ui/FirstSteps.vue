@@ -26,7 +26,7 @@ import StepRow from './StepRow.vue'
 
 const props = defineProps<{ kept: Kept }>()
 /** a group a message named is open: bring it into view */
-const emit = defineEmits<{ show: [group: View] }>()
+const emit = defineEmits<{ show: [group: View]; signIn: [] }>()
 
 const { preferences } = useAdapters()
 const shown = usePreference('firstSteps')
@@ -107,6 +107,7 @@ function go(step: FirstStep) {
   }
   if (step.id === 'shared')
     return openPage('shared', 'library', { props: { frame: 'library' } })
+  if (step.id === 'sign-in') return emit('signIn')
   if (step.id === 'midi')
     return openPage('settings', 'library', { props: { section: 'midi' } })
   const group = groups.value.find((g) =>

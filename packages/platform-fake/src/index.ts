@@ -37,6 +37,7 @@ export { memoryReadingStore, type FakeReadingStore } from './reading-store'
 export { keptReading, readingStoreContract } from './contracts/reading-store'
 export { fakeAccount } from './account'
 export { memorySyncServer } from './sync-server'
+export { syncStoreContract, type SyncedDevice } from './contracts/sync-store'
 export {
   backupContract,
   everything,

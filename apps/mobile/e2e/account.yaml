@@ -1,0 +1,118 @@
+# The sync account on the phone: creating one, a refused password, a score
+# sent to the backend, a collection made on another device arriving by
+# itself, signed in after a restart, signing out, and deleting the account.
+# Push the test score, and run the test backend beside the flow:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+#   adb reverse tcp:5691 tcp:5691 && node e2e/backend.mjs
+appId: fi.akash.piano.mobile
+---
+- runScript:
+    file: scripts/backend.js
+    env:
+      DO: '/reset'
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      backend: 5691
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden, .*'
+    timeout: 30000
+
+# an account, with the name for the profile
+- tapOn: 'Profile'
+- assertVisible: 'The same music on all your devices'
+- takeScreenshot: account-signed-out
+- tapOn: 'Create account'
+- waitForAnimationToEnd
+- tapOn: 'Your name'
+- inputText: 'Ada'
+- tapOn: 'Email'
+- inputText: 'ada@example.com'
+- tapOn: 'Password'
+- inputText: 'correct horse'
+- takeScreenshot: account-register
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'Up to date'
+    timeout: 20000
+- takeScreenshot: account-signed-in
+# the score and the profile's name are with the backend
+- runScript:
+    file: scripts/backend.js
+    env:
+      DO: '/state'
+      RECORDS: 1
+
+# what another device changes comes by itself
+- tapOn: 'Collections'
+- runScript:
+    file: scripts/backend.js
+    env:
+      DO: '/other-device?name=From%20the%20laptop'
+- extendedWaitUntil:
+    visible: 'From the laptop.*'
+    timeout: 10000
+
+# still signed in after a restart
+- stopApp
+- launchApp:
+    arguments:
+      steps: 0
+      backend: 5691
+- tapOn: 'Profile'
+- extendedWaitUntil:
+    visible: 'Up to date'
+    timeout: 20000
+
+# signed out, the music stays; a wrong password is told under its field
+- tapOn:
+    text: 'Sign out'
+    index: 1
+- assertVisible: 'The same music on all your devices'
+- tapOn: 'Sign in'
+- waitForAnimationToEnd
+- tapOn: 'Email'
+- inputText: 'ada@example.com'
+- tapOn: 'Password'
+- inputText: 'wrong'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'That email and password don’t match. 4 tries left.'
+    timeout: 10000
+- takeScreenshot: account-wrong
+- eraseText
+- inputText: 'correct horse'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'Up to date'
+    timeout: 20000
+
+# deleted: signed out, and the music stays
+- tapOn: 'Delete…'
+- waitForAnimationToEnd
+- assertVisible: 'This deletes the account of ada@example.com .*'
+- takeScreenshot: account-delete
+- tapOn: 'Delete account'
+- extendedWaitUntil:
+    visible: 'Your account was deleted. Your music is still on this device.'
+    timeout: 10000
+- tapOn: 'Library'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden, .*'
+    timeout: 10000

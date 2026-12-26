@@ -3,8 +3,8 @@
 // and its initials, or the generic person avatar) through the Preferences
 // port, practice over the last 14 days from drill results and pieces'
 // practice records (time, the current streak and drill rounds, as the web
-// phone layout keeps them), a link to Progress, the row to Settings, and
-// First steps.
+// phone layout keeps them), a link to Progress, the row to Settings, the
+// account, and First steps.
 // The name is edited in the platform's own prompt.
 import {
   Dialogs,
@@ -24,6 +24,7 @@ import {
   type PracticeRecord,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { useAccountUser } from '@/shared/lib/account'
 import { profileShown, tried } from '@/shared/lib/first-steps'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import {
@@ -39,10 +40,13 @@ import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { Panel } from '@/shared/ui/panel'
+import AccountSection from './AccountSection.vue'
 import FirstSteps from './FirstSteps.vue'
 
 const { collections, drillResults, midi, practice, preferences, scores } =
   useAdapters()
+const user = useAccountUser()
+const accountSection = ref<InstanceType<typeof AccountSection>>()
 const name = usePreference('profileName')
 const results = ref<DrillResult[]>([])
 const records = ref<PracticeRecord[]>([])
@@ -61,6 +65,7 @@ async function read() {
     collections: all,
     settings: tried.has('settings'),
     midi: midi.supported ? tried.has('midi') : undefined,
+    signedIn: !!user.value,
   }
 }
 function shown() {
@@ -69,7 +74,7 @@ function shown() {
   void read()
 }
 // what other tabs changed while Profile stayed open
-watch([activeTab, libraryChanges], () => profileShown.value && void read())
+watch([activeTab, libraryChanges, user], () => profileShown.value && void read())
 
 let scroll: ScrollView | undefined
 /** Brings a group of First steps into view, a little below the top. */
@@ -201,8 +206,15 @@ async function edit() {
             </GridLayout>
           </Panel>
 
-          <!-- last, as it grows and shrinks: Settings stays in reach -->
-          <FirstSteps v-if="kept" :kept="kept" @show="bring" />
+          <AccountSection ref="accountSection" />
+
+          <!-- last, as it grows and shrinks: what is above stays in reach -->
+          <FirstSteps
+            v-if="kept"
+            :kept="kept"
+            @show="bring"
+            @sign-in="accountSection?.signIn()"
+          />
         </StackLayout>
       </ScrollView>
     </StackLayout>

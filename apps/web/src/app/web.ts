@@ -77,7 +77,7 @@ export const adapters: Adapters = {
     account && !fakeAccount
       ? {
           store: indexedDbSyncStore(preferences),
-          server: httpSyncServer(accountApi, account),
+          server: httpSyncServer({ api: accountApi }, account),
         }
       : undefined,
 }

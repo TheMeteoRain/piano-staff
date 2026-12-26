@@ -11,9 +11,11 @@ export interface HttpAccountOptions {
   /** the backend's address, on the app's own origin: the sign-in is kept in
    * a cookie the browser sends only there and no script can read */
   api: string
-  storage?: () => Storage
+  storage?: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   /** leaves the app for another page */
   go?: (to: string) => void
+  /** makes the requests, where no browser keeps the cookie */
+  fetch?: typeof fetch
 }
 
 interface SignedIn extends AccountUser {
@@ -43,6 +45,7 @@ const CODES: Record<string, AccountErrorCode> = {
  * in memory. */
 export function httpAccount(options: HttpAccountOptions): Account {
   const storage = options.storage ?? (() => localStorage)
+  const request: typeof fetch = (...call) => (options.fetch ?? fetch)(...call)
   const listeners = new Set<(user: AccountUser | null) => void>()
 
   const stored = (): AccountUser | null => {
@@ -75,7 +78,7 @@ export function httpAccount(options: HttpAccountOptions): Account {
   }
 
   const post = (path: string, body?: object) =>
-    fetch(`${options.api}/v1/account/${path}`, {
+    request(`${options.api}/v1/account/${path}`, {
       method: 'POST',
       credentials: 'same-origin',
       // signing out also reaches the server when the page closes at once
@@ -137,7 +140,7 @@ export function httpAccount(options: HttpAccountOptions): Account {
     signIn: (form) => send('sign-in', form),
 
     async options() {
-      const response = await fetch(`${options.api}/v1/account/options`)
+      const response = await request(`${options.api}/v1/account/options`)
       if (!response.ok) throw new AccountError('unavailable')
       return (await response.json()) as AccountOptions
     },
@@ -150,7 +153,7 @@ export function httpAccount(options: HttpAccountOptions): Account {
     },
 
     async linking() {
-      const response = await fetch(`${options.api}/v1/account/link`)
+      const response = await request(`${options.api}/v1/account/link`)
       if (!response.ok) return null
       return ((await response.json()) as { email: string }).email
     },
@@ -168,7 +171,7 @@ export function httpAccount(options: HttpAccountOptions): Account {
     },
 
     async deleteAccount() {
-      const response = await fetch(`${options.api}/v1/account`, {
+      const response = await request(`${options.api}/v1/account`, {
         method: 'DELETE',
         credentials: 'same-origin',
       }).catch(() => null)

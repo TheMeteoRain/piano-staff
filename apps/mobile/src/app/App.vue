@@ -6,7 +6,6 @@
 // bar in place a page lost the keyboard's height twice).
 import { watch } from 'nativescript-vue'
 import { cleanUpDeleted } from '@piano-staff/core'
-import { useAdapters } from '@/shared/adapters'
 import { activeTab, fullScreen, registerPages } from '@/shared/lib/navigation'
 import { keyboardUp, watchKeyboard } from '@/shared/lib/keyboard'
 import { usePreference } from '@/shared/lib/preferences'
@@ -15,6 +14,8 @@ import { StageToast } from '@/features/move-stage'
 import { NewCollection } from '@/features/collections'
 import { ExportSheet } from '@/features/export-pieces'
 import { usePickUpReading } from '@/features/import-score'
+import { startSync } from '@/features/sync'
+import { useAdapters } from '@/shared/adapters'
 import { CheatSheetPage } from '@/pages/cheat-sheet'
 import { CollectionsPage } from '@/pages/collections'
 import { DeveloperPage } from '@/pages/developer'
@@ -83,6 +84,7 @@ setTimeout(
 const select = (id: Tab['id']) => (activeTab.value = id)
 // a reading kept on the device carries on by itself, whichever tab is open
 usePickUpReading()
+startSync(adapters)
 // completed steps of First steps say so
 const deciding = useStepMessages()
 </script>

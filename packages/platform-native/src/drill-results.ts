@@ -1,14 +1,11 @@
 import type { DrillResult, DrillResults } from '@piano-staff/core'
 import type { SqlDatabase } from './score-store'
+import { tables } from './schema'
 
 /** DrillResults in SQL, each result as a JSON row so it has the same shape
  * as on web. */
 export function sqlDrillResults(db: SqlDatabase): DrillResults {
-  let ready: Promise<unknown> | undefined
-  const open = () =>
-    (ready ??= db.execute(
-      'CREATE TABLE IF NOT EXISTS drill_results (id TEXT PRIMARY KEY, finished_at TEXT NOT NULL, record TEXT NOT NULL)',
-    ))
+  const open = tables(db, 'drill_results')
   return {
     async add(result) {
       await open()

@@ -18,6 +18,7 @@ import {
 import { useCollections } from '@/features/collections'
 import { useStageToast } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
+import { useAccountUser } from '@/shared/lib/account'
 import { askedSteps, profileShown, tried } from '@/shared/lib/first-steps'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { libraryChanges } from '@/shared/lib/library-changes'
@@ -41,8 +42,9 @@ const PLAYED = /^(play|practise|week)/
 export function useStepMessages() {
   const deciding = ref(false)
 
-  const { midi, scores, practice, drillResults, collections, preferences } =
+  const { account, midi, scores, practice, drillResults, collections, preferences } =
     useAdapters()
+  const user = useAccountUser()
   const toast = useStageToast()
   // tests of other messages leave these out
   const wanted = () =>
@@ -65,6 +67,7 @@ export function useStepMessages() {
         collections: all,
         settings: tried.has('settings'),
         midi: midi.supported ? tried.has('midi') : undefined,
+        signedIn: !!account.user(),
       },
       firstStepsDone(preferences),
     )
@@ -140,7 +143,7 @@ export function useStepMessages() {
     if (!preferences.get('firstStepsDone'))
       keepFirstSteps(preferences, await steps())
     watch(
-      [activeTab, taskIn, libraryChanges, list, () => tried.size],
+      [activeTab, taskIn, libraryChanges, list, () => tried.size, user],
       checkSoon,
       { immediate: true },
     )

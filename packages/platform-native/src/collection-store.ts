@@ -10,16 +10,13 @@ import {
   type CollectionStore,
 } from '@piano-staff/core'
 import type { SqlDatabase } from './score-store'
+import { tables } from './schema'
 
 /** CollectionStore in SQL, each collection as a JSON row so it has the same
  * shape as on web. The app is the database's only writer, so names are
  * checked against the rows read just before. */
 export function sqlCollectionStore(db: SqlDatabase): CollectionStore {
-  let ready: Promise<unknown> | undefined
-  const open = () =>
-    (ready ??= db.execute(
-      'CREATE TABLE IF NOT EXISTS collections (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, record TEXT NOT NULL)',
-    ))
+  const open = tables(db, 'collections')
   const all = async () => {
     await open()
     const rows = await db.select(

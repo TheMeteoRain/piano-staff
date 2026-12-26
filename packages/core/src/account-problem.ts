@@ -1,4 +1,4 @@
-import type { AccountError, AccountErrorCode } from '@piano-staff/core'
+import type { AccountError, AccountErrorCode } from './ports/account'
 
 export interface AccountProblem {
   message: string

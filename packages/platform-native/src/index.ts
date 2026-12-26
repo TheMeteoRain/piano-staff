@@ -7,15 +7,16 @@ import {
   Utils,
 } from '@nativescript/core'
 import { openOrCreate } from '@nativescript-community/sqlite'
-import type { DeviceData } from '@piano-staff/core'
+import type { DeviceData, Preferences } from '@piano-staff/core'
 import { sqlDeviceData } from './device-data'
 import { documentsVault, folderVault, gate } from './file-vault'
 import { sqlCollectionStore } from './collection-store'
 import { sqlDrillResults } from './drill-results'
 import { sqlPracticeRecords } from './practice-records'
 import { sqlReadingStore } from './reading-store'
-import { sqlScoreStore, type SqlDatabase } from './score-store'
+import { sqlScoreStore, turns, type SqlDatabase } from './score-store'
 import { settingsPreferences } from './preferences'
+import { sqlSyncStore, watchedDatabase } from './sync-store'
 
 export { sqlScoreStore, type SqlDatabase, type FileVault } from './score-store'
 export { sqlCollectionStore } from './collection-store'
@@ -34,6 +35,8 @@ export {
   type ScoreWebView,
   type ScriptRunner,
 } from './score-webview-host'
+export { nativeAccount } from './account'
+export { nativeSyncServer } from './sync-server'
 export { webViewNotationRenderer } from './notation'
 export { webViewScoreSurface } from './score-surface'
 export { insomniaKeepAwake } from './keep-awake'
@@ -58,11 +61,27 @@ export { settingsPreferences, type SettingsStore } from './preferences'
 let opened: SqlDatabase | undefined
 const connection = () => (opened ??= openOrCreate('library.db'))
 let database: SqlDatabase | undefined
-const library = () => (database ??= gate.guard(connection()))
+const guarded = () => (database ??= gate.guard(connection()))
+// what the features write there is the learner's change, which sync hears of
+let watched: ReturnType<typeof watchedDatabase> | undefined
+const watching = () => (watched ??= watchedDatabase(guarded()))
+const library = () => watching().db
+// the score store and sync take turns
+const inTurn = turns()
 
 /** The library on the device: records in SQLite, score files in the
  * documents folder. */
-export const nativeScoreStore = () => sqlScoreStore(library(), documentsVault())
+export const nativeScoreStore = () => sqlScoreStore(library(), documentsVault(), inTurn)
+
+/** The records and files above, as sync sees them. */
+export const nativeSyncStore = (preferences: Preferences) =>
+  sqlSyncStore(
+    guarded(),
+    documentsVault(),
+    preferences,
+    inTurn,
+    watching().watch,
+  )
 
 /** Drill results on the device, in the same SQLite database. */
 export const nativeDrillResults = () => sqlDrillResults(library())

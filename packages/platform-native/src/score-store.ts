@@ -17,6 +17,7 @@ import {
   type Transcription,
   type WholePiece,
 } from '@piano-staff/core'
+import { tables } from './schema'
 
 /** The SQL calls the store makes. The SQLite plugin's database fits as is;
  * tests pass sql.js. */
@@ -42,29 +43,29 @@ type StoredTranscription = Omit<Transcription, 'lines'> & {
   lines: (Omit<Transcription['lines'][number], 'crop'> & { crop: string; type: string })[]
 }
 
+/** Runs what it is given one after another. */
+export function turns() {
+  let last: Promise<unknown> = Promise.resolve()
+  return <T>(work: () => Promise<T>): Promise<T> => {
+    const done = last.then(work)
+    last = done.catch(() => undefined)
+    return done
+  }
+}
+
 /** ScoreStore with piece records, saved patches, drafts and transcriptions
  * in SQL (each as JSON, so they have the same shape as on web) and score
  * files and a transcription's line crops in a vault, by hash.
  * What changes pieces or files runs one after another, as each takes several
  * steps: a file being cleaned up is never the one a piece just added needs,
- * and a slow change never brings a piece just deleted back. */
-export function sqlScoreStore(db: SqlDatabase, vault: FileVault): ScoreStore {
-  let ready: Promise<unknown> | undefined
-  const open = () =>
-    (ready ??= (async () => {
-      await db.execute(
-        'CREATE TABLE IF NOT EXISTS pieces (id TEXT PRIMARY KEY, record TEXT NOT NULL)',
-      )
-      await db.execute(
-        'CREATE TABLE IF NOT EXISTS patches (piece TEXT NOT NULL, n INTEGER NOT NULL, patch TEXT NOT NULL, PRIMARY KEY (piece, n))',
-      )
-      await db.execute(
-        'CREATE TABLE IF NOT EXISTS drafts (piece TEXT PRIMARY KEY, draft TEXT NOT NULL)',
-      )
-      await db.execute(
-        'CREATE TABLE IF NOT EXISTS transcriptions (piece TEXT PRIMARY KEY, record TEXT NOT NULL)',
-      )
-    })())
+ * and a slow change never brings a piece just deleted back. Sync takes its
+ * turns with it, by the same `inTurn`. */
+export function sqlScoreStore(
+  db: SqlDatabase,
+  vault: FileVault,
+  inTurn = turns(),
+): ScoreStore {
+  const open = tables(db, 'pieces', 'patches', 'drafts', 'transcriptions')
   const save = (piece: Piece) =>
     db.execute('INSERT OR REPLACE INTO pieces (id, record) VALUES (?, ?)', [
       piece.id,
@@ -121,12 +122,6 @@ export function sqlScoreStore(db: SqlDatabase, vault: FileVault): ScoreStore {
         id,
         JSON.stringify(draft),
       ])
-  }
-  let last: Promise<unknown> = Promise.resolve()
-  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
-    const done = last.then(work)
-    last = done.catch(() => undefined)
-    return done
   }
 
   return {
