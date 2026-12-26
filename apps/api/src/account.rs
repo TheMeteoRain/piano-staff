@@ -34,6 +34,7 @@ const VENDOR_SECS: u64 = 10 * 60;
 const SESSION_SECS: u64 = 90 * 24 * 60 * 60;
 /// also how long a session that was ended can still sync
 const TOKEN_SECS: u64 = 10 * 60;
+pub const TOKEN_LIFE: Duration = Duration::from_secs(TOKEN_SECS);
 
 const LOCKED_FOR: Duration = Duration::from_secs(15 * 60);
 /// wrong passwords for one email from one address

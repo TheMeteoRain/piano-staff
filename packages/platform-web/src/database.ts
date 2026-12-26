@@ -50,6 +50,18 @@ export interface AppDb extends DBSchema {
 /** A kept reading as stored, without its photos; `version` is its schema. */
 export type KeptReadingRecord = Omit<KeptReading, 'photos'> & { version: 1 }
 
+/** the stores whose records sync (patches change with their piece) */
+const RECORDS = ['pieces', 'collections', 'drillResults', 'practice']
+const watchers = new Map<string, Set<() => void>>()
+
+/** Calls `listener` after this window writes a record that syncs, but not
+ * when sync itself does, which notes it in `synced` in the same step. */
+export function watchRecords(name: string, listener: () => void) {
+  const all = watchers.get(name) ?? new Set()
+  watchers.set(name, all.add(listener))
+  return () => void all.delete(listener)
+}
+
 const opened = new Map<string, Promise<IDBPDatabase<AppDb>>>()
 
 /** The app's IndexedDB database, opened once per name.
@@ -80,7 +92,7 @@ export function openAppDb(name: string): Promise<IDBPDatabase<AppDb>> {
       },
     }).then((opened) => {
       void navigator.storage?.persist?.()
-      endWithPage(unwrap(opened))
+      followTransactions(unwrap(opened), name)
       return opened
     })
     opened.set(name, db)
@@ -88,17 +100,27 @@ export function openAppDb(name: string): Promise<IDBPDatabase<AppDb>> {
   return db
 }
 
-/** Ends what the page still reads and writes when it goes away, as browsers
- * should. WebKitGTK (the desktop app on Linux) leaves it running with nobody
- * to finish it, and the next page then waits on the database for good. */
-function endWithPage(db: IDBDatabase) {
+/** Tells `watchers` of records written, and ends what the page still reads
+ * and writes when it goes away, as browsers should. WebKitGTK (the
+ * desktop app on Linux) leaves it running with nobody to finish it, and the
+ * next page then waits on the database for good. */
+function followTransactions(db: IDBDatabase, name: string) {
   const running = new Set<IDBTransaction>()
   const start = db.transaction.bind(db)
   db.transaction = (...args: Parameters<typeof start>) => {
     const tx = start(...args)
     running.add(tx)
     const ended = () => running.delete(tx)
-    tx.addEventListener('complete', ended)
+    tx.addEventListener('complete', () => {
+      ended()
+      const stores = tx.objectStoreNames
+      if (
+        tx.mode === 'readwrite' &&
+        !stores.contains('synced') &&
+        RECORDS.some((s) => stores.contains(s))
+      )
+        watchers.get(name)?.forEach((listener) => listener())
+    })
     tx.addEventListener('abort', ended)
     return tx
   }

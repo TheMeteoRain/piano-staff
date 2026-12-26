@@ -35,6 +35,9 @@ export interface SyncStore {
    * piece comes with its score `file`, kept in the same step. */
   apply(record: SyncRecord, file?: ArrayBuffer): Promise<boolean>
   file(hash: string): Promise<ArrayBuffer | undefined>
+  /** Calls `listener` after the learner's records change in this window, but
+   * not for what `apply` brings. Returns a function that stops it. */
+  watch(listener: () => void): () => void
 }
 
 /** The backend's side of sync, for whoever is signed in. Every call
@@ -47,6 +50,10 @@ export interface SyncServer {
   /** Sends records; resolves with the backend's version of those that were
    * not the newest. */
   push(records: SyncRecord[]): Promise<SyncRecord[]>
+  /** Calls `changed` once connected, then each time the account's records
+   * change, on any device. Resolves when the backend ends the connection
+   * (it does now and then), rejects when it breaks or `signal` ends it. */
+  follow(changed: () => void, signal: AbortSignal): Promise<void>
   hasFile(hash: string): Promise<boolean>
   file(hash: string): Promise<ArrayBuffer>
   putFile(hash: string, file: ArrayBuffer): Promise<void>

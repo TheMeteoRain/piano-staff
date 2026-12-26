@@ -10,6 +10,7 @@ import {
   type ReadingProgress,
   type ReadLine,
 } from '@piano-staff/core'
+import { Dropped, linesOf } from './lines'
 
 export interface HttpPhotoReaderOptions {
   /** the backend's origin */
@@ -46,8 +47,6 @@ type Report =
   | { error: string }
   | { result: Omit<PhotoReading, 'lines'> & { lines: (Omit<ReadLine, 'crop'> & { crop: string })[] } }
 
-/** The connection dropped, or the reader is busy: worth another try. */
-class Dropped extends Error {}
 /** The backend doesn't have this reading (any more). */
 class NotThere extends Error {}
 
@@ -80,27 +79,8 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-/** The answer's lines as they come; empty ones only show it is alive. */
-async function* reports(body: ReadableStream<Uint8Array>, silence: number): AsyncGenerator<Report> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let rest = ''
-  for (;;) {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const silent = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('silent')), silence)
-    })
-    const { done, value } = await Promise.race([reader.read(), silent])
-      .catch(() => {
-        void reader.cancel().catch(() => {})
-        throw new Dropped('the connection dropped')
-      })
-      .finally(() => clearTimeout(timer))
-    if (done) return
-    const lines = (rest + decoder.decode(value, { stream: true })).split('\n')
-    rest = lines.pop()!
-    for (const line of lines) if (line) yield JSON.parse(line) as Report
-  }
+async function* reports(body: ReadableStream<Uint8Array>, silence: number) {
+  for await (const line of linesOf(body, silence)) yield JSON.parse(line) as Report
 }
 
 /** PhotoReader over the backend (apps/api), for signed-in people. A reading

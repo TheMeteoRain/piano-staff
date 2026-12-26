@@ -9,7 +9,7 @@ import {
   type SyncRecord,
   type SyncStore,
 } from '@piano-staff/core'
-import { openAppDb } from './database'
+import { openAppDb, watchRecords } from './database'
 
 const STORES = {
   piece: 'pieces',
@@ -62,6 +62,13 @@ export function indexedDbSyncStore(
       if (before?.user !== state.user) await tx.objectStore('synced').clear()
       await tx.objectStore('syncState').put(state, 'state')
       await tx.done
+    },
+    watch(listener) {
+      const stops = [
+        watchRecords(name, listener),
+        preferences.watch('profileNameAt', listener),
+      ]
+      return () => stops.forEach((stop) => stop())
     },
     async changed() {
       const tx = (await open()).transaction([

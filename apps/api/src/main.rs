@@ -6,14 +6,18 @@ mod people;
 mod readings;
 mod store;
 
-use std::{env, sync::Arc, time::Duration};
+use std::{convert::Infallible, env, sync::Arc, time::Duration};
 
 use account::Accounts;
 use axum::{
     Json, Router,
     body::Bytes,
     extract::{DefaultBodyLimit, Path, Query, State},
-    http::{HeaderMap, HeaderValue, Method, StatusCode, header},
+    http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header},
+    response::{
+        IntoResponse,
+        sse::{Event, KeepAlive, Sse},
+    },
     routing::get,
 };
 use people::People;
@@ -21,12 +25,18 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use store::{Changes, Record, Store};
+use tokio::sync::{broadcast, mpsc};
+use tokio_stream::wrappers::ReceiverStream;
 use tower_http::{cors::CorsLayer, services::ServeDir, set_header::SetResponseHeaderLayer};
 
 struct App {
     accounts: Accounts,
     people: People,
     store: Store,
+    /// whose records just changed, for their other devices (live)
+    // shortcut: in this process's memory; a second server needs a shared way
+    // to pass it on
+    changed: broadcast::Sender<String>,
     /// None where no reader is set up
     maestro: Option<maestro::Maestro>,
 }
@@ -83,8 +93,47 @@ async fn push(
     {
         return Err(fail(StatusCode::BAD_REQUEST, "invalid_record"));
     }
-    let newer = app.store.push(&user, &records).await;
-    newer.map(Json).map_err(database)
+    let newer = app.store.push(&user, &records).await.map_err(database)?;
+    if newer.len() < records.len() {
+        // nobody listening is fine
+        let _ = app.changed.send(user);
+    }
+    Ok(Json(newer))
+}
+
+/// Server-sent events: `changed` each time the person's records change, for
+/// the app to ask for what is new. Comments show the connection is alive. It
+/// ends when an access token does, and the app connects again with a new one.
+async fn live(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, Failure> {
+    let user = app.signed_in(&headers)?;
+    let mut changed = app.changed.subscribe();
+    // one waiting signal says as much as several
+    let (send, events) = mpsc::channel::<Result<Event, Infallible>>(1);
+    tokio::spawn(tokio::time::timeout(account::TOKEN_LIFE, async move {
+        loop {
+            tokio::select! {
+                whose = changed.recv() => match whose {
+                    Ok(whose) if whose != user => continue,
+                    // some were missed: this person's may be among them
+                    Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(broadcast::error::RecvError::Closed) => return,
+                },
+                () = send.closed() => return,
+            }
+            let _ = send.try_send(Ok(Event::default().data("changed")));
+        }
+    }));
+    let events = Sse::new(ReceiverStream::new(events))
+        .keep_alive(KeepAlive::new().interval(Duration::from_secs(10)));
+    // nginx passes each event on as it comes
+    let unbuffered = (
+        HeaderName::from_static("x-accel-buffering"),
+        HeaderValue::from_static("no"),
+    );
+    Ok(([unbuffered], events))
 }
 
 /// GET, and HEAD to ask whether the file is there without its bytes.
@@ -212,6 +261,7 @@ async fn main() {
         accounts,
         people,
         store,
+        changed: broadcast::channel(256).0,
         maestro,
     });
     tokio::spawn({
@@ -228,6 +278,7 @@ async fn main() {
     let router = Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/v1/changes", get(changes).post(push))
+        .route("/v1/changes/live", get(live))
         .route("/v1/files/{hash}", get(file).put(put_file))
         // shortcut: a limit per request and none per account; add a quota
         // before registration opens beyond developers
@@ -268,6 +319,7 @@ pub mod tests {
             accounts,
             people: People::stand_in(&file()).await,
             store: Store::open(&file(), String::new()).await.unwrap(),
+            changed: broadcast::channel(256).0,
             maestro,
         })
     }
@@ -279,6 +331,41 @@ pub mod tests {
 
     pub fn token_of(user: &str) -> String {
         Accounts::new("", KEY, false).token(user, 600)
+    }
+
+    #[tokio::test]
+    async fn a_change_is_told_to_the_same_persons_devices_only() {
+        use tokio_stream::StreamExt;
+        let app = app_with(Accounts::new("", KEY, false), None).await;
+        let signed = |user: &str| {
+            let mut headers = HeaderMap::new();
+            let token = format!("Bearer {}", token_of(user));
+            headers.insert(header::AUTHORIZATION, token.parse().unwrap());
+            headers
+        };
+        let listen = async |user: &str| {
+            let answer = live(State(app.clone()), signed(user)).await;
+            let answer = answer.map_err(|(status, _)| status).unwrap();
+            answer.into_response().into_body().into_data_stream()
+        };
+        let (mut ada, mut bob) = (listen("ada").await, listen("bob").await);
+        let send = async |at: &str| {
+            let record =
+                json!([{ "kind": "piece", "id": "a", "updatedAt": at, "body": {"at": at} }]);
+            let records = serde_json::from_value(record).unwrap();
+            let sent = push(State(app.clone()), signed("ada"), Json(records)).await;
+            let _ = sent.map_err(|(status, _)| status).unwrap();
+        };
+        let soon = Duration::from_millis(200);
+        send("2026-01-01T11:00:00.000Z").await;
+        let told = tokio::time::timeout(soon, ada.next()).await.unwrap();
+        assert_eq!(told.unwrap().unwrap(), "data: changed\n\n");
+        // an older version changes nothing
+        send("2026-01-01T10:00:00.000Z").await;
+        assert!(tokio::time::timeout(soon, ada.next()).await.is_err());
+        assert!(tokio::time::timeout(soon, bob.next()).await.is_err());
+        let nobody = live(State(app.clone()), HeaderMap::new()).await;
+        assert_eq!(nobody.err().unwrap().0, StatusCode::UNAUTHORIZED);
     }
 
     #[tokio::test]

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import {
   cleanUpDeleted,
   OtherAccount,
@@ -14,6 +14,7 @@ import { indexedDbCollectionStore } from '../src/collection-store'
 import { indexedDbPracticeRecords } from '../src/practice-records'
 import { indexedDbScoreStore } from '../src/score-store'
 import { localStoragePreferences } from '../src/preferences'
+import { httpSyncServer } from '../src/sync-server'
 import { indexedDbSyncStore } from '../src/sync-store'
 
 let n = 0
@@ -324,4 +325,45 @@ it('a newer score from Shared reaches the other device without the old edits, an
   expect(await b.scores.get(id)).toMatchObject({ scoreHash, edits: 1 })
   expect(await b.scores.file(scoreHash)).toEqual(xml('<a/>'))
   expect(await b.scores.patches(id)).toEqual([patch('1')])
+})
+
+it('tells of the learner’s own changes, not of those sync brings', async () => {
+  const server = memorySyncServer()
+  const [a, b] = [device(server), device(server)]
+  let told = 0
+  const stop = b.store.watch(() => told++)
+  await a.scores.add(xml('<a/>'), { title: 'A', composer: '', bars: '1', source: 'file' })
+  await a.sync()
+  expect(await b.sync()).toMatchObject({ received: 1 })
+  expect(told).toBe(0)
+  await b.collections.add('Set')
+  await vi.waitFor(() => expect(told).toBe(1))
+  stop()
+  await b.collections.add('Another')
+  await later()
+  expect(told).toBe(1)
+})
+
+it('hears from the backend that something changed', async () => {
+  let write!: ReadableStreamDefaultController<Uint8Array>
+  const body = new ReadableStream<Uint8Array>({ start: (c) => void (write = c) })
+  const asked = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body))
+  let told = 0
+  const following = httpSyncServer('https://api.test', {
+    accessToken: async () => 'token',
+  }).follow(() => told++, new AbortController().signal)
+  await vi.waitFor(() => expect(told).toBe(1))
+  expect(asked.mock.calls[0]).toMatchObject([
+    'https://api.test/v1/changes/live',
+    { headers: { authorization: 'Bearer token' } },
+  ])
+  const say = (text: string) => write.enqueue(new TextEncoder().encode(text))
+  say(':\n\n')
+  // an event may come in pieces
+  say('data: cha')
+  say('nged\n\n')
+  await vi.waitFor(() => expect(told).toBe(2))
+  write.close()
+  await following
+  asked.mockRestore()
 })
