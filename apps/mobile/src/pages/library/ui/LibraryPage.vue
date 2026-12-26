@@ -895,7 +895,13 @@ const choose = () => importer.value?.choose()
                 v-for="(row, i) in rows"
                 :key="`${look}-${row[0]!.id}`"
                 :columns="Array(across).fill('*').join(', ')"
-                :class="{ 'library-divider': i > 0 && look !== 'pages' }"
+                :class="
+                  look !== 'pages' && {
+                    'library-divider': i > 0,
+                    'library-top': i === 0,
+                    'library-end': i === rows.length - 1,
+                  }
+                "
               >
                 <PieceTile
                   v-for="(piece, n) in row"
@@ -1207,6 +1213,16 @@ const choose = () => importer.value?.choose()
   margin-top: 12;
   border-width: 0;
   background-color: transparent;
+}
+/* the wash of a picked piece follows the list's corners */
+.library-top .piece-tile-on {
+  border-radius: 11 11 0 0;
+}
+.library-end .piece-tile-on {
+  border-radius: 0 0 11 11;
+}
+.library-top.library-end .piece-tile-on {
+  border-radius: 11;
 }
 .library-divider {
   border-top-width: 1;
