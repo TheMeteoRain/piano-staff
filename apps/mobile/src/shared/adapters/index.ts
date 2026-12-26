@@ -3,6 +3,7 @@ import type {
   Account,
   AccountErrorCode,
   AccountLink,
+  ChosenFile,
   CollectionStore,
   DeviceData,
   DrillResults,
@@ -50,6 +51,7 @@ export interface Adapters {
   photoReader: PhotoReader
   photos: PhotoPicker
   pdfRenderer: PagesRenderer
+  photoDraft: PhotoDraft
   preferences: Preferences
   practice: PracticeRecords
   readings: PhotoReadingStore
@@ -93,10 +95,32 @@ export interface PickedPhoto {
 export interface PhotoPicker {
   /** several photos; none when the learner backs out */
   choose(): Promise<PickedPhoto[]>
-  /** one photo with the camera; undefined when the learner backs out */
-  take(): Promise<PickedPhoto | undefined>
+  /** photos with the camera, or only `one`; none when the learner backs
+   * out */
+  take(one?: boolean): Promise<PickedPhoto[]>
   /** a PDF from the system's document picker */
   pdf(): Promise<{ name: string; file: Blob } | undefined>
+  /** a picture chosen as a file */
+  from(file: ChosenFile): Promise<PickedPhoto>
+}
+
+/** Keeps the photos and pages not transcribed yet, as the system may end the
+ * app while the camera or a picker is in front of it. */
+export interface PhotoDraft {
+  load(): Promise<DraftPhoto[]>
+  /** in place of any kept before; an empty list forgets it */
+  keep(photos: readonly DraftPhoto[]): void
+}
+export interface DraftPhoto extends PickedPhoto {
+  pdf?: {
+    id: number
+    name: string
+    pages: number
+    width: number
+    height: number
+  }
+  page?: number
+  included?: boolean
 }
 
 /** Draws a PDF's pages as images (the PdfRenderer port), each kept in a

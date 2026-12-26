@@ -405,7 +405,7 @@ defineExpose({
   <ImportPhotos
     v-if="adapters.photoReader.maestros.length"
     ref="photos"
-    @musicxml="chooseFile"
+    @score="importFile"
     @imported="(piece: Piece) => emit('imported', piece)"
     @open="(piece: Piece) => emit('open', piece)"
   />

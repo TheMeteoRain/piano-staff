@@ -10,6 +10,7 @@ import { activeTab, fullScreen, registerPages } from '@/shared/lib/navigation'
 import { keyboardUp, watchKeyboard } from '@/shared/lib/keyboard'
 import { usePreference } from '@/shared/lib/preferences'
 import { AppTabBar, TABS, type Tab } from '@/widgets/app-nav'
+import { SignInSheet } from '@/features/account'
 import { StageToast } from '@/features/move-stage'
 import { NewCollection } from '@/features/collections'
 import { ExportSheet } from '@/features/export-pieces'
@@ -122,6 +123,8 @@ const deciding = useStepMessages()
     <NewCollection row="0" />
     <!-- the export sheet, which goes on exporting several pieces closed -->
     <ExportSheet row="0" />
+    <!-- signing in, asked for from Profile or an import -->
+    <SignInSheet row="0" />
     <!-- moves, deletions and completed steps say so here, over every page -->
     <StageToast
       row="0"

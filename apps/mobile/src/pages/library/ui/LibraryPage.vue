@@ -840,7 +840,7 @@ const choose = () => importer.value?.choose()
           />
 
           <InlineNotice
-            v-if="headsUp && photoReader.maestros.length"
+            v-if="headsUp && !searching && photoReader.maestros.length"
             heads-up
             icon="image"
             title="Photos and PDFs work too"

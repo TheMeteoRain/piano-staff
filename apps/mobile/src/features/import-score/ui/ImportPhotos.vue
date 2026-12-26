@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Import's choice and the import from photos, in bottom sheets as on the web
 // phone (DESIGN.md, Import from photos and Import from PDF). The choice:
-// option rows for a MusicXML file, a PDF (the document picker; its pages are
-// drawn on the phone first, "Opening PDF"), taking photos (Android's camera
-// app) and choosing photos (Android's photo picker). Photos and pages go
+// option rows for a file (the document picker: a score file, a picture, or a
+// PDF, whose pages are drawn on the phone first, "Opening PDF"), taking
+// photos and choosing photos (Android's photo picker). Photos and pages go
 // through signing in (Maestro reads on the backend), Arrange (a full-height sheet: the
 // pages and photos in reading order with their quality hints, a page with no
 // music left out unless included, the AI model field and Transcribe), and
@@ -39,6 +39,7 @@ import {
   transcriptionOf,
   withTypedDetails,
   type ImportFailure,
+  type ChosenFile,
   type Piece,
 } from '@piano-staff/core'
 import { useAdapters, type PickedPhoto } from '@/shared/adapters'
@@ -48,10 +49,16 @@ import { Icon, type IconName } from '@/shared/ui/icon'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import MaestroAtWork from './MaestroAtWork.vue'
 import ScoreDetails from './ScoreDetails.vue'
-import { photoName, usePhotoImport, type PdfFile } from '../model/photos'
+import {
+  photoName,
+  pickedUpDraft,
+  usePhotoImport,
+  type PdfFile,
+} from '../model/photos'
 
 const emit = defineEmits<{
-  musicxml: []
+  /** a score file was chosen */
+  score: [file: ChosenFile]
   imported: [piece: Piece]
   /** Open score: the piece read from photos was added, to open */
   open: [piece: Piece]
@@ -183,10 +190,10 @@ async function addPhotos(how: 'camera' | 'choose', replace?: number) {
   state.value = { kind: 'idle' }
   let got: PickedPhoto[] = []
   try {
-    if (how === 'camera') {
-      const shot = await adapters.photos.take()
-      got = shot ? [shot] : []
-    } else got = await adapters.photos.choose()
+    got =
+      how === 'camera'
+        ? await adapters.photos.take(replace !== undefined)
+        : await adapters.photos.choose()
   } catch (error) {
     console.warn('Could not take or choose photos', error)
   }
@@ -209,10 +216,11 @@ async function choosePdf() {
   } catch (error) {
     console.warn('Could not choose a PDF', error)
   }
-  if (!chosen) {
-    if (photos.value.length) state.value = { kind: 'arrange' }
-    return
-  }
+  if (chosen) return openPdf(chosen)
+  if (photos.value.length) state.value = { kind: 'arrange' }
+}
+
+async function openPdf(chosen: { name: string; file: Blob }) {
   const signal = (cancel = new AbortController()).signal
   const { name, file } = chosen
   state.value = { kind: 'opening', name, page: 0, pages: 0 }
@@ -233,6 +241,38 @@ async function choosePdf() {
   }
 }
 
+/** Choose files: a score file goes on to its preview, a PDF or a picture to
+ * Arrange. While a reading is under way only score files are taken. */
+async function chooseFiles() {
+  state.value = { kind: 'idle' }
+  const file = await adapters.files.pick()
+  if (!file) return
+  const image = /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name)
+  if (busy.value || (!image && !/\.pdf$/i.test(file.name)))
+    return emit('score', file)
+  clear()
+  if (!image)
+    return openPdf({ name: file.name, file: new Blob([await file.read()]) })
+  try {
+    add([await adapters.photos.from(file)])
+    await withReader('arrange')
+  } catch (error) {
+    console.warn('Could not open the picture', error)
+    emit('score', file)
+  }
+}
+
+// back in Arrange when Android ended the app meanwhile
+watch(
+  pickedUpDraft,
+  (back) => {
+    if (!back) return
+    pickedUpDraft.value = false
+    void withReader('arrange')
+  },
+  { immediate: true },
+)
+
 /** Back to the photos kept, or closed when there are none. */
 function backOrClose() {
   cancel?.abort()
@@ -250,9 +290,12 @@ function notNow() {
 async function signIn() {
   if (state.value.kind !== 'sign-in') return
   const { next } = state.value
+  // the sign-in sheet takes this one's place
+  state.value = { kind: 'idle' }
   try {
     await reader.signIn()
     if (reader.signedIn()) await goOn(next)
+    else state.value = { kind: 'sign-in', next }
   } catch (error) {
     console.warn('Could not sign in', error)
     state.value = { kind: 'sign-in', next, failed: true }
@@ -537,7 +580,6 @@ const step = computed<Step | undefined>(() => {
   if (s.kind === 'entry')
     return {
       title: 'Import score',
-      body: 'A MusicXML file, a PDF, or photos of printed music.',
     }
   if (s.kind === 'opening')
     return {
@@ -675,18 +717,9 @@ const OPTIONS: {
 }[] = [
   {
     icon: 'file-text',
-    label: 'Choose a MusicXML file',
-    help: '.mxl, .musicxml or .xml',
-    run: () => {
-      state.value = { kind: 'idle' }
-      emit('musicxml')
-    },
-  },
-  {
-    icon: 'file',
-    label: 'Choose a PDF',
-    help: 'Printed music, from Files',
-    run: () => void choosePdf(),
+    label: 'Choose a file',
+    help: 'A score file (MusicXML or .mxl), a PDF or a picture',
+    run: () => void chooseFiles(),
   },
   {
     icon: 'camera',

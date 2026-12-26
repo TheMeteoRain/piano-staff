@@ -1,58 +1,21 @@
 <script setup lang="ts">
 // Profile's account: what one is for with Sign in and Create account, or,
-// signed in, how the sync is doing, Sign out and Delete account. People come
-// back from Google signed in, with an account to connect it to, or refused.
-import { computed, onUnmounted, ref, shallowRef } from 'nativescript-vue'
+// signed in, how the sync is doing, Sign out and Delete account.
+import { computed, ref } from 'nativescript-vue'
 import { Utils } from '@nativescript/core'
-import {
-  AccountError,
-  type AccountLink,
-  type AccountStep,
-} from '@piano-staff/core'
+import { signInHere } from '@/features/account'
 import { syncNow, useSyncStatus } from '@/features/sync'
 import { useAdapters } from '@/shared/adapters'
 import { useAccountUser } from '@/shared/lib/account'
-import { usePreference } from '@/shared/lib/preferences'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
-import AccountSheet from './AccountSheet.vue'
 
 const PRIVACY = 'https://piano.akash.fi/settings/privacy'
 
 const { account } = useAdapters()
 const user = useAccountUser()
-const name = usePreference('profileName')
-
-const open = ref(false)
-const step = ref<AccountStep>('sign-in')
-const refused = shallowRef<AccountError>()
-const link = shallowRef<AccountLink>()
-function show(which: AccountStep, why?: AccountError) {
-  refused.value = why
-  step.value = which
-  open.value = true
-}
-function entered() {
-  name.value ||= account.user()?.name ?? ''
-  deleted.value = false
-  open.value = false
-}
-
-onUnmounted(
-  account.onReturn((end) => {
-    if (end.is === 'signed-in') return entered()
-    // the sheet it left from may still be open
-    open.value = false
-    setTimeout(() => {
-      if (end.is === 'refused')
-        return show('sign-in', new AccountError(end.why))
-      link.value = end
-      show('link')
-    })
-  }),
-)
 
 const sync = useSyncStatus()
 const syncLine = computed(() => {
@@ -94,7 +57,6 @@ async function remove() {
     state.value = 'failed'
   }
 }
-defineExpose({ signIn: () => show('sign-in') })
 </script>
 
 <template>
@@ -167,19 +129,19 @@ defineExpose({ signIn: () => show('sign-in') })
             class="profile-row-label"
           />
           <Label
-            text="Sign in to sync your scores, collections and practice. Everything else works without an account."
+            text="Sign in to sync your scores, collections and practice, and to have Maestro transcribe photos and PDFs. Everything else works without an account."
             textWrap="true"
             class="profile-row-meta account-why"
           />
         </StackLayout>
       </GridLayout>
       <GridLayout columns="*, 8, *" class="account-ways">
-        <Button col="0" label="Sign in" @press="show('sign-in')" />
+        <Button col="0" label="Sign in" @press="signInHere()" />
         <Button
           col="2"
           kind="ghost"
           label="Create account"
-          @press="show('register')"
+          @press="signInHere('register')"
         />
       </GridLayout>
       <Label
@@ -195,13 +157,6 @@ defineExpose({ signIn: () => show('sign-in') })
       textWrap="true"
       accessibilityLiveRegion="1"
       class="profile-row-meta account-deleted"
-    />
-    <AccountSheet
-      v-model:open="open"
-      v-model:step="step"
-      :refused="refused"
-      :link="link"
-      @entered="entered"
     />
     <BottomSheet v-model:open="deleting" title="Delete your account?">
       <StackLayout>

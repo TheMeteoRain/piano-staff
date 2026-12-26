@@ -1,6 +1,7 @@
 // You can add your native dependencies here
 dependencies {
-//  implementation 'androidx.multidex:multidex:2.0.1'
+  // taking photos of printed music (platform-native, scanner.ts)
+  implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'
 }
 
 android {

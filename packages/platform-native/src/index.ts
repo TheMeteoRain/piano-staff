@@ -40,6 +40,9 @@ export {
   type NativeAccount,
   type VendorReturn,
 } from './account'
+export { nativePhotoReader } from './photo-reader'
+export { nativePhotoDraft } from './photo-draft'
+export { androidPdfRenderer } from './pictures'
 export { nativeSyncServer } from './sync-server'
 export { webViewNotationRenderer } from './notation'
 export { webViewScoreSurface } from './score-surface'

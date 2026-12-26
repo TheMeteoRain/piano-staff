@@ -1,9 +1,16 @@
-# Picks ${FILE} from Downloads in the open system file picker. The picker
+# Picks ${FILE} from Downloads in the system file picker, which is open already or
+# opens from Import's choice of ways. The picker
 # opens on Recent; a tap during its drawer animation can miss, so it retries. (The
 # picker's own search is no way in: its tap can miss without a sign, and Enter
 # then picks the first file.)
 appId: fi.akash.piano.mobile
 ---
+- runFlow:
+    when:
+      visible: 'Take photos.*'
+    commands:
+      - tapOn: 'Choose a file.*'
+      - waitForAnimationToEnd
 - retry:
     maxRetries: 3
     commands:

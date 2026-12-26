@@ -1105,7 +1105,7 @@ const choose = () => importer.value?.choose()
     </header>
 
     <InlineNotice
-      v-if="headsUp"
+      v-if="headsUp && !searching"
       heads-up
       icon="image"
       title="Photos and PDFs work too"

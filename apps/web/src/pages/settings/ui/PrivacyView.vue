@@ -32,7 +32,7 @@ const LINK =
       Privacy
     </h1>
     <p class="mt-2.5 text-meta text-ink-2 @rail/shell:mt-2">
-      Last changed 25 December 2026
+      Last changed 26 December 2026
     </p>
 
     <div
@@ -113,6 +113,12 @@ const LINK =
         <li>
           <b>Google</b> or <b>Apple</b> learn that you use Musical Sight if you
           sign in with them.
+        </li>
+        <li>
+          <b>Google</b> also makes the scanner that takes photos in the Android
+          app. It gets technical data when you use it, such as the phone’s
+          model, the app’s version, a number for the installation and how fast
+          the scanner ran.
         </li>
         <li>
           <b>Have I Been Pwned</b> tells whether a new password is known from a

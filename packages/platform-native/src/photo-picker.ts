@@ -1,13 +1,12 @@
 /// <reference types="@nativescript/types-android" />
 import {
   Application,
-  getFileAccess,
-  knownFolders,
-  path,
   Utils,
   type AndroidActivityResultEventData,
 } from '@nativescript/core'
 import { openFilePicker } from '@nativescript-community/ui-document-picker'
+import { scanned, scanner } from './scanner'
+import { bytesOf, freshPath, jpegOf, writeBytes } from './pictures'
 
 /** A photo the learner chose or took: its bytes, and a copy in the app's
  * cache for its thumbnail. */
@@ -27,9 +26,13 @@ export interface PickedPdf {
 export interface PhotoPicker {
   /** several photos; none when the learner backs out */
   choose(): Promise<PickedPhoto[]>
-  /** one photo with the camera app; undefined when the learner backs out */
-  take(): Promise<PickedPhoto | undefined>
+  /** Google's document scanner, for several photos unless only `one` is
+   * wanted, or one photo with the camera app where there is no scanner; none
+   * when the learner backs out */
+  take(one?: boolean): Promise<PickedPhoto[]>
   pdf(): Promise<PickedPdf | undefined>
+  /** a picture chosen as a file */
+  from(file: { name: string; read(): Promise<ArrayBuffer> }): Promise<PickedPhoto>
 }
 
 /** The FileProvider authority the manifest declares (export_paths.xml,
@@ -38,16 +41,16 @@ const AUTHORITY = (context: android.content.Context) =>
   `${context.getPackageName()}.export`
 const PICK = 4721
 const TAKE = 4722
+const SCAN = 4723
 
-const folder = () => knownFolders.temp().getFolder('import-photos')
-let named = 0
-const freshPath = (ext: string) =>
-  path.join(folder().path, `${Date.now()}-${++named}.${ext}`)
+const activity = (): android.app.Activity =>
+  Application.android.foregroundActivity ??
+  Application.android.startActivity
 
 /** Starts an activity and resolves with its result intent; undefined when
  * the learner backs out. */
 function forResult(
-  intent: android.content.Intent,
+  intent: android.content.Intent | android.content.IntentSender,
   code: number,
 ): Promise<android.content.Intent | undefined | null> {
   return new Promise((resolve) => {
@@ -61,33 +64,39 @@ function forResult(
       )
     }
     Application.android.on('activityResult', done)
-    const activity =
-      Application.android.foregroundActivity ??
-      Application.android.startActivity
-    activity.startActivityForResult(intent, code)
+    if (intent instanceof android.content.Intent)
+      activity().startActivityForResult(intent, code)
+    else
+      activity().startIntentSenderForResult(
+        intent,
+        code,
+        null as never,
+        0,
+        0,
+        0,
+      )
   })
 }
 
-// content:// documents come back as a native buffer
-async function bytesOf(location: string): Promise<ArrayBuffer> {
-  const data: unknown = await getFileAccess().readBufferAsync(location)
-  return data instanceof ArrayBuffer
-    ? data
-    : (ArrayBuffer as unknown as { from(b: unknown): ArrayBuffer }).from(data)
-}
+/** what the backend reads as it is; Android also takes HEIC photos */
+const READ_AS_IS = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_WIDTH = 3000
 
-/** A chosen image, copied into the cache so its thumbnail can show. */
-async function kept(location: string): Promise<PickedPhoto> {
-  const bytes = await bytesOf(location)
-  const to = freshPath('jpg')
-  // the runtime passes an ArrayBuffer to Java as a ByteBuffer
-  const out = new java.io.FileOutputStream(to)
-  try {
-    java.nio.channels.Channels.newChannel(out).write(bytes as never)
-  } finally {
-    out.close()
+/** A chosen image, copied into the cache so its thumbnail can show, as a
+ * JPEG when the backend can't read its kind. */
+async function kept(uri: string): Promise<PickedPhoto> {
+  const type = Utils.android
+    .getApplicationContext()
+    .getContentResolver()
+    .getType(android.net.Uri.parse(uri))
+  const path = freshPath('.jpg')
+  if (type && !READ_AS_IS.includes(type)) {
+    await jpegOf(uri, path, MAX_WIDTH)
+    return { image: new Blob([await bytesOf(path)], { type: 'image/jpeg' }), path }
   }
-  return { image: new Blob([bytes]), path: to }
+  const bytes = await bytesOf(uri)
+  writeBytes(path, bytes)
+  return { image: new Blob([bytes], { type: type ?? 'image/jpeg' }), path }
 }
 
 function urisOf(intent: android.content.Intent | null | undefined): string[] {
@@ -134,7 +143,16 @@ export function androidPhotoPicker(): PhotoPicker {
       return Promise.all(uris.map(kept))
     },
 
-    async take() {
+    async take(one) {
+      const start = await scanner(activity(), one ? 1 : undefined).catch(
+        (error: unknown) => {
+          console.warn('No document scanner here', error)
+        },
+      )
+      if (start) {
+        const pages = await forResult(start, SCAN)
+        return pages ? Promise.all(scanned(pages).map(kept)) : []
+      }
       const context = Utils.android.getApplicationContext()
       const dir = new java.io.File(context.getCacheDir(), 'photos')
       dir.mkdirs()
@@ -155,10 +173,25 @@ export function androidPhotoPicker(): PhotoPicker {
       )
       const result = await forResult(intent, TAKE)
       if (result === undefined || !shot.exists() || !shot.length())
-        return undefined
-      const photo = await kept(shot.getAbsolutePath())
+        return []
+      const photo = await kept(uri.toString())
       shot.delete()
-      return photo
+      return [photo]
+    },
+
+    async from(file) {
+      const to = freshPath()
+      writeBytes(to, await file.read())
+      try {
+        const path = freshPath('.jpg')
+        await jpegOf(`file://${to}`, path, MAX_WIDTH)
+        return {
+          image: new Blob([await bytesOf(path)], { type: 'image/jpeg' }),
+          path,
+        }
+      } finally {
+        new java.io.File(to).delete()
+      }
     },
 
     async pdf() {

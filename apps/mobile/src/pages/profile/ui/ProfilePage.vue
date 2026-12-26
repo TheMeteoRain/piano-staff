@@ -41,12 +41,12 @@ import { Icon } from '@/shared/ui/icon'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { Panel } from '@/shared/ui/panel'
 import AccountSection from './AccountSection.vue'
+import { signInHere } from '@/features/account'
 import FirstSteps from './FirstSteps.vue'
 
 const { collections, drillResults, midi, practice, preferences, scores } =
   useAdapters()
 const user = useAccountUser()
-const accountSection = ref<InstanceType<typeof AccountSection>>()
 const name = usePreference('profileName')
 const results = ref<DrillResult[]>([])
 const records = ref<PracticeRecord[]>([])
@@ -206,14 +206,14 @@ async function edit() {
             </GridLayout>
           </Panel>
 
-          <AccountSection ref="accountSection" />
+          <AccountSection />
 
           <!-- last, as it grows and shrinks: what is above stays in reach -->
           <FirstSteps
             v-if="kept"
             :kept="kept"
             @show="bring"
-            @sign-in="accountSection?.signIn()"
+            @sign-in="signInHere()"
           />
         </StackLayout>
       </ScrollView>

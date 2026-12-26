@@ -1,4 +1,5 @@
 import {
+  androidPdfRenderer,
   androidPhotoPicker,
   documentFilePicker,
   httpSharedScores,
@@ -6,6 +7,8 @@ import {
   nativeAccount,
   nativeCollectionStore,
   nativeDeviceData,
+  nativePhotoDraft,
+  nativePhotoReader,
   nativePracticeRecords,
   nativeDrillResults,
   nativeMidiInput,
@@ -23,7 +26,7 @@ import {
   webViewSteadyFrames,
   webViewThumbnailImages,
 } from '@piano-staff/platform-native'
-import type { PhotoReader } from '@piano-staff/core'
+import { signInHere } from '@/features/account'
 import type { Adapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { scoreFile } from '@/shared/lib/score-file'
@@ -31,17 +34,6 @@ import { scoreFile } from '@/shared/lib/score-file'
 // Composition root for iOS and Android: the native adapter for every port.
 // Notation runs in the hidden score WebView App.vue mounts and attaches.
 export const notationView = scoreWebView()
-// Photos and PDFs are read by the backend for signed-in learners
-// (docs/backend.md, Maestro). With no Maestro to offer yet, the app offers
-// score files only and never calls the rest.
-const noReader = () => Promise.reject(new Error('Photos can’t be read yet'))
-const photoReader: PhotoReader = {
-  maestros: [],
-  signedIn: () => false,
-  signIn: noReader,
-  check: noReader,
-  read: noReader,
-}
 // the backend; tests launch the app with the port of one on their machine
 const backend = {
   get api() {
@@ -69,9 +61,17 @@ export const adapters: Adapters = {
   ),
   exporter,
   files: documentFilePicker(),
-  photoReader,
+  // Maestro reads photos and PDFs on the backend, for signed-in people
+  photoReader: nativePhotoReader({
+    get api() {
+      return backend.api
+    },
+    account,
+    signIn: signInHere,
+  }),
   photos: androidPhotoPicker(),
-  pdfRenderer: { open: noReader },
+  pdfRenderer: androidPdfRenderer(),
+  photoDraft: nativePhotoDraft(),
   preferences,
   practice: nativePracticeRecords(),
   readings: nativeReadingStore(),

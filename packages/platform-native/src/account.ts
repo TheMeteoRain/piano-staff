@@ -211,17 +211,23 @@ function onAppLink(listener: (link: string) => void) {
   })
 }
 
+/** Storage in the app's settings. */
+export const settingsStorage = (): Pick<
+  Storage,
+  'getItem' | 'setItem' | 'removeItem'
+> => ({
+  getItem: (key) => ApplicationSettings.getString(key) ?? null,
+  setItem: (key, value) => ApplicationSettings.setString(key, value),
+  removeItem: (key) => ApplicationSettings.remove(key),
+})
+
 /** Who is signed in is kept in the app's settings, so the app knows it
  * offline. */
 export const nativeAccount = (options: { readonly api: string }) =>
   appAccount(
     options,
     privateFile('session'),
-    () => ({
-      getItem: (key) => ApplicationSettings.getString(key) ?? null,
-      setItem: (key, value) => ApplicationSettings.setString(key, value),
-      removeItem: (key) => ApplicationSettings.remove(key),
-    }),
+    settingsStorage,
     {
       open: (url) => void Utils.openUrl(url),
       onLink: onAppLink,

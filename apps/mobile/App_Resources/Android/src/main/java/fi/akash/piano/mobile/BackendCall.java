@@ -39,13 +39,14 @@ public class BackendCall {
       String method,
       String url,
       String token,
+      String contentType,
       ByteBuffer body,
       int silenceMs,
       Listener listener) {
     this.listener = listener;
     final byte[] bytes = body == null ? null : new byte[body.remaining()];
     if (body != null) body.get(bytes);
-    new Thread(() -> run(method, url, token, bytes, silenceMs), "backend-call").start();
+    new Thread(() -> run(method, url, token, contentType, bytes, silenceMs), "backend-call").start();
   }
 
   public void cancel() {
@@ -55,7 +56,8 @@ public class BackendCall {
     if (open != null) new Thread(open::disconnect).start();
   }
 
-  private void run(String method, String url, String token, byte[] body, int silenceMs) {
+  private void run(
+      String method, String url, String token, String contentType, byte[] body, int silenceMs) {
     String error = null;
     try {
       final HttpURLConnection open = (HttpURLConnection) new URL(url).openConnection();
@@ -67,6 +69,7 @@ public class BackendCall {
       open.setUseCaches(false);
       if (body != null) {
         open.setDoOutput(true);
+        if (contentType != null) open.setRequestProperty("content-type", contentType);
         open.setFixedLengthStreamingMode(body.length);
         try (OutputStream out = open.getOutputStream()) {
           out.write(body);

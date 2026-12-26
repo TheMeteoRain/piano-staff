@@ -101,6 +101,8 @@ const noRoom = ref(false)
 /** a reading is kept, running, waiting or ready: Import takes no photos
  * until it is finished or removed */
 const busy = computed(() => !!job.value || !!waiting.value)
+/** photos kept from before the app was ended are back, to be arranged */
+export const pickedUpDraft = ref(false)
 /** the reading in `job` is kept on the device */
 let keeping = false
 /** its finished lines, and the step last kept */
@@ -155,6 +157,29 @@ function keepUp(current: PhotoJob | undefined) {
     elapsed: elapsed(),
   }
   chain(async () => keeping && (await store()?.update(changes)))
+}
+
+// the photos and pages not transcribed yet are remembered until they are
+// cleared, or the reading that has them is kept instead
+watch(
+  () => [busy.value, ...photos.value.flatMap((p) => [p.id, p.included])],
+  () => {
+    if (!photos.value.length) adapters?.photoDraft.keep([])
+    else if (!busy.value) adapters?.photoDraft.keep(photos.value)
+    else chain(async () => keeping && adapters?.photoDraft.keep([]))
+  },
+)
+
+/** Puts the photos kept from before the app was ended back in the import. */
+async function pickUpDraft() {
+  const kept = await adapters!.photoDraft.load().catch(() => [])
+  if (!kept.length || photos.value.length) return
+  const pdfs = new Map<number, PdfFile>()
+  photos.value = kept.map(({ pdf, ...photo }): Photo => {
+    if (pdf && !pdfs.has(pdf.id)) pdfs.set(pdf.id, { ...pdf, id: ++ids })
+    return { ...photo, id: ++ids, pdf: pdf && pdfs.get(pdf.id) }
+  })
+  pickedUpDraft.value = true
 }
 
 // what the learner types in Score details is kept as they type
@@ -233,7 +258,7 @@ async function addPdf(
   signal: AbortSignal,
 ) {
   const pages = await adapters!.pdfRenderer.open(file, onPage, signal)
-  signal.throwIfAborted()
+  if (signal.aborted) return
   const pdf: PdfFile = {
     id: ++ids,
     name,
@@ -369,7 +394,8 @@ async function pickUp() {
   const kept = await store()
     ?.load()
     .catch(() => undefined)
-  if (!kept || job.value) return
+  if (job.value) return
+  if (!kept) return pickUpDraft()
   const of = {
     source: kept.source,
     lines: kept.lines.length,

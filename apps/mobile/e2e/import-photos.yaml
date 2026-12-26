@@ -1,0 +1,69 @@
+# A PDF imported on the phone: signing in from the import, its page drawn and
+# checked, arranged after the app was ended, transcribed, and opened. The test
+# backend (see account.yaml) stands in for Maestro. Needs in Downloads:
+#   adb push e2e/fixtures/schumann-op48-04-page-1.pdf /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- runScript:
+    file: scripts/backend.js
+    env:
+      DO: '/reset'
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      backend: 5691
+- extendedWaitUntil:
+    visible: 'Photos of printed music.*'
+    timeout: 60000
+- tapOn: 'Import'
+- waitForAnimationToEnd
+- takeScreenshot: photos-choice
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'schumann-op48-04-page-1.pdf'
+
+# nobody is signed in: Maestro asks, and the import goes on after it
+- extendedWaitUntil:
+    visible: 'Sign in to transcribe'
+    timeout: 20000
+- takeScreenshot: photos-sign-in
+- tapOn: 'Sign in'
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Email'
+    timeout: 10000
+- tapOn: 'Email'
+- inputText: 'ada@example.com'
+- tapOn: 'Password'
+- inputText: 'correct horse'
+- hideKeyboard
+- tapOn:
+    text: 'Sign in'
+    index: 1
+- extendedWaitUntil:
+    visible: '2 lines detected'
+    timeout: 30000
+- takeScreenshot: photos-arrange
+
+# the app ended: the page is still there
+- killApp
+- launchApp:
+    stopApp: false
+    arguments:
+      steps: 0
+      backend: 5691
+- extendedWaitUntil:
+    visible: '2 lines detected'
+    timeout: 60000
+- tapOn: 'Transcribe 2 pages with Maestro 8'
+- extendedWaitUntil:
+    visible: 'Open score'
+    timeout: 40000
+- takeScreenshot: photos-ready
+- tapOn: 'Open score'
+- extendedWaitUntil:
+    visible: 'Read from a photo'
+    timeout: 30000
+- takeScreenshot: photos-opened
