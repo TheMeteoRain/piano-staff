@@ -480,7 +480,8 @@ export function practiceSheet(engrave: Promise<Engraver>) {
     setMuted: (part: Part, muted: boolean) => player.setMuted(part, muted),
     setMetronome: (clicks: Metronome) => player.setMetronome(clicks),
     setAppSound: (on: boolean) => player.setAppSound(on),
-    countIn: (beats: number, beatMs: number) => player.countIn(beats, beatMs),
+    countIn: (...count: Parameters<typeof player.countIn>) =>
+      player.countIn(...count),
     /** Where the playhead is and whether it plays, for the app's clock. */
     state: () => ({ position: player.position(), playing: player.playing() }),
   }

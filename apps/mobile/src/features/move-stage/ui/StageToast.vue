@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// The toast after moving pieces between stages: "Minuet in G moved to Done"
-// with Undo (also after adding pieces to a collection and after deleting),
-// for 4 s, held while a finger is on it so Undo stays reachable; a sideways
-// swipe takes it away sooner. Filled with the accent so it is noticed, at the
-// top left. It comes in from the left and fades in over 300 ms. Screen readers hear it as it appears. The page
-// places it.
-import { onBeforeUnmount, watch } from 'nativescript-vue'
+// A short message about something just done, placed once by the shell, over
+// every page: "Minuet in G moved to Done" with Undo (also after adding pieces
+// to a collection and after deleting) for 4 s, or a completed step of First
+// steps with See steps for 6 s; held while a finger is on it so its action
+// stays reachable; a sideways swipe takes it away sooner. Filled with the
+// accent so it is noticed, at the top left. It comes in from the left and
+// fades in over 300 ms. Screen readers hear it as it appears.
+import { onBeforeUnmount, ref, watch } from 'nativescript-vue'
 import {
   CoreTypes,
   Screen,
@@ -13,31 +14,36 @@ import {
   type TouchGestureEventData,
   type View,
 } from '@nativescript/core'
+import { safeArea } from '@/shared/lib/safe-area'
 import { Icon } from '@/shared/ui/icon'
-import { toastMs, toastPlaces, useStageToast } from '../model/stage'
+import { toastMs, useStageToast } from '../model/stage'
 
 // a long message wraps, so Undo stays on the screen: less the toast's
 // margins and padding (52), its icon (26) and Undo (64)
-const TEXT_WIDTH = Screen.mainScreen.widthDIPs - 142
+const TEXT_WIDTH = () =>
+  Screen.mainScreen.widthDIPs - (toast.value?.seeSteps ? 176 : 142)
 
+/** `wait`: it may give way to a step's message, so it holds back; `below`:
+ * under the bar of an open score */
+const props = defineProps<{ wait?: boolean; below?: boolean }>()
+// clear of the status bar and the camera
+function place() {
+  const { top, left } = safeArea()
+  return { marginTop: top + (props.below ? 72 : 8), marginLeft: left + (props.below ? 8 : 16) }
+}
 const toast = useStageToast()
-const { held } = toastPlaces
-toastPlaces.count++
+const held = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function arm() {
   clearTimeout(timer)
   if (toast.value && !held.value)
-    timer = setTimeout(() => (toast.value = undefined), toastMs())
+    timer = setTimeout(() => (toast.value = undefined), toastMs(toast.value.ms))
 }
 // a held toast taken away never hears the finger lift
 watch(toast, () => (held.value = false))
 watch([toast, held], arm, { immediate: true })
-onBeforeUnmount(() => {
-  clearTimeout(timer)
-  // it stays on the page this one gives way to
-  if (--toastPlaces.count === 0) toast.value = undefined
-})
+onBeforeUnmount(() => clearTimeout(timer))
 
 function enter(e: EventData) {
   const view = e.object as View
@@ -86,11 +92,12 @@ function onTouch(e: TouchGestureEventData) {
 
 <template>
   <GridLayout
-    v-if="toast"
+    v-if="toast && !wait"
     :key="toast.key"
     columns="auto, auto, auto"
     rows="auto"
     class="stage-toast"
+    :style="place()"
     accessible="true"
     accessibilityLiveRegion="1"
     :accessibilityLabel="toast.message"
@@ -103,14 +110,14 @@ function onTouch(e: TouchGestureEventData) {
       :text="toast.message"
       textWrap="true"
       class="stage-toast-text"
-      :style="{ maxWidth: TEXT_WIDTH }"
+      :style="{ maxWidth: TEXT_WIDTH() }"
     />
     <Label
       col="2"
-      text="Undo"
+      :text="toast.seeSteps ? 'See steps' : 'Undo'"
       class="stage-toast-undo"
       accessibilityRole="button"
-      @tap="toast.undo()"
+      @tap="toast.seeSteps ? toast.seeSteps() : toast.undo?.()"
     />
   </GridLayout>
 </template>

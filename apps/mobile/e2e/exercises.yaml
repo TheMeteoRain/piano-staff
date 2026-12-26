@@ -13,6 +13,7 @@ appId: fi.akash.piano.mobile
 - launchApp:
     clearState: true
     arguments:
+      steps: 0
       seed: 5
       length: 3
       seconds: 60
@@ -76,7 +77,9 @@ appId: fi.akash.piano.mobile
 
 # the result is kept, and the weakest drill is suggested
 - stopApp
-- launchApp
+- launchApp:
+    arguments:
+      steps: 0
 - tapOn: 'Exercises'
 - assertVisible: 'Bass clef, 67%, Suggested next'
 
@@ -85,6 +88,7 @@ appId: fi.akash.piano.mobile
 - stopApp
 - launchApp:
     arguments:
+      steps: 0
       seed: 5
       length: 3
       seconds: 60

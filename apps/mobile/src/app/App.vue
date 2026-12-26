@@ -11,6 +11,7 @@ import { activeTab, fullScreen, registerPages } from '@/shared/lib/navigation'
 import { keyboardUp, watchKeyboard } from '@/shared/lib/keyboard'
 import { usePreference } from '@/shared/lib/preferences'
 import { AppTabBar, TABS, type Tab } from '@/widgets/app-nav'
+import { StageToast } from '@/features/move-stage'
 import { NewCollection } from '@/features/collections'
 import { ExportSheet } from '@/features/export-pieces'
 import { usePickUpReading } from '@/features/import-score'
@@ -31,6 +32,7 @@ import { UiKitPage } from '@/pages/ui-kit'
 import type { ScriptRunner } from '@piano-staff/platform-native'
 import NotationProofPage from './dev/NotationProofPage.vue'
 import { notationView } from './adapters'
+import { useStepMessages } from './step-messages'
 import { applyTheme } from './theme'
 
 // light, dark or the device's, as chosen in Settings
@@ -81,6 +83,8 @@ setTimeout(
 const select = (id: Tab['id']) => (activeTab.value = id)
 // a reading kept on the device carries on by itself, whichever tab is open
 usePickUpReading()
+// completed steps of First steps say so
+const deciding = useStepMessages()
 </script>
 
 <template>
@@ -116,5 +120,11 @@ usePickUpReading()
     <NewCollection row="0" />
     <!-- the export sheet, which goes on exporting several pieces closed -->
     <ExportSheet row="0" />
+    <!-- moves, deletions and completed steps say so here, over every page -->
+    <StageToast
+      row="0"
+      :wait="deciding"
+      :below="fullScreen"
+    />
   </GridLayout>
 </template>

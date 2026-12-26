@@ -68,8 +68,13 @@ export function webViewScoreSurface(): ScoreSurface & {
     } finally {
       reading = false
     }
-    if (playing) setTimeout(sync, SYNC_MS)
+    if (playing) setTimeout(sync, untilSync())
   }
+  // sooner near the end of a loop's round, which the session waits for
+  const untilSync = () =>
+    loop?.once && at < loop.endMs
+      ? Math.min(SYNC_MS, Math.max(20, (loop.endMs - player.position()) / tempo))
+      : SYNC_MS
 
   const player: Player = {
     async load(score: PlaybackScore) {
@@ -83,7 +88,7 @@ export function webViewScoreSurface(): ScoreSurface & {
       else anchor(at)
       playing = true
       send('play', fromMs)
-      setTimeout(sync, SYNC_MS)
+      setTimeout(sync, untilSync())
     },
     pause() {
       anchor(player.position())
@@ -111,12 +116,16 @@ export function webViewScoreSurface(): ScoreSurface & {
     setMuted: (part: Part, muted: boolean) => send('setMuted', part, muted),
     setMetronome: (clicks: Metronome) => send('setMetronome', clicks),
     setAppSound: (on: boolean) => send('setAppSound', on),
-    countIn: (beats: number, beatMs: number) => send('countIn', beats, beatMs),
+    countIn: (...count) => send('countIn', ...count),
     position() {
       if (!playing) return at
       let p = at + (Date.now() - since) * tempo
-      if (loop && p >= loop.endMs)
+      // started after the loop, it plays on
+      if (loop && at < loop.endMs && p >= loop.endMs) {
+        // a round played once ends there, once the WebView says so
+        if (loop.once) return loop.endMs - 1
         p = loop.startMs + ((p - loop.startMs) % (loop.endMs - loop.startMs))
+      }
       return Math.min(p, duration)
     },
     playing: () => playing,

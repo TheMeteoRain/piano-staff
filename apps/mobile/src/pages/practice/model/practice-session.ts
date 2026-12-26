@@ -73,7 +73,8 @@ export function usePracticeSession() {
   // when the piece last started playing or the time was last counted, while
   // it plays (not during the lead-in)
   let playingSince: number | undefined
-  // the time played before the score was in the Library
+  // the time played and not saved yet: before a lead-in, or before the score
+  // was in the Library
   let unsavedMs = 0
   const counting = () => state.playing && state.leadInMs === 0
 
@@ -169,8 +170,12 @@ export function usePracticeSession() {
   )
   watch(counting, (on) => {
     if (on) playingSince = Date.now()
-    // a restart's lead-in while playing: the time so far is counted
-    else if (state.playing) void save()
+    // a lead-in while playing: the time so far is counted, and saved with the
+    // next pause, as a loop may have one every few seconds
+    else if (state.playing && playingSince !== undefined) {
+      unsavedMs += Date.now() - playingSince
+      playingSince = undefined
+    }
   })
   watch(
     () => [state.loop, state.hands, state.waiting?.timeMs] as const,

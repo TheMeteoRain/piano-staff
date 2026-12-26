@@ -21,7 +21,7 @@ import {
   openNewCollection,
   useCollections,
 } from '@/features/collections'
-import { StageToast } from '@/features/move-stage'
+import { } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import { activeTab } from '@/shared/lib/navigation'
@@ -181,7 +181,6 @@ const summary = computed(() => collectionsSummary(collections.value.length))
         </StackLayout>
       </ScrollView>
       <!-- a collection deleted on its page, which has gone back here -->
-      <StageToast class="collections-toast" />
     </GridLayout>
   </Page>
 </template>
@@ -189,9 +188,6 @@ const summary = computed(() => collectionsSummary(collections.value.length))
 <style>
 .collections {
   padding: 16 16 24 16;
-}
-.collections-toast {
-  margin: 8 16 0 16;
 }
 .collections-new {
   width: 44;

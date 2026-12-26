@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What a practice tool's bottom sheet holds (Penpot "Phone / Practice · loop
-// tool"): the loop's bars with steppers and "Set at playhead", its switch
-// and the transport; the tempo with − and + in steps of 5%, counted in the
+// tool"): the loop's bars with steppers and "Set at playhead", its switch,
+// the empty measure before each round and the transport; the tempo with − and + in steps of 5%, counted in the
 // score's beat unit; the hands, worded by what the learner does (Hear, or
 // with wait mode on, You play), with the wait mode switch where the phone
 // has MIDI. Bar numbers are the score's own.
@@ -23,6 +23,7 @@ import {
   type PracticeState,
 } from '@piano-staff/core'
 import { Button } from '@/shared/ui/button'
+import { usePreference } from '@/shared/lib/preferences'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { Stepper } from '@/shared/ui/stepper'
 import { Switch } from '@/shared/ui/switch'
@@ -63,6 +64,8 @@ const on = computed({
   get: () => props.state.loop !== null,
   set: (value: boolean) => props.session.setLoop(value ? bars.value : null),
 })
+// an empty measure before every round, whichever loop is on
+const leadIn = usePreference('loopLeadIn')
 
 // --- tempo
 const percent = computed(() => Math.round(props.state.tempo * 100))
@@ -179,6 +182,30 @@ const caption = computed(() => {
             ? (from = Math.min(playheadBar(), to))
             : (to = Math.max(playheadBar(), from))
         "
+      />
+    </GridLayout>
+    <GridLayout
+      columns="*, auto"
+      class="ts-lead"
+      accessible="true"
+      accessibilityRole="switch"
+      accessibilityLabel="Empty measure first"
+      :accessibilityState="leadIn ? 'checked' : 'unchecked'"
+      @tap="leadIn = !leadIn"
+    >
+      <StackLayout col="0" verticalAlignment="center">
+        <Label text="Empty measure first" class="ts-now-title" />
+        <Label
+          text="Time to get ready before each round"
+          textWrap="true"
+          class="ts-meta"
+        />
+      </StackLayout>
+      <Switch
+        col="1"
+        :model-value="leadIn"
+        isUserInteractionEnabled="false"
+        verticalAlignment="center"
       />
     </GridLayout>
     <GridLayout columns="auto, *, auto" class="ts-now">
@@ -347,6 +374,11 @@ const caption = computed(() => {
   color: var(--accent);
   text-align: right;
   vertical-align: center;
+}
+.ts-lead {
+  padding: 10 0;
+  border-top-width: 1;
+  border-color: var(--hair);
 }
 .ts-now {
   padding-top: 12;

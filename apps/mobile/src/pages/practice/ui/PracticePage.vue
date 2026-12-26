@@ -42,12 +42,12 @@ import {
   type SheetLayout,
 } from '@piano-staff/core'
 import { collectionChoices, useCollections } from '@/features/collections'
-import { StageToast, stageChoices, useMoveStage } from '@/features/move-stage'
+import { stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAddShared } from '@/widgets/browse'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
-import { fullScreen, goBack } from '@/shared/lib/navigation'
+import { fullScreen, goBack, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 import { usePreference } from '@/shared/lib/preferences'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -63,6 +63,7 @@ import { Switch } from '@/shared/ui/switch'
 import { usePracticeSession } from '../model/practice-session'
 import { showScoreView } from '../model/score-view'
 import AboutPiece from './AboutPiece.vue'
+import LeadInPill from './LeadInPill.vue'
 import PlayerPanel, { type Tool } from './PlayerPanel.vue'
 import PracticeTopBar, { type PracticeView } from './PracticeTopBar.vue'
 import FallingNotes from './FallingNotes.vue'
@@ -113,6 +114,14 @@ watch(
   [view, session, leadInAfterPause],
   () =>
     session.value?.setLeadIn(view.value === 'falling', leadInAfterPause.value),
+  { immediate: true },
+)
+
+// an empty measure before every round of a loop, in both views
+const loopLeadIn = usePreference('loopLeadIn')
+watch(
+  [session, loopLeadIn],
+  () => session.value?.setLoopLeadIn(loopLeadIn.value),
   { immediate: true },
 )
 
@@ -371,7 +380,12 @@ function leave() {
   takeOut?.()
   takeOut = undefined
 }
+function onShown() {
+  fullScreen.value = true
+  taskIn.value = props.frame
+}
 const onLeft = (e: { isBackNavigation: boolean }) => {
+  taskIn.value = undefined
   if (e.isBackNavigation) leave()
 }
 onBeforeUnmount(leave)
@@ -381,7 +395,7 @@ onBeforeUnmount(leave)
   <Page
     actionBarHidden="true"
     androidStatusBarBackground="transparent"
-    @navigatedTo="fullScreen = true"
+    @navigatedTo="onShown"
     @navigatedFrom="onLeft"
   >
     <GridLayout rows="auto, *, auto" class="practice">
@@ -417,7 +431,8 @@ onBeforeUnmount(leave)
           score &&
           shown &&
           !state.playing &&
-          state.positionMs === 0
+          state.positionMs === 0 &&
+          !state.leadInMs
         "
         row="1"
         text="Tap Play to start"
@@ -573,6 +588,12 @@ onBeforeUnmount(leave)
             @tap="midi.check()"
           />
         </GridLayout>
+        <LeadInPill
+          v-else-if="shown && score && state.leadInMs > 0 && view === 'sheet'"
+          :score="score.playback"
+          :state="state"
+          class="lead-in-small practice-wait"
+        />
         <WaitPill
           v-else-if="shown && state.waiting && view === 'sheet'"
           :stop="state.waiting"
@@ -603,8 +624,14 @@ onBeforeUnmount(leave)
           class="practice-follow"
           @press="followAgain"
         />
+        <LeadInPill
+          v-if="state.leadInMs > 0"
+          :score="score.playback"
+          :state="state"
+          class="lead-in-small"
+        />
         <WaitPill
-          v-if="state.waiting"
+          v-else-if="state.waiting"
           :stop="state.waiting"
         />
         <StatusPill
@@ -744,7 +771,6 @@ onBeforeUnmount(leave)
         :duration-ms="score?.playback.durationMs"
         :keep="save"
       />
-      <StageToast row="0" rowSpan="3" class="practice-toast" />
     </GridLayout>
   </Page>
 </template>
@@ -878,9 +904,6 @@ onBeforeUnmount(leave)
 }
 .practice-wait {
   margin-bottom: 12;
-}
-.practice-toast {
-  margin: 72 8 0 8;
 }
 .practice-follow {
   margin: 0 8 10 0;

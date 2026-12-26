@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'nativescript-vue'
 import type { MidiNoteEvent } from '@piano-staff/core'
 import { useAdapters } from '../adapters'
+import { tried } from './first-steps'
 import { usePreference } from './preferences'
 
 // the page that listens now: a page left behind closes only after the next
@@ -24,7 +25,9 @@ export function useMidiKeyboard(onNote?: (event: MidiNoteEvent) => void) {
 
   function check() {
     names.value = midi.devices()
-    if (names.value.length) seen.value = true
+    if (!names.value.length) return
+    seen.value = true
+    tried.add('midi')
   }
   async function start() {
     if (!onNote || !midi.supported) return

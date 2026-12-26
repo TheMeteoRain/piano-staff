@@ -20,7 +20,7 @@ import { DrillSettings } from '@/features/drill-settings'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
-import { fullScreen, goBack, openPage } from '@/shared/lib/navigation'
+import { fullScreen, goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
 import { GameBar } from '@/widgets/game-bar'
 import { TopicSwitcher } from '@/widgets/topic-switcher'
@@ -28,6 +28,10 @@ import ChoiceBoard from './ChoiceBoard.vue'
 import NoteBoard from './NoteBoard.vue'
 
 const props = defineProps<{ drill: string }>()
+function onShown() {
+  fullScreen.value = true
+  taskIn.value = 'exercises'
+}
 const { drillResults, thumbnails, noteSound, preferences } = useAdapters()
 // tests may give a question more time, so a slow device never answers for them
 const seconds = launchNumber('seconds')
@@ -134,7 +138,7 @@ const close = () => goBack('exercises')
 </script>
 
 <template>
-  <Page actionBarHidden="true" @navigatedTo="fullScreen = true">
+  <Page actionBarHidden="true" @navigatedTo="onShown" @navigatedFrom="taskIn = undefined">
     <GridLayout rows="auto, *" class="game">
       <GameBar
         row="0"

@@ -6,6 +6,8 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+    arguments:
+      steps: 0
 - extendedWaitUntil:
     visible: 'Library'
     timeout: 60000
@@ -112,7 +114,9 @@ appId: fi.akash.piano.mobile
 
 # kept over a restart
 - stopApp
-- launchApp
+- launchApp:
+    arguments:
+      steps: 0
 - tapOn: 'All 1'
 - extendedWaitUntil:
     visible: 'Parting, Johannes Brahms, .*'

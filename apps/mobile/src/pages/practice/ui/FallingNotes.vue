@@ -23,7 +23,7 @@ import {
   requestAnimationFrame,
 } from '@nativescript/core/animation-frame'
 import * as fpsMeter from '@nativescript/core/fps-meter'
-import { CoreTypes, Utils, type EventData, type View } from '@nativescript/core'
+import { Utils, type View } from '@nativescript/core'
 import {
   fallingNotes,
   fallingRange,
@@ -41,6 +41,7 @@ import {
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { PianoKeyboard } from '@/shared/ui/piano-keyboard'
+import LeadInPill from './LeadInPill.vue'
 import WaitPill from './WaitPill.vue'
 
 const props = defineProps<{
@@ -198,40 +199,27 @@ const keys = computed(() => {
 })
 
 // the lead-in: the session counts it down a few times a second, and each
-// frame carries on from its last count, so the lane moves smoothly
+// frame carries on from its last count, so the lane moves smoothly; paused, it
+// holds there
 const lead = computed(() => leadIn(props.score.playback))
 let counted = { ms: 0, at: 0 }
 watch(
-  () => props.state.leadInMs,
-  (ms) => (counted = { ms, at: Date.now() }),
+  () => [props.state.leadInMs, props.state.playing] as const,
+  ([ms]) => (counted = { ms, at: Date.now() }),
+  { immediate: true },
 )
 /** how far before the playhead the lane is now */
 const leadAhead = () =>
   props.state.leadInMs > 0
-    ? Math.max(0, counted.ms - (Date.now() - counted.at) * props.state.tempo)
+    ? Math.max(
+        0,
+        counted.ms -
+          (props.state.playing ? Date.now() - counted.at : 0) *
+            props.state.tempo,
+      )
     : !props.state.playing && props.state.positionMs === 0
       ? lead.value.ms
       : 0
-const beatsLeft = computed(() =>
-  Math.ceil(
-    props.state.leadInMs /
-      leadIn(props.score.playback, props.state.positionMs).beatMs,
-  ),
-)
-// each new count rises in (180 ms)
-function tickIn(e: EventData) {
-  const view = e.object as View
-  view.opacity = 0
-  view.translateY = 6
-  void view
-    .animate({
-      opacity: 1,
-      translate: { x: 0, y: 0 },
-      duration: 180,
-      curve: CoreTypes.AnimationCurve.cubicBezier(0.2, 0.8, 0.2, 1),
-    })
-    .catch(() => {})
-}
 
 // each frame moves the layer only: every frame while playing or counting
 // in, otherwise once after the playhead, the speed or the lane's size
@@ -246,8 +234,7 @@ const tick = () => {
       size.value.height -
       origin.value +
       (props.position() - leadAhead()) * perMs.value
-  if (props.state.playing || props.state.leadInMs > 0)
-    frame = requestAnimationFrame(tick)
+  if (props.state.playing) frame = requestAnimationFrame(tick)
 }
 const schedule = () => {
   frame ||= requestAnimationFrame(tick)
@@ -376,25 +363,14 @@ onUnmounted(() => {
         class="falling-hit"
       />
     </AbsoluteLayout>
-    <GridLayout
+    <LeadInPill
       v-if="state.leadInMs > 0"
       row="0"
-      columns="auto, auto"
+      :score="score.playback"
+      :state="state"
+      verticalAlignment="bottom"
       class="falling-lead"
-      accessible="true"
-      accessibilityLiveRegion="1"
-      :accessibilityLabel="`Get ready · ${beatsLeft}`"
-      testID="lead-in"
-    >
-      <Label col="0" text="Get ready · " class="falling-lead-text" />
-      <Label
-        :key="beatsLeft"
-        col="1"
-        :text="String(beatsLeft)"
-        class="falling-lead-text falling-lead-beats"
-        @loaded="tickIn"
-      />
-    </GridLayout>
+    />
     <WaitPill
       v-else-if="state.waiting"
       row="0"
@@ -508,25 +484,7 @@ onUnmounted(() => {
   margin-bottom: 20;
 }
 .falling-lead {
-  height: 44;
   margin-bottom: 24;
-  padding: 0 16;
-  border-radius: 8;
-  border-width: 1;
-  border-color: var(--hair);
-  background-color: var(--card);
-  box-shadow: var(--elevation-raised);
-  horizontal-align: center;
-  vertical-align: bottom;
-}
-.falling-lead-text {
-  vertical-align: center;
-  font-family: Figtree-SemiBold;
-  font-size: 15;
-  color: var(--ink);
-}
-.falling-lead-beats {
-  color: var(--accent);
 }
 .falling-hit {
   height: 2;

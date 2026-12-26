@@ -13,6 +13,7 @@ appId: fi.akash.piano.mobile
 - launchApp:
     clearState: true
     arguments:
+      steps: 0
       controls: 30
 - extendedWaitUntil:
     visible: 'Library'

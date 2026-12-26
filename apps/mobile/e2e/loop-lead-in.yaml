@@ -1,0 +1,121 @@
+# A loop with an empty measure first on the phone: every round is counted in,
+# a pause in the empty measure holds there, and the choice is kept. Push the
+# test score first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      controls: 30
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden'
+    timeout: 30000
+
+# open it: the sheet, its first bar and the player bar
+- tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Measure 1 of 23'
+    timeout: 60000
+- assertVisible: 'Previous measure'
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 60000
+
+# measures 1–2, with the empty measure
+- tapOn: 'Loop, Off'
+- extendedWaitUntil:
+    visible: 'End measure'
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    text: 'Decrease'
+    index: 1
+- tapOn:
+    text: 'Decrease'
+    index: 1
+- tapOn: '.*Loop these measures.*'
+- tapOn: '.*Empty measure first.*'
+- takeScreenshot: loop-lead-in-sheet
+- tapOn: 'Done'
+- waitForAnimationToEnd
+
+# slow, so there is time to pause in the empty measure
+- tapOn: 'Tempo, .*'
+- waitForAnimationToEnd
+- repeat:
+    times: 10
+    commands:
+      - tapOn:
+          text: 'Decrease'
+          waitToSettleTimeoutMs: 100
+- assertVisible: '50% of .*'
+- tapOn: 'Close'
+- waitForAnimationToEnd
+
+# counted in on the sheet; paused, the countdown stays
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Get ready.*'
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible: 'Get ready.*'
+    timeout: 15000
+# the second round
+- extendedWaitUntil:
+    visible: 'Get ready.*'
+    timeout: 30000
+- tapOn:
+    text: 'Pause'
+    waitToSettleTimeoutMs: 200
+- assertVisible: 'Play'
+- waitForAnimationToEnd
+- assertVisible: 'Get ready.*'
+- takeScreenshot: loop-lead-in-paused
+
+# the falling notes hold there too
+- tapOn: 'Falling notes'
+- extendedWaitUntil:
+    visible: 'Falling notes view'
+    timeout: 10000
+- assertVisible: 'Get ready.*'
+- takeScreenshot: loop-lead-in-falling
+- tapOn: 'Play'
+- extendedWaitUntil:
+    notVisible: 'Get ready.*'
+    timeout: 15000
+
+# the choice is there next time
+- launchApp:
+    arguments:
+      steps: 0
+      controls: 30
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn: 'Scheiden und Meiden, .*'
+- tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Measure .* of 23'
+    timeout: 60000
+- tapOn: 'Loop, .*'
+- waitForAnimationToEnd
+- assertVisible:
+    text: '.*Empty measure first.*'
+    checked: true

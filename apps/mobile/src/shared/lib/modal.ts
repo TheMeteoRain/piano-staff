@@ -2,6 +2,7 @@ import {
   $showModal,
   onUnmounted,
   reactive,
+  ref,
   useSlots,
   watch,
   type Component,
@@ -40,6 +41,9 @@ function leaveField() {
   field.clearFocus()
 }
 
+/** How many sheets and dialogs are open. */
+export const modalsOpen = ref(0)
+
 // settles once the modal closed last has gone, so a sheet opened as another
 // closes (a row that opens its own sheet) waits for it
 let closed: Promise<unknown> = Promise.resolve()
@@ -73,6 +77,7 @@ export function useModal(
     (open) => {
       if (open && !state.open) {
         state.open = true
+        modalsOpen.value++
         shown = closed
           .then(() => {
             leaveField()
@@ -82,6 +87,7 @@ export function useModal(
             state.open = false
             if (props.open) emit('update:open', false)
           })
+          .finally(() => modalsOpen.value--)
       } else if (!open && state.open) {
         state.open = false
         closed = shown

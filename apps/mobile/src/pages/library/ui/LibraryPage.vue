@@ -82,7 +82,6 @@ import {
   useWaitingReading,
 } from '@/features/import-score'
 import {
-  StageToast,
   stageChoices,
   useDelete,
   useMoveStage,
@@ -110,6 +109,7 @@ import {
   fullScreen,
   goBack,
   openPage,
+  taskIn,
 } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
 import { usePressed } from '@/shared/lib/pressed'
@@ -443,6 +443,8 @@ async function onImported(piece: Piece) {
 
 // choosing pieces: the chosen ones by id
 const choosing = ref(false)
+// no message comes over the choosing bar
+watch(choosing, (on) => (taskIn.value = on ? props.frame : undefined))
 const chosen = ref(new Set<string>())
 const held = (piece: Piece) =>
   !!adding.value && holds(adding.value, [piece.id]) === true
@@ -1042,7 +1044,6 @@ const choose = () => importer.value?.choose()
       >
         <SharedAdd v-if="pickedShared" :piece="pickedShared" :shared="shared" />
       </PlayerBar>
-      <StageToast class="library-toast" />
       <StackLayout class="library-overlay" isPassThroughParentEnabled="true">
         <SelectionBar
           v-if="choosing"
@@ -1303,8 +1304,5 @@ const choose = () => importer.value?.choose()
 }
 .library-overlay {
   vertical-align: bottom;
-}
-.library-toast {
-  margin: 8 16 0 16;
 }
 </style>

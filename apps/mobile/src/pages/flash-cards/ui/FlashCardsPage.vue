@@ -23,7 +23,7 @@ import {
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
-import { fullScreen, goBack } from '@/shared/lib/navigation'
+import { fullScreen, goBack, taskIn } from '@/shared/lib/navigation'
 import { Button } from '@/shared/ui/button'
 import { GameBar } from '@/widgets/game-bar'
 import { TopicSwitcher } from '@/widgets/topic-switcher'
@@ -31,6 +31,10 @@ import DeckEnd from './DeckEnd.vue'
 import FlashCard from './FlashCard.vue'
 
 const props = defineProps<{ drill: string }>()
+function onShown() {
+  fullScreen.value = true
+  taskIn.value = 'exercises'
+}
 const { drillResults, preferences } = useAdapters()
 const drill = findDrill(props.drill) as Drill
 const keys = drill.kind === 'keys'
@@ -91,7 +95,7 @@ const close = () => goBack('exercises')
 </script>
 
 <template>
-  <Page actionBarHidden="true" @navigatedTo="fullScreen = true">
+  <Page actionBarHidden="true" @navigatedTo="onShown" @navigatedFrom="taskIn = undefined">
     <GridLayout rows="auto, *, auto" class="flash">
       <GameBar
         row="0"

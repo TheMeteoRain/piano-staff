@@ -7,6 +7,7 @@ appId: fi.akash.piano.mobile
 - launchApp:
     clearState: true
     arguments:
+      steps: 0
       seed: 5
       length: 3
 - extendedWaitUntil:

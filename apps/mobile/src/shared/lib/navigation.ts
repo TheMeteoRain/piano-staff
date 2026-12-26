@@ -43,6 +43,10 @@ export function backToRoot(frame: string) {
  * hides the tab bar. Pages set it when they are navigated to. */
 export const fullScreen = ref(false)
 
+/** The tab with something open that no message may interrupt: a score, a
+ * round, a deck, the settings, or scores being chosen. The page sets it. */
+export const taskIn = ref<string>()
+
 /** The tab showing now. Tab pages stay alive when another tab shows, so a
  * page that must refresh on return watches this. */
 export const activeTab = ref('library')

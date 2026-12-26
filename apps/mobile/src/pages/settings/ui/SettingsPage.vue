@@ -10,7 +10,13 @@
 // Typing selects All, and clearing returns to the category picked before.
 // Choices and numbers open the platform's action sheet; every change is
 // saved through the Preferences port as it is made.
-import { Dialogs, Utils } from '@nativescript/core'
+import {
+  Dialogs,
+  Utils,
+  type EventData,
+  type ScrollView,
+  type View,
+} from '@nativescript/core'
 import { computed, ref, watch } from 'nativescript-vue'
 import {
   deleteAllData,
@@ -28,7 +34,8 @@ import {
 } from '@piano-staff/core'
 import { BackupSheets } from '@/features/backup'
 import { useAdapters } from '@/shared/adapters'
-import { goBack, openPage } from '@/shared/lib/navigation'
+import { tried } from '@/shared/lib/first-steps'
+import { goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
@@ -262,6 +269,24 @@ async function chooseBarNumbers() {
   if (c) barNumbers.value = c.value
 }
 
+// opened for one section (First steps' MIDI keyboard): it is brought up
+const props = defineProps<{ section?: 'midi' }>()
+let scroll: ScrollView | undefined
+function onMidi(e: EventData) {
+  const group = e.object as View
+  if (props.section === 'midi')
+    // once the page is laid out
+    setTimeout(() => {
+      const at = scroll && group.getLocationRelativeTo(scroll)
+      if (at) scroll!.scrollToVerticalOffset(at.y, false)
+    }, 400)
+}
+function onShown() {
+  tried.add('settings')
+  taskIn.value = 'library'
+  void readStored()
+}
+
 // the scores kept on this phone and their size
 const stored = ref('')
 async function readStored() {
@@ -355,10 +380,10 @@ const ABOUT_ROWS = ['version', 'licences']
 </script>
 
 <template>
-  <Page actionBarHidden="true" @navigatedTo="readStored">
+  <Page actionBarHidden="true" @navigatedTo="onShown" @navigatedFrom="taskIn = undefined">
     <StackLayout>
       <NavBar back="Profile" @back="goBack('library')" />
-      <ScrollView>
+      <ScrollView @loaded="scroll = ($event as EventData).object as ScrollView">
         <StackLayout class="settings">
           <ScreenTitle text="Settings" />
           <BackupSheets
@@ -488,11 +513,9 @@ const ABOUT_ROWS = ['version', 'licences']
               </StackLayout>
             </template>
 
-            <MidiSettings
-              v-if="shows('midi')"
-              :row="row"
-              :searching="searching"
-            />
+            <StackLayout v-if="shows('midi')" @loaded="onMidi">
+              <MidiSettings :row="row" :searching="searching" />
+            </StackLayout>
 
             <template v-if="shows('appearance')">
               <Label text="Appearance" class="group-title" />

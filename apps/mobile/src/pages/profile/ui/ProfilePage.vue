@@ -3,10 +3,16 @@
 // and its initials, or the generic person avatar) through the Preferences
 // port, practice over the last 14 days from drill results and pieces'
 // practice records (time, the current streak and drill rounds, as the web
-// phone layout keeps them), a link to Progress, and the row to Settings.
+// phone layout keeps them), a link to Progress, the row to Settings, and
+// First steps.
 // The name is edited in the platform's own prompt.
-import { Dialogs } from '@nativescript/core'
-import { computed, ref } from 'nativescript-vue'
+import {
+  Dialogs,
+  type EventData,
+  type ScrollView,
+  type View,
+} from '@nativescript/core'
+import { computed, ref, watch } from 'nativescript-vue'
 import {
   initials,
   practiceDays,
@@ -14,12 +20,16 @@ import {
   renameProfile,
   streakLabel,
   type DrillResult,
+  type Kept,
   type PracticeRecord,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { profileShown, tried } from '@/shared/lib/first-steps'
+import { libraryChanges } from '@/shared/lib/library-changes'
 import {
   activeTab,
   backToRoot,
+  fullScreen,
   goBack,
   openPage,
 } from '@/shared/lib/navigation'
@@ -29,16 +39,44 @@ import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { Panel } from '@/shared/ui/panel'
+import FirstSteps from './FirstSteps.vue'
 
-const { drillResults, practice, preferences } = useAdapters()
+const { collections, drillResults, midi, practice, preferences, scores } =
+  useAdapters()
 const name = usePreference('profileName')
 const results = ref<DrillResult[]>([])
 const records = ref<PracticeRecord[]>([])
-async function shown() {
-  ;[results.value, records.value] = await Promise.all([
-    drillResults.list(),
-    practice.list(),
+const kept = ref<Kept>()
+async function read() {
+  const [pieces, all] = await Promise.all([
+    scores.list(),
+    collections.list(),
+    drillResults.list().then((now) => (results.value = now)),
+    practice.list().then((now) => (records.value = now)),
   ])
+  kept.value = {
+    pieces,
+    records: records.value,
+    results: results.value,
+    collections: all,
+    settings: tried.has('settings'),
+    midi: midi.supported ? tried.has('midi') : undefined,
+  }
+}
+function shown() {
+  profileShown.value = true
+  fullScreen.value = false
+  void read()
+}
+// what other tabs changed while Profile stayed open
+watch([activeTab, libraryChanges], () => profileShown.value && void read())
+
+let scroll: ScrollView | undefined
+/** Brings a group of First steps into view, a little below the top. */
+function bring(group: View) {
+  const at = scroll && group.getLocationRelativeTo(scroll)
+  if (at)
+    scroll!.scrollToVerticalOffset(scroll!.verticalOffset + at.y - 80, true)
 }
 
 const days = computed(() => practiceDays(results.value, records.value))
@@ -77,10 +115,14 @@ async function edit() {
 </script>
 
 <template>
-  <Page actionBarHidden="true" @navigatedTo="shown">
+  <Page
+    actionBarHidden="true"
+    @navigatedTo="shown"
+    @navigatedFrom="profileShown = false"
+  >
     <StackLayout>
       <NavBar back="Library" @back="goBack('library')" />
-      <ScrollView>
+      <ScrollView @loaded="scroll = ($event as EventData).object as ScrollView">
         <StackLayout class="profile">
           <GridLayout columns="auto, *, auto" class="profile-head">
             <Avatar
@@ -158,6 +200,9 @@ async function edit() {
               <Icon col="1" name="chevron-right" :size="18" class="row-icon" />
             </GridLayout>
           </Panel>
+
+          <!-- last, as it grows and shrinks: Settings stays in reach -->
+          <FirstSteps v-if="kept" :kept="kept" @show="bring" />
         </StackLayout>
       </ScrollView>
     </StackLayout>

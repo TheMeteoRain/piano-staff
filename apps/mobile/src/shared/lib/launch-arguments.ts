@@ -5,7 +5,7 @@ import { Application } from '@nativescript/core'
  * (and a deck of flash cards) with `seed`, shorten a round or deck with
  * `length`, give each question
  * `seconds` and keep Practice's controls up for `controls` seconds and the message with
- * Undo for `toast` seconds. */
+ * Undo for `toast` seconds; `steps` 0 leaves out what First steps says. */
 export function launchNumber(name: string): number | undefined {
   if (!__DEVELOPMENT_TOOLS__ || !__ANDROID__) return undefined
   const extras = Application.android.startActivity?.getIntent()?.getExtras()

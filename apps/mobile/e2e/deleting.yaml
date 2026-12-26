@@ -9,6 +9,7 @@ appId: fi.akash.piano.mobile
     clearState: true
     # a tap on Undo takes seconds here
     arguments:
+      steps: 0
       toast: 15
 - extendedWaitUntil:
     visible: 'Library'
@@ -121,6 +122,7 @@ appId: fi.akash.piano.mobile
 - stopApp
 - launchApp:
     arguments:
+      steps: 0
       toast: 15
 - extendedWaitUntil:
     visible: '1 score · 1 in backlog|1 score'

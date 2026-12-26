@@ -20,7 +20,7 @@ import {
   type SharedSort,
 } from '@piano-staff/core'
 import { holdPictures, PieceTile } from '@/entities/piece'
-import { StageToast } from '@/features/move-stage'
+import { } from '@/features/move-stage'
 import {
   BrowseTools,
   FilterSheet,
@@ -319,7 +319,6 @@ function onLeaving() {
       >
         <SharedAdd :piece="picked" :shared="shared" />
       </PlayerBar>
-      <StageToast rowSpan="3" class="shared-toast" />
 
       <ChoiceSheet v-model:open="sortOpen" title="Sort by" :items="sortItems" />
       <FilterSheet
@@ -359,9 +358,6 @@ function onLeaving() {
 }
 .shared-tools {
   margin-top: 12;
-}
-.shared-toast {
-  margin: 8 16 0 16;
 }
 .shared-empty {
   margin-top: 40;

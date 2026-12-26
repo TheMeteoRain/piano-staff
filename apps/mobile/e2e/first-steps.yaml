@@ -1,0 +1,83 @@
+# First steps on the phone's Profile: the groups open one at a time, a step
+# that needs another first says so, a completed step says it once and See
+# steps opens its group, and Hide folds the list. Needs the network (Shared).
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    # a tap takes seconds here
+    arguments:
+      toast: 15
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn: 'Profile'
+- extendedWaitUntil:
+    visible: 'First steps'
+    timeout: 10000
+- assertVisible: '0 of .* done'
+- assertVisible: 'Import a score from your files'
+- assertVisible: 'Play a score, Import a score first'
+- takeScreenshot: first-steps-new
+# another group closes this one
+- scrollUntilVisible:
+    element: 'Collections, 0 of 2 done.*'
+- tapOn: 'Collections, 0 of 2 done.*'
+- assertVisible: 'Add a score to a collection, Make a collection first'
+- assertNotVisible: 'Import a score from your files'
+
+# a step opens its place: Shared, where a score is added
+- scrollUntilVisible:
+    element: 'Library, 0 of .* done.*'
+    direction: UP
+- tapOn: 'Library, 0 of .* done.*'
+- tapOn: 'Import a score from the shared library'
+- extendedWaitUntil:
+    visible: '.* free scores'
+    timeout: 20000
+- tapOn: 'Beginner, .*'
+- tapOn:
+    text: '.*, Beginner'
+    index: 0
+- tapOn: 'Add to library'
+# the step's message in place of "added to Backlog"
+- extendedWaitUntil:
+    visible: 'Done: Import a score from the shared library'
+    timeout: 10000
+- assertNotVisible: '.* added to Backlog'
+- takeScreenshot: first-steps-message
+- tapOn: 'See steps'
+- extendedWaitUntil:
+    visible: 'Import a score from the shared library, done'
+    timeout: 10000
+- assertVisible: 'Play a score'
+- takeScreenshot: first-steps-one-done
+
+# the settings are a step: said once they are left
+- scrollUntilVisible:
+    element: 'Settings, 0 of 1 done.*'
+- tapOn: 'Settings, 0 of 1 done.*'
+- tapOn: 'Go through the settings'
+- extendedWaitUntil:
+    visible: 'Search settings'
+    timeout: 10000
+- assertNotVisible: 'Done: .*'
+- back
+- extendedWaitUntil:
+    visible: 'Done: Go through the settings'
+    timeout: 10000
+# the time over the list ends
+- extendedWaitUntil:
+    notVisible: 'Done: .*'
+    timeout: 20000
+
+# hidden and shown again
+- scrollUntilVisible:
+    element: 'Hide first steps'
+    direction: UP
+- tapOn: 'Hide first steps'
+- assertNotVisible: 'Collections, 0 of 2 done.*'
+- tapOn: 'Show first steps'
+- scrollUntilVisible:
+    element: 'Collections, 0 of 2 done.*'
+- assertVisible: 'Collections, 0 of 2 done.*'

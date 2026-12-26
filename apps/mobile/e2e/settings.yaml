@@ -8,6 +8,8 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+    arguments:
+      steps: 0
 - extendedWaitUntil:
     visible: 'Library'
     timeout: 60000
@@ -54,11 +56,13 @@ appId: fi.akash.piano.mobile
 
 # kept after a restart
 - stopApp
-- launchApp
+- launchApp:
+    arguments:
+      steps: 0
 - tapOn: 'Exercises'
-- assertVisible: 'C4 to C6, ledger lines included'
+- assertVisible: 'Treble clef, .*'
 - takeScreenshot: exercises-dark-match
-- tapOn: 'C4 to C6, ledger lines included'
+- tapOn: 'Treble clef, .*'
 - waitForAnimationToEnd
 - tapOn: 'Play'
 - extendedWaitUntil:
@@ -78,7 +82,7 @@ appId: fi.akash.piano.mobile
 # a word with no match says so and Clear search brings the page back
 - tapOn: 'Search settings'
 - inputText: 'note'
-- assertVisible: 'All, 7'
+- assertVisible: 'All, 9'
 - assertVisible: 'Note sounds'
 - assertVisible: 'No time limit: answer the next note right away.'
 - assertNotVisible: 'Theme, Dark'

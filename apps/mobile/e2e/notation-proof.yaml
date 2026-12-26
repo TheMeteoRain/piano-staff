@@ -4,6 +4,8 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
+    arguments:
+      steps: 0
 - extendedWaitUntil:
     visible: 'Library'
     timeout: 60000
