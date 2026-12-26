@@ -9,7 +9,7 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -20,11 +20,11 @@ appId: fi.akash.piano.mobile
     timeout: 30000
 - tapOn: 'Add to library'
 - extendedWaitUntil:
-    visible: 'Start practising'
+    visible: 'Open'
     timeout: 30000
 
 # More's Move to row: the piece starts in Backlog
-- tapOn: 'Start practising'
+- tapOn: 'Open'
 - extendedWaitUntil:
     visible: 'Play'
     timeout: 60000

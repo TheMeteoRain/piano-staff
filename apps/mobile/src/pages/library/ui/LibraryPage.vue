@@ -1,13 +1,15 @@
 <script setup lang="ts">
-// The library on the phone, as the web phone's: the learner's pieces as rows
-// with search and the stage switch (Learning, the default, Backlog, Done,
-// All), the empty library before the first import, and importing from the
-// header's +. The featured slot above the rows holds the piece just imported
-// (it starts in Backlog) until it is marked done, and otherwise Continue:
-// the most recently practised piece in Learning; both show in Learning only.
-// Backlog sorts by Recently added, Learning by Last practised.
+// The library on the phone, as the web phone's: the learner's pieces with a
+// search over every stage, the stage switch (All, the default, Backlog,
+// Learning, Done), filters, a sort and three looks (first lines, pages,
+// names), the empty library before the first import, and importing from the
+// header's +. Pressing a piece picks it: the player bar above the tab bar
+// plays its opening, opens it in Practice and, by its title, shows its
+// preview in place of the list. A piece just imported is picked.
+// Backlog sorts by Recently added, the others by Last practised, until the
+// learner puts a stage in their own order (a row's Change place).
 // A row's ⋯ opens the piece's sheet: Practice, Start learning (Backlog),
-// Details…, Move to, Add to collection, Delete; every move shows a toast with
+// Select, Details…, Export…, Move to, Change place, Add to collection, Delete; every move shows a toast with
 // Undo. The header's ⋯ offers Select: rows get checkboxes, the summary line
 // says "Choose pieces · Select all", Cancel (or the back gesture) ends it,
 // and a bar at the bottom moves the chosen pieces, adds them to collections,
@@ -15,8 +17,7 @@
 // A collection (`collectionId`, opened in the Collections tab) is the same
 // page over its pieces: "‹ Collections" beside the header buttons and its
 // name on a row of its own, a ⋯ sheet (Rename, Add scores, Select, Delete
-// collection), the stages counted inside it (opening on All), no featured
-// piece, and a card when it is empty. Add scores chooses from the whole
+// collection), the stages counted inside it, and a card when it is empty. Add scores chooses from the whole
 // Library (the pieces already in it show checked and can't be changed).
 // A collection is renamed in the platform's own prompt; Export… opens the app's
 // export sheet, and choosing ends once the chosen pieces' export starts.
@@ -29,34 +30,41 @@ import {
   ref,
   watch,
 } from 'nativescript-vue'
-import { Application, Dialogs, type AndroidActivityBackPressedEventData } from '@nativescript/core'
+import { Application, Dialogs, Screen, type AndroidActivityBackPressedEventData } from '@nativescript/core'
 import {
   collectionNames,
   collectionNamed,
   collectionPieces,
   collectionSummary,
   collectionsValue,
-  continueLine,
   countLabel,
   detailTexts,
   dismissGuide,
+  find,
+  findable,
   holds,
   initials,
   librarySummary,
   libraryView,
+  practisedLabel,
+  addedLabel,
+  matchReason,
   mayShowGuide,
+  searchWords,
   stageCounts,
   stageLabel,
-  stageSort,
   type Collection,
   type DetailChanges,
+  type Facets,
+  type BrowseLook,
+  type LibrarySort,
   type LibraryStage,
   type Piece,
   type PracticeByPiece,
   maestroOf,
 } from '@piano-staff/core'
 import { readMissingFacts, saveDetails } from '@piano-staff/core/score-edit'
-import { DetailsDialog, PieceRow } from '@/entities/piece'
+import { DetailsDialog, PieceTile } from '@/entities/piece'
 import {
   collectionChoices,
   useCollections,
@@ -92,18 +100,22 @@ import { ChoiceSheet } from '@/shared/ui/choice'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Icon } from '@/shared/ui/icon'
 import { InlineNotice } from '@/shared/ui/inline-notice'
-import { Panel } from '@/shared/ui/panel'
 import { ScreenTitle } from '@/shared/ui/screen-title'
+import { SegmentedControl } from '@/shared/ui/segmented'
 import { SearchField } from '@/shared/ui/search-field'
 import { Button } from '@/shared/ui/button'
 import type { PieceAction } from '../model/actions'
+import { useListen } from '../model/listen'
+import { useOwnOrder } from '../model/own-order'
+import AppSections from './AppSections.vue'
 import CollectionSheet from './CollectionSheet.vue'
 import EmptyLibrary from './EmptyLibrary.vue'
-import FeaturedPiece from './FeaturedPiece.vue'
+import FilterSheet from './FilterSheet.vue'
 import PieceActions from './PieceActions.vue'
+import PiecePreview from './PiecePreview.vue'
+import PlayerBar from './PlayerBar.vue'
 import SelectionBar from './SelectionBar.vue'
 import StageSwitch from './StageSwitch.vue'
-import StartDrill from './StartDrill.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -155,12 +167,12 @@ const { pressed: importPressed, onTouch: onImportTouch } = usePressed()
 const pieces = ref<Piece[]>([])
 const records = ref<PracticeByPiece>(new Map())
 const loaded = ref(false)
-const justImported = ref<Piece>()
 const search = ref('')
 const {
   list: collections,
   loaded: collectionsLoaded,
   toggle: toggleIn,
+  arrange: arrangeIn,
   rename: renameCollection,
 } = useCollections()
 const collection = computed(() =>
@@ -174,6 +186,10 @@ watch(
   },
 )
 
+// Add scores: choosing from the whole Library on the collection's page, on
+// All; the pieces already in it can't be chosen
+const adding = ref<Collection>()
+
 /** the pieces the page is over: the library's, or the open collection's
  * (the whole library while adding pieces to it) */
 const inView = computed(() =>
@@ -181,62 +197,141 @@ const inView = computed(() =>
     ? collectionPieces(collection.value, pieces.value)
     : pieces.value,
 )
-// the Library opens on Learning, a collection on All
-const stage = ref<LibraryStage>(props.collectionId ? 'all' : 'learning')
-const sort = computed(() => stageSort(stage.value))
-const counts = computed(() => stageCounts(inView.value))
-const shown = computed(() =>
+const facets = ref<Facets>({})
+const filtering = computed(() => Object.keys(facets.value).length > 0)
+const searching = computed(() => search.value.trim() !== '')
+/** the pieces as the search and the filters see them */
+const entries = computed(() =>
+  inView.value.map((piece) => ({
+    ...findable(piece, collectionNames(collections.value, piece.id)),
+    piece,
+  })),
+)
+const found = computed(() =>
+  find(entries.value, search.value, facets.value).map((e) => e.piece),
+)
+// a search looks through every stage, whichever one was open
+const openStage = ref<LibraryStage>('all')
+const searchStage = ref<LibraryStage>('all')
+watch(searching, () => (searchStage.value = 'all'))
+const stage = computed<LibraryStage>({
+  get: () => (searching.value ? searchStage.value : openStage.value),
+  set: (next) =>
+    searching.value ? (searchStage.value = next) : (openStage.value = next),
+})
+/** the collection whose own pieces and order are on show */
+const inCollection = computed(() => (adding.value ? undefined : collection.value))
+const { moveTo, arrange } = useMoveStage(() => void refresh())
+const { sort, orderChoices } = useOwnOrder({
+  stage: openStage,
+  collection: inCollection,
+  shown: () => shown.value,
+  arrangeIn,
+  arrange,
+})
+const SORTS: { value: LibrarySort; label: string }[] = [
+  { value: 'order', label: 'My order' },
+  { value: 'practised', label: 'Last practised' },
+  { value: 'added', label: 'Recently added' },
+  { value: 'title', label: 'Title' },
+  { value: 'composer', label: 'Composer' },
+]
+const sortLabel = computed(() => SORTS.find((s) => s.value === sort.value)!.label)
+const sortItems = computed(() =>
+  SORTS.map((s) => ({
+    label: s.label,
+    checked: s.value === sort.value,
+    run: () => {
+      sort.value = s.value
+    },
+  })),
+)
+const sortOpen = ref(false)
+const filtersOpen = ref(false)
+const counts = computed(() => stageCounts(found.value))
+const shown = computed<Piece[]>(() =>
   libraryView(
-    inView.value,
-    { search: search.value.trim(), stage: stage.value, sort: sort.value },
+    found.value,
+    { search: '', stage: stage.value, sort: sort.value },
     records.value,
+    !!inCollection.value,
   ),
 )
+/** why the search found a piece, when its title and composer don't say */
+const reason = (piece: Piece) =>
+  searching.value
+    ? matchReason(
+        findable(piece, collectionNames(collections.value, piece.id)),
+        searchWords(search.value),
+      )
+    : undefined
 
-// the most recently practised piece still in the library, in Learning
-const continued = computed(() => {
-  for (const record of records.value.values()) {
-    const piece = pieces.value.find((p) => p.id === record.pieceId)
-    if (piece?.stage === 'learning') return { piece, record }
-  }
-  return undefined
+/** at the end of a piece's line: its stage in a list of several, else when
+ * it was last practised or added */
+function status(piece: Piece) {
+  if (stage.value === 'all') return stageLabel(piece.stage)
+  const at = records.value.get(piece.id)?.practisedAt
+  return at ? practisedLabel(at).split(', ')[0]! : addedLabel(piece.createdAt)
+}
+
+const look = usePreference('browseLook')
+const LOOKS: { value: BrowseLook; label: string; icon: 'align-justify' | 'layout-grid' | 'list' }[] = [
+  { value: 'lines', label: 'First lines', icon: 'align-justify' },
+  { value: 'pages', label: 'Pages', icon: 'layout-grid' },
+  { value: 'names', label: 'Names', icon: 'list' },
+]
+// pages stand beside each other, at least two
+const ROOM = Screen.mainScreen.widthDIPs - 32
+const ACROSS = Math.max(2, Math.floor(ROOM / 200))
+const PAGE_TILE = ROOM / ACROSS
+const across = computed(() => (look.value === 'pages' ? ACROSS : 1))
+
+// the piece in the player bar, until it is closed, whatever the search and
+// the filters do to the list meanwhile
+const listen = useListen()
+const pickedId = ref<string>()
+const picked = computed(() => pieces.value.find((p) => p.id === pickedId.value))
+const previewing = ref(false)
+const pickedAt = computed(() =>
+  shown.value.findIndex((p) => p.id === pickedId.value),
+)
+function pick(piece: Piece) {
+  if (listen.now.value !== piece.id) listen.stop()
+  pickedId.value = piece.id
+}
+function closePicked() {
+  listen.stop()
+  pickedId.value = undefined
+  previewing.value = false
+}
+function hear(piece: Piece) {
+  const playing = listen.now.value === piece.id
+  pick(piece)
+  if (playing) listen.stop()
+  else void listen.start(piece)
+}
+// deleted, or no longer there
+watch(picked, (piece) => {
+  if (!piece && pickedId.value !== undefined) closePicked()
 })
-const featured = computed(() => {
-  if (search.value.trim() || stage.value !== 'learning' || props.collectionId)
-    return undefined
-  // the piece just imported shows here though it starts in Backlog: this
-  // panel is the way to it from Learning, until it is marked done
-  const imported = justImported.value
-  return imported && imported.stage !== 'done'
-    ? imported
-    : continued.value?.piece
-})
-const continuing = computed(() =>
-  featured.value && featured.value.id === continued.value?.piece.id
-    ? continueLine(continued.value.record)
-    : undefined,
-)
-// under Continue, the pieces in the order they were practised
-const recentHeading = computed(
-  () => !!continuing.value && sort.value === 'practised',
-)
-const withHeading = computed(
-  () => recentHeading.value || stage.value === 'backlog',
-)
-const listed = computed(() =>
-  shown.value.filter((p) => p.id !== featured.value?.id),
-)
+
 // A row takes a few milliseconds to make, so a large library draws the rows
 // that show first and the rest a few at a time behind them.
 const FIRST_ROWS = 12
 const MORE_ROWS = 6
 const drawn = ref(FIRST_ROWS)
-const rows = computed(() => listed.value.slice(0, drawn.value))
+/** the pieces drawn so far, those beside each other together */
+const rows = computed(() => {
+  const list = shown.value.slice(0, drawn.value)
+  return Array.from({ length: Math.ceil(list.length / across.value) }, (_, i) =>
+    list.slice(i * across.value, (i + 1) * across.value),
+  )
+})
 let moreRows: ReturnType<typeof setTimeout> | undefined
 // once mounted: what is listed also depends on refs set up further down
 onMounted(() =>
   watch(
-    [drawn, () => listed.value.length],
+    [drawn, () => shown.value.length],
     ([count, all]) => {
       clearTimeout(moreRows)
       if (count < all)
@@ -245,7 +340,7 @@ onMounted(() =>
     { immediate: true },
   ),
 )
-watch([stage, search], () => (drawn.value = FIRST_ROWS))
+watch([stage, search, facets, sort], () => (drawn.value = FIRST_ROWS))
 onUnmounted(() => clearTimeout(moreRows))
 // how many of the open collection's pieces are in the library
 const collectionCount = computed(() =>
@@ -254,7 +349,9 @@ const collectionCount = computed(() =>
     : 0,
 )
 const summary = computed(() =>
-  collection.value
+  searching.value || filtering.value
+    ? `${shown.value.length} of ${inView.value.length} ${inView.value.length === 1 ? 'score' : 'scores'}`
+    : collection.value
     ? collectionSummary(collectionCount.value)
     : librarySummary(pieces.value, records.value, new Date(), stage.value),
 )
@@ -263,9 +360,6 @@ async function refresh() {
   const [list, practised] = await Promise.all([scores.list(), practice.list()])
   records.value = new Map(practised.map((r) => [r.pieceId, r]))
   pieces.value = list
-  // the just-imported piece as stored now (moved, renamed), until deleted
-  const imported = justImported.value
-  if (imported) justImported.value = list.find((p) => p.id === imported.id)
   if (!loaded.value && !props.collectionId)
     // the Library's rows are drawn: the end of a cold start for Android's
     // start-up timing (am start -W, logcat "Fully drawn")
@@ -290,7 +384,7 @@ function showPhotos() {
   importer.value?.choose()
 }
 
-function onImported(piece: Piece) {
+async function onImported(piece: Piece) {
   // the first MusicXML import, before any piece read from photos
   if (
     piece.source === 'file' &&
@@ -298,19 +392,24 @@ function onImported(piece: Piece) {
     mayShowGuide(preferences, 'photos-and-pdfs')
   )
     headsUp.value = true
-  justImported.value = piece
   libraryChanges.value++
+  // shown at its stage with nothing filtered, and picked
+  search.value = ''
+  facets.value = {}
+  if (openStage.value !== 'all') openStage.value = piece.stage
+  await refresh()
+  pick(piece)
 }
 
 // choosing pieces: the chosen ones by id
 const choosing = ref(false)
 const chosen = ref(new Set<string>())
-// Add scores: choosing from the whole Library on the collection's page, on
-// All; the pieces already in it can't be chosen
-const adding = ref<Collection>()
 const held = (piece: Piece) =>
   !!adding.value && holds(adding.value, [piece.id]) === true
 function startChoosing() {
+  // the picked piece's bar comes back after
+  listen.stop()
+  previewing.value = false
   chosen.value = new Set()
   choosing.value = true
 }
@@ -330,18 +429,18 @@ function toggle(piece: Piece) {
   const next = new Set(chosen.value)
   if (!next.delete(piece.id)) next.add(piece.id)
   chosen.value = next
+  // taking the last one off ends choosing; Add scores keeps its own Cancel
+  if (next.size === 0 && !adding.value) endChoosing()
 }
-// the pieces on show: the listed ones, and the featured one, which can be
-// from another stage (a just-imported piece starts in Backlog)
-const onShow = computed(() =>
-  featured.value && !shown.value.some((p) => p.id === featured.value!.id)
-    ? [featured.value, ...shown.value]
-    : shown.value,
-)
+/** Select in a piece's menu: choosing starts with that piece. */
+function chooseFrom(piece: Piece) {
+  startChoosing()
+  toggle(piece)
+}
 const chosenPieces = computed(() =>
-  onShow.value.filter((p) => chosen.value.has(p.id)),
+  shown.value.filter((p) => chosen.value.has(p.id)),
 )
-const choosable = computed(() => onShow.value.filter((p) => !held(p)))
+const choosable = computed(() => shown.value.filter((p) => !held(p)))
 const allChosen = computed(() =>
   choosable.value.every((p) => chosen.value.has(p.id)),
 )
@@ -349,7 +448,7 @@ function chooseAll() {
   if (!allChosen.value) chosen.value = new Set(choosable.value.map((p) => p.id))
 }
 // a piece filtered out of sight is no longer chosen
-watch(onShow, (list) => {
+watch(shown, (list) => {
   const ids = new Set(list.map((p) => p.id))
   if ([...chosen.value].some((id) => !ids.has(id)))
     chosen.value = new Set([...chosen.value].filter((id) => ids.has(id)))
@@ -357,7 +456,7 @@ watch(onShow, (list) => {
 const selectHint = computed(() =>
   pieces.value.length === 0
     ? 'Nothing to select yet'
-    : onShow.value.length === 0
+    : shown.value.length === 0
       ? 'No scores here yet'
       : undefined,
 )
@@ -373,16 +472,21 @@ const moreItems = computed(() => [
   },
 ])
 
-// the back gesture ends choosing before it leaves the page
+// the back gesture ends choosing or closes the preview before it leaves the
+// page
 let shownNow = false
 function onBack(e: AndroidActivityBackPressedEventData) {
-  if (!shownNow || !choosing.value || activeTab.value !== props.frame) return
+  if (!shownNow || activeTab.value !== props.frame) return
+  if (choosing.value) endChoosing()
+  else if (previewing.value) previewing.value = false
+  else return
   e.cancel = true
-  endChoosing()
 }
+// another tab hides the page without leaving it
+watch(activeTab, () => listen.stop())
 onMounted(() => Application.android?.on('activityBackPressed', onBack))
 onUnmounted(() => Application.android?.off('activityBackPressed', onBack))
-function onShown() {
+function shownn() {
   shownNow = true
   // back from practice: the tab bar returns and the rows show where it ended
   fullScreen.value = false
@@ -390,6 +494,7 @@ function onShown() {
 }
 function onLeaving() {
   shownNow = false
+  listen.stop()
   endChoosing()
 }
 
@@ -423,7 +528,6 @@ async function addChosen() {
   }
 }
 
-const { moveTo } = useMoveStage(() => void refresh())
 // the chosen pieces' stage when they share one
 const chosenStage = computed(() => {
   const stages = new Set(chosenPieces.value.map((p) => p.stage))
@@ -461,14 +565,24 @@ const pieceMenu = (piece: Piece): PieceAction[] => [
         },
       ]
     : []),
+  { icon: 'list-checks', label: 'Select', run: () => chooseFrom(piece) },
   { icon: 'file', label: 'Details…', run: () => openDetails(piece) },
   { icon: 'download', label: 'Export…', run: () => openExport([piece]) },
   {
-    icon: 'flag',
+    icon: 'folder-input',
     label: 'Move to',
     value: stageLabel(piece.stage),
     sub: stageChoices(piece.stage, (to) => void moveTo([piece], to)),
   },
+  ...(!searching.value && !filtering.value && shown.value.length > 1
+    ? [
+        {
+          icon: 'arrow-down-up' as const,
+          label: 'Change place',
+          sub: orderChoices(piece),
+        },
+      ]
+    : []),
   {
     icon: 'bookmark',
     label: 'Add to collection',
@@ -478,8 +592,8 @@ const pieceMenu = (piece: Piece): PieceAction[] => [
   },
   { icon: 'x', label: 'Delete', warn: true, run: () => void deletePieces([piece]) },
 ]
-const open = (piece: Piece) =>
-  choosing.value ? toggle(piece) : practise(piece)
+const press = (piece: Piece) =>
+  choosing.value ? toggle(piece) : pick(piece)
 function practise(piece: Piece) {
   openPage('practice', props.frame, {
     props: { pieceId: piece.id, frame: props.frame },
@@ -540,11 +654,11 @@ const choose = () => importer.value?.choose()
 
 <template>
   <Page
-    actionBarHidden="true"
-    @navigatedTo="onShown"
+    actionBarHidden="true" androidOverflowEdge="bottom"
+    @navigatedTo="shownn"
     @navigatingFrom="onLeaving"
   >
-    <GridLayout>
+    <GridLayout rows="*, auto">
       <ScrollView>
         <StackLayout :class="['library', { 'library-choosing': choosing }]">
           <!-- a collection puts "‹ Collections" beside the buttons, and its
@@ -641,7 +755,7 @@ const choose = () => importer.value?.choose()
 
           <SearchField
             v-model="search"
-            placeholder="Search scores"
+            :placeholder="collectionId ? 'Search this collection' : 'Search scores'"
             :disabled="pieces.length === 0"
             class="library-search"
           />
@@ -651,6 +765,47 @@ const choose = () => importer.value?.choose()
             :counts="counts"
             class="library-stages"
           />
+          <GridLayout
+            v-if="inView.length > 0"
+            columns="auto, *, auto"
+            class="library-tools"
+          >
+            <GridLayout
+              col="0"
+              columns="auto, auto"
+              :class="['library-filters', { on: filtering }]"
+              accessible="true"
+              accessibilityRole="button"
+              :accessibilityLabel="filtering ? `Filters, ${Object.keys(facets).length} on` : 'Filters'"
+              @tap="filtersOpen = true"
+            >
+              <Icon name="sliders-horizontal" :size="16" class="library-filters-text" />
+              <Label
+                col="1"
+                :text="filtering ? `Filters ${Object.keys(facets).length}` : 'Filters'"
+                class="library-filters-text library-filters-label"
+              />
+            </GridLayout>
+            <StackLayout
+              col="1"
+              orientation="horizontal"
+              class="library-sort"
+              accessible="true"
+              accessibilityRole="button"
+              :accessibilityLabel="`Sort by, ${sortLabel}`"
+              @tap="sortOpen = true"
+            >
+              <Label :text="sortLabel" class="library-sort-label" />
+              <Icon name="chevron-down" :size="14" class="library-sort-glyph" />
+            </StackLayout>
+            <SegmentedControl
+              v-model="look"
+              col="2"
+              :items="LOOKS"
+              icons-only
+              accessibilityLabel="Show as"
+            />
+          </GridLayout>
 
           <InlineNotice
             v-if="headsUp && photoReader.maestros.length"
@@ -677,54 +832,11 @@ const choose = () => importer.value?.choose()
             <EmptyLibrary
               :photos="photoReader.maestros.length > 0"
               class="library-first"
-              @file="importer?.chooseFile()"
-              @photos="importer?.choosePhotos()"
-              @pdf="importer?.choosePdf()"
             />
-            <StartDrill class="library-first" />
+            <AppSections class="library-first" />
           </template>
 
           <template v-else-if="loaded">
-            <FeaturedPiece
-              v-if="featured"
-              :piece="featured"
-              :label="continuing ? 'Continue' : 'Just imported'"
-              :detail="
-                continuing
-                  ? continuing.detail
-                  : `not started${featured.composer ? ` · ${featured.composer}` : ''}`
-              "
-              :action="continuing ? 'Continue' : 'Start practising'"
-              :play="!!continuing"
-              :selected="choosing ? chosen.has(featured.id) : undefined"
-              class="library-featured"
-              @start="practise(featured)"
-              @toggle="toggle(featured)"
-            >
-              <template #menu>
-                <GridLayout
-                  class="library-row-more"
-                  accessible="true"
-                  accessibilityRole="button"
-                  :accessibilityLabel="`More for ${featured.title}`"
-                  @tap="act(featured)"
-                >
-                  <Icon name="ellipsis" :size="20" class="library-row-more-glyph" />
-                </GridLayout>
-              </template>
-            </FeaturedPiece>
-
-            <Label
-              v-if="recentHeading && listed.length > 0"
-              text="Recently practised"
-              class="library-heading"
-            />
-            <Label
-              v-else-if="stage === 'backlog' && listed.length > 0"
-              text="Backlog"
-              class="library-heading"
-            />
-
             <StackLayout
               v-if="collection && inView.length === 0"
               class="library-collection-empty"
@@ -750,13 +862,17 @@ const choose = () => importer.value?.choose()
               />
             </StackLayout>
             <EmptyState
-              v-else-if="shown.length === 0 && search.trim()"
+              v-else-if="shown.length === 0 && (searching || filtering)"
               icon="search"
-              :title="`No scores match “${search.trim()}”`"
-              body="Search looks at titles and composers. Check the spelling, or import the score."
-              action="Clear search"
+              :title="searching ? `No scores match “${search.trim()}”` : 'No scores match'"
+              :body="
+                searching
+                  ? 'Search looks at titles, composers, keys and collections.'
+                  : 'Try fewer filters.'
+              "
+              :action="searching ? 'Clear search' : 'Clear filters'"
               class="library-empty"
-              @action="search = ''"
+              @action="((search = ''), (facets = {}))"
             />
             <EmptyState
               v-else-if="shown.length === 0"
@@ -770,23 +886,34 @@ const choose = () => importer.value?.choose()
 
             <!-- shortcut: every row stays a plain view, fine for hundreds of
                  pieces; move to a ListView for thousands -->
-            <Panel
-              v-if="listed.length > 0"
-              :class="['library-list', { 'library-list-headed': withHeading }]"
+            <StackLayout
+              v-if="shown.length > 0"
+              :class="['library-list', `library-${look}`]"
               accessibilityLabel="Scores"
             >
-              <StackLayout
-                v-for="(piece, i) in rows"
-                :key="piece.id"
-                :class="{ 'library-divider': i > 0 }"
+              <GridLayout
+                v-for="(row, i) in rows"
+                :key="`${look}-${row[0]!.id}`"
+                :columns="Array(across).fill('*').join(', ')"
+                :class="{ 'library-divider': i > 0 && look !== 'pages' }"
               >
-                <PieceRow
+                <PieceTile
+                  v-for="(piece, n) in row"
+                  :key="piece.id"
+                  :col="n"
                   :piece="piece"
-                  :record="records.get(piece.id)"
+                  :look="look"
+                  :status="status(piece)"
+                  :width="PAGE_TILE"
+                  :playing="listen.now.value === piece.id"
+                  :loading="listen.now.value === piece.id && listen.loading.value"
+                  :current="picked?.id === piece.id"
                   :selected="choosing ? chosen.has(piece.id) || held(piece) : undefined"
                   :held="held(piece)"
                   :collections="collectionNames(collections, piece.id)"
-                  @open="open(piece)"
+                  :found="reason(piece)"
+                  @press="press(piece)"
+                  @listen="hear(piece)"
                 >
                   <template #menu>
                     <GridLayout
@@ -799,13 +926,30 @@ const choose = () => importer.value?.choose()
                       <Icon name="ellipsis" :size="20" class="library-row-more-glyph" />
                     </GridLayout>
                   </template>
-                </PieceRow>
-              </StackLayout>
-            </Panel>
+                </PieceTile>
+              </GridLayout>
+            </StackLayout>
           </template>
         </StackLayout>
       </ScrollView>
 
+      <PiecePreview
+        v-if="picked && previewing"
+        :piece="picked"
+        :at="pickedAt"
+        :count="shown.length"
+        @close="previewing = false"
+      />
+      <PlayerBar
+        v-if="picked && !choosing"
+        row="1"
+        :piece="picked"
+        :listen="listen"
+        @listen="hear(picked)"
+        @open="practise(picked)"
+        @preview="previewing = true"
+        @close="closePicked"
+      />
       <StageToast class="library-toast" />
       <StackLayout class="library-overlay" isPassThroughParentEnabled="true">
         <SelectionBar
@@ -823,6 +967,14 @@ const choose = () => importer.value?.choose()
       <!-- a Page holds one view, so the sheets' anchors sit here -->
       <ImportScore ref="importer" @imported="onImported" @open="practise" />
       <ChoiceSheet v-model:open="moreOpen" :items="moreItems" />
+      <ChoiceSheet v-model:open="sortOpen" title="Sort by" :items="sortItems" />
+      <FilterSheet
+        v-model:open="filtersOpen"
+        v-model:facets="facets"
+        :pieces="entries"
+        :search="search"
+        :count="shown.length"
+      />
       <ChoiceSheet
         v-model:open="collectSheet"
         title="Add to collection"
@@ -957,18 +1109,50 @@ const choose = () => importer.value?.choose()
 .library-stages {
   margin-top: 16;
 }
+.library-tools {
+  margin-top: 12;
+}
+.library-filters {
+  height: 44;
+  padding: 0 12;
+  border-radius: 8;
+  border-width: 1;
+  border-color: var(--hair);
+  background-color: var(--card);
+}
+.library-filters.on {
+  background-color: var(--accent-soft-solid);
+}
+.library-filters-text {
+  vertical-align: center;
+  color: var(--ink);
+}
+.library-filters.on .library-filters-text {
+  color: var(--accent);
+}
+.library-filters-label {
+  margin-left: 6;
+  font-family: Figtree-SemiBold;
+  font-size: 14;
+}
+.library-sort {
+  height: 44;
+  margin: 0 12;
+  horizontal-align: right;
+}
+.library-sort-label {
+  vertical-align: center;
+  font-family: Figtree-SemiBold;
+  font-size: 13;
+  color: var(--ink);
+}
+.library-sort-glyph {
+  margin-left: 4;
+  vertical-align: center;
+  color: var(--ink-2);
+}
 .library-first {
   margin-top: 28;
-}
-.library-featured {
-  margin-top: 24;
-}
-.library-heading {
-  margin-top: 28;
-  font-family: Figtree-Bold;
-  font-size: 18;
-  letter-spacing: -0.01;
-  color: var(--ink);
 }
 .library-accent {
   horizontal-align: center;
@@ -1012,11 +1196,17 @@ const choose = () => importer.value?.choose()
   margin-top: 64;
 }
 .library-list {
-  margin-top: 24;
-  padding: 4 16;
-}
-.library-list-headed {
   margin-top: 16;
+  border-radius: 12;
+  border-width: 1;
+  border-color: var(--hair);
+  background-color: var(--card);
+}
+/* pages stand on the page itself */
+.library-list.library-pages {
+  margin-top: 12;
+  border-width: 0;
+  background-color: transparent;
 }
 .library-divider {
   border-top-width: 1;

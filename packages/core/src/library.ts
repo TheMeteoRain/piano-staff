@@ -3,7 +3,7 @@ import { fileSize } from './import-score'
 import { pieceArranger } from './piece-details'
 import { placeOf } from './own-order'
 import type { Piece, PieceFacts, PieceStage } from './piece'
-import { practisedLabel, type PracticeRecord } from './practice-record'
+import type { PracticeRecord } from './practice-record'
 
 /** The Library's stage switch: one stage, or every piece. */
 export type LibraryStage = PieceStage | 'all'
@@ -122,37 +122,6 @@ export function factsLine(facts: PieceFacts | undefined, { tempo = true } = {}):
   return [facts?.keys[0], facts?.time, tempo && facts?.tempo && `${facts.tempo.bpm} bpm`]
     .filter(Boolean)
     .join(' · ')
-}
-
-const WEEKDAYS = 'Sun Mon Tue Wed Thu Fri Sat'.split(' ')
-
-/** A piece row's fact after "Measure n of N", short so both fit on a phone:
- * the last loop ("loop 9–12"), or the day the piece was last practised, never
- * the time: "today", "yesterday", the weekday within a week ("Mon"), then the
- * date ("12 Oct"). */
-export function rowFact(record: PracticeRecord, now = new Date()): string {
-  if (record.loop) return `loop ${record.loop.label}`
-  const at = new Date(record.practisedAt)
-  const days = Math.round((day(now) - day(at)) / 86_400_000)
-  if (days <= 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 7) return WEEKDAYS[at.getDay()]!
-  return practisedLabel(record.practisedAt, now)
-}
-
-/** The Continue panel's line after "Continue": where the learner is and
- * when they were last there ("measure 16 of 78 · today", "· 3 days ago"),
- * and the time on a piece practised today (", 19:10"), shown where there's
- * room. */
-export function continueLine(
-  record: PracticeRecord,
-  now = new Date(),
-): { detail: string; time: string } {
-  const [when, time] = practisedLabel(record.practisedAt, now).split(', ')
-  return {
-    detail: `measure ${record.bar} of ${record.lastBar} · ${when!.charAt(0).toLowerCase()}${when!.slice(1)}`,
-    time: time ? `, ${time}` : '',
-  }
 }
 
 /** The pieces the library shows for a search, a stage and a sort order.

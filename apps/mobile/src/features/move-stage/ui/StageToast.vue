@@ -97,7 +97,7 @@ function onTouch(e: TouchGestureEventData) {
     @loaded="enter"
     @touch="onTouch"
   >
-    <Icon col="0" :name="toast.icon ?? 'flag'" :size="16" class="stage-toast-icon" />
+    <Icon col="0" :name="toast.icon ?? 'folder-input'" :size="16" class="stage-toast-icon" />
     <Label
       col="1"
       :text="toast.message"

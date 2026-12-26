@@ -5,13 +5,25 @@ import type { NoteLook } from '../staff-notes'
  * themselves (the native apps). */
 export interface ThumbnailImages {
   /** A local image source (file path) for a piece as saved, its edits
-   * applied: the first four bars of its piano staves, engraved once and kept
+   * applied: the first bars of its piano staves, engraved once and kept
    * on the device. Notation is in the White Paper colours, or with `dark` in the
    * dark theme's (Match theme in dark mode). */
   image(
     piece: Pick<Piece, 'id' | 'scoreHash' | 'edits'>,
     options?: { dark?: boolean },
   ): Promise<string>
+  /** The same for the score's first page as printed, without its title. */
+  page(
+    piece: Pick<Piece, 'id' | 'scoreHash' | 'edits'>,
+    options?: { dark?: boolean },
+  ): Promise<string>
+  /** Page `at` (from 0; the last one when there are fewer) of a score as
+   * printed, as a data URI, and how many pages it has; not kept. The first call engraves the whole score. */
+  sheet(
+    piece: Pick<Piece, 'id' | 'scoreHash' | 'edits'>,
+    at: number,
+    options?: { dark?: boolean },
+  ): Promise<{ src: string; pages: number }>
   /** Forgets the images of a score no longer on the device. */
   remove(scoreHash: string): Promise<void>
   /** The same image of a score file not in the library yet (the import

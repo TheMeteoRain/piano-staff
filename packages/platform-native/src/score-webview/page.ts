@@ -4,13 +4,15 @@
 // files arrive as base64, since the bridge carries only strings.
 import createVerovioModule from 'verovio/wasm'
 import { VerovioToolkit } from 'verovio/esm'
-import type {
-  ExportFormat,
-  Layout,
-  NotationRenderer,
-  PageImageType,
-  PageView,
-  SnippetHead,
+import {
+  clip,
+  type ExportFormat,
+  type Layout,
+  type NotationRenderer,
+  type PageImageType,
+  type PageView,
+  type Player,
+  type SnippetHead,
 } from '@piano-staff/core'
 import {
   engraver,
@@ -18,7 +20,7 @@ import {
   notePositions,
   renderPage,
 } from '@piano-staff/engine'
-import { smplrNoteSound } from '@piano-staff/engine/player'
+import { smplrNoteSound, smplrPlayer } from '@piano-staff/engine/player'
 import { browserScoreExporter } from '@piano-staff/platform-web/score-exporter'
 import { base64 as toBase64 } from '../score-webview-host'
 import { practiceSheet, readFile } from './practice'
@@ -40,6 +42,10 @@ const exporter = browserScoreExporter({
 // a piece's formats come one after another with the same file; the same
 // buffer lets the exporter engrave it once for them
 let exported: { base64: string; file: ArrayBuffer } | undefined
+// a score's printed pages, turned one at a time in the Library's preview
+let printed: { base64: string; pages: string[] } | undefined
+// plays a score's opening in the Library
+let listening: Player | undefined
 let verovioMs = 0
 void toolkits.then(() => (verovioMs = performance.now() - started))
 
@@ -68,6 +74,24 @@ const score = {
       })
     },
     play: (pitches: number[]) => noteSound.play(pitches),
+  },
+
+  /** The start of a score, for the app's Listening adapter: `start` plays its
+   * first `ms` and answers with how long that is. */
+  listen: {
+    async start(base64: string, ms: number) {
+      const { playback } = (await engrave).load(bytes(base64))
+      const part = clip(playback, ms)
+      listening ??= smplrPlayer('piano', readFile)
+      await listening.load(part)
+      listening.play(0)
+      return part.durationMs
+    },
+    state: () => ({
+      position: listening?.position() ?? 0,
+      playing: listening?.playing() ?? false,
+    }),
+    stop: () => listening?.stop(),
   },
 
   /** Engraves page 1 of a score into the page. */
@@ -172,10 +196,36 @@ const score = {
   /** The staff thumbnail on white paper (or in the dark theme's colours),
    * as a PNG (base64) `width` CSS px wide, for the app's ThumbnailImages
    * adapter. */
-  async thumbnailPng(base64: string, width: number, dark = false) {
+  async thumbnailPng(
+    base64: string,
+    width: number,
+    dark = false,
+    bars?: [number, number],
+  ) {
     const [note, staff] = notationRoles(dark, '--note', '--staff')
-    const svg = (await engrave).thumbnail(bytes(base64))
+    const svg = (await engrave).thumbnail(bytes(base64), bars)
     return toPng(coloured(svg, note, staff), width)
+  },
+
+  /** The first page as printed, the same way. */
+  async firstPagePng(base64: string, width: number, dark = false) {
+    const [note, staff] = notationRoles(dark, '--note', '--staff')
+    const svg = (await engrave).firstPage(bytes(base64))
+    return toPng(coloured(svg, note, staff), width)
+  },
+  /** Page `at` (from 0) as printed, the same way, and how many there are. */
+  async sheetPng(base64: string, at: number, width: number, dark = false) {
+    if (printed?.base64 !== base64)
+      printed = {
+        base64,
+        pages: (await engrave).printed(bytes(base64)).pages,
+      }
+    const [note, staff] = notationRoles(dark, '--note', '--staff')
+    const { pages } = printed
+    return {
+      png: await toPng(coloured(pages[Math.min(at, pages.length - 1)]!, note, staff), width),
+      pages: pages.length,
+    }
   },
 
   /** A drill staff (an MEI snippet) on white paper (or in the dark theme's

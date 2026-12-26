@@ -9,7 +9,7 @@ appId: fi.akash.piano.mobile
     clearState: true
 
 # a piece to collect
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -27,11 +27,6 @@ appId: fi.akash.piano.mobile
 - waitForAnimationToEnd
 - tapOn:
     id: 'tab-collections'
-- extendedWaitUntil:
-    visible: 'All collections, 0'
-    timeout: 5000
-- tapOn: 'All collections, 0'
-- waitForAnimationToEnd
 - assertVisible: 'No collections yet'
 
 # a collection made on its own opens, empty
@@ -50,15 +45,18 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Add to Recital in May'
 - assertVisible: 'Scheiden und Meiden added to Recital in May'
 - assertVisible: '1 score · a collection'
-- extendedWaitUntil:
-    visible: 'Scheiden und Meiden, .*Johannes Brahms.*, F major or D minor · 3/4 · 80 bpm, .*'
-    timeout: 20000
+- assertVisible: 'Scheiden und Meiden, Johannes Brahms, .*'
 
-# back on the Collections screen, the row and its star
+# back on the Collections screen, its fan and its star
+# (the message covers the way back until it goes)
+- extendedWaitUntil:
+    notVisible: 'Undo'
+    timeout: 15000
 - tapOn: 'Collections'
 - waitForAnimationToEnd
 - assertVisible: '1 collection · a score can be in several'
 - assertVisible: 'Recital in May, 1 score'
+- takeScreenshot: collections
 - tapOn: 'Star Recital in May'
 
 # the starred collection lists in the tab's sheet and opens from it
@@ -82,7 +80,7 @@ appId: fi.akash.piano.mobile
 # the Library row carries the collection mark; a piece's sheet names it
 - tapOn: 'Library'
 - tapOn: 'Backlog 1'
-- assertVisible: 'Scheiden und Meiden, In 1 collection: Spring Recital in May.*'
+- assertVisible: 'Scheiden und Meiden, .*In 1 collection: Spring Recital in May'
 - tapOn: 'More for Scheiden und Meiden'
 - waitForAnimationToEnd
 - tapOn: 'Add to collection, Spring Recital in May'

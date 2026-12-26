@@ -8,7 +8,7 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -51,10 +51,7 @@ appId: fi.akash.piano.mobile
 - assertNotVisible: 'Choose one or more formats.*'
 
 # several pieces from the choosing bar
-# the + opens Import's choice
 - tapOn: 'Import'
-- waitForAnimationToEnd
-- tapOn: 'Choose a MusicXML file'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -67,10 +64,9 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     visible: '2 scores.*'
     timeout: 30000
-# the Library opens on Learning; both pieces are in Backlog
 - tapOn: 'All 2'
 - tapOn: 'More'
-- tapOn: 'Select'
+- tapOn: 'Select.*'
 - tapOn: 'Select all.*'
 - tapOn: 'Export…'
 - waitForAnimationToEnd

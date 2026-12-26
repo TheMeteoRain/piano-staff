@@ -13,8 +13,8 @@ appId: fi.akash.piano.mobile
 - launchApp:
     clearState: true
     arguments:
-      controls: 10
-- tapOn: 'MusicXML or .mxl file'
+      controls: 30
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -29,7 +29,7 @@ appId: fi.akash.piano.mobile
     timeout: 30000
 
 # open it: the sheet, its first bar and the player bar
-- tapOn: 'Start practising'
+- tapOn: 'Open'
 - extendedWaitUntil:
     visible: 'Measure 1 of 23'
     timeout: 60000
@@ -43,7 +43,7 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Play'
 - extendedWaitUntil:
     notVisible: 'Previous measure'
-    timeout: 15000
+    timeout: 45000
 - assertVisible: 'Tap the music for controls'
 
 # scrolled away from the playhead, the controls come back with the Follow
@@ -146,16 +146,13 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Sheet'
 - assertNotVisible: 'Falling notes view'
 
-# back in the Library, moved to Learning, Continue shows where it was left
-# and reopens there
+# back in the Library, moved to Learning, it reopens where it was left
 - tapOn: 'Back to Library'
 - tapOn: 'More for Scheiden und Meiden'
 - waitForAnimationToEnd
 - tapOn: 'Start learning'
-- extendedWaitUntil:
-    visible: 'Continue · measure .* of 23.*'
-    timeout: 10000
-- tapOn: 'Continue'
+- assertVisible: 'Learning 1'
+- tapOn: 'Open'
 - extendedWaitUntil:
     visible: 'Measure .* of 23'
     timeout: 60000

@@ -1,5 +1,5 @@
 # The phone shell: the four tabs (Library, Exercises, Progress, Collections),
-# the Collections tab's sheet, and Library -> Profile -> Settings and back.
+# the empty Collections page, and Library -> Profile -> Settings and back.
 # Run with an emulator or device connected: pnpm --filter mobile test:e2e
 appId: fi.akash.piano.mobile
 ---
@@ -12,14 +12,8 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Progress'
 - assertVisible: 'Progress'
 
-# Collections opens its sheet over the page
+# Collections opens its page while there are none
 - tapOn: 'Collections'
-- waitForAnimationToEnd
-- assertVisible: 'Star a collection to keep it here'
-- assertVisible: 'All collections, 0'
-- assertVisible: 'New collection…'
-- tapOn: 'All collections, 0'
-- waitForAnimationToEnd
 - assertVisible: 'No collections yet'
 - assertVisible: 'Keep scores together'
 

@@ -120,7 +120,7 @@ appId: fi.akash.piano.mobile
 
 # Practice: wait mode, switched on in the hands tool
 - tapOn: 'Library'
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -131,9 +131,9 @@ appId: fi.akash.piano.mobile
     timeout: 30000
 - tapOn: 'Add to library'
 - extendedWaitUntil:
-    visible: 'Start practising'
+    visible: 'Open'
     timeout: 30000
-- tapOn: 'Start practising'
+- tapOn: 'Open'
 - extendedWaitUntil:
     visible: 'Play'
     timeout: 60000

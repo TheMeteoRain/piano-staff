@@ -58,6 +58,7 @@ export const GLYPHS = {
   bookmark: '\u{e060}',
   'list-checks': '\u{e1d0}',
   flag: '\u{e0d1}',
+  'folder-input': '\u{e334}',
   'trash-2': '\u{e18e}',
   file: '\u{e0c0}',
   'keyboard-music': '\u{e560}',

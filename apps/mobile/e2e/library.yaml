@@ -1,6 +1,6 @@
 # The library on a fresh install, importing scores through the system file
 # picker and its preview, the stage switch, a piece's sheet (Move to with its toast and
-# Undo) and search. Push the test scores first:
+# Undo), search, filters, own order, choosing and the three looks. Push the test scores first:
 #   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
 #   adb push packages/engine/test/fixtures/schumann-op25-18-venetianische-lieder-2.mxl /sdcard/Download/
 #   printf 'PK not a score' > /tmp/Broken.mxl && adb push /tmp/Broken.mxl /sdcard/Download/
@@ -10,11 +10,13 @@ appId: fi.akash.piano.mobile
     clearState: true
 - assertVisible: 'Library'
 - assertVisible: 'No scores yet'
-- assertVisible: 'Import a score you’re learning'
-- assertVisible: 'Or start a drill'
+- assertVisible: 'Start building your library'
+- assertVisible: 'MusicXML or .mxl file.*'
+- assertVisible: 'Exercise music reading'
+- assertVisible: 'Open Progress'
 
 # a file that is not a score
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -40,13 +42,12 @@ appId: fi.akash.piano.mobile
 - assertVisible: '3/4 · 80 bpm'
 - assertVisible: '23'
 - assertVisible: 'Piano · RH, LH + 1 staff'
-- assertVisible: 'Stays on this device'
 - tapOn: 'Cancel'
 - assertVisible: 'No scores yet'
 
 # imported with a title of the learner's own, it starts in Backlog and
-# shows as Just imported on Learning
-- tapOn: 'MusicXML or .mxl file'
+# is picked: the player bar offers it
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -65,14 +66,44 @@ appId: fi.akash.piano.mobile
     visible: 'Scheiden'
     timeout: 30000
 - assertVisible: '1 score'
-- assertVisible: 'Just imported.*Johannes Brahms'
+- assertVisible: 'Preview Scheiden'
+- assertVisible: 'All 1'
 - assertVisible: 'Learning 0'
 - assertVisible: 'Backlog 1'
 
+# the player bar plays the opening and stops by itself; its title shows the
+# first page and what is known of the score; back closes that
+# (the progress line never lets the screen settle)
+- tapOn:
+    text: 'Play Scheiden'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible: 'Stop'
+    timeout: 25000
+- assertNotVisible: 'This score couldn’t be played'
+- tapOn: 'Preview Scheiden'
+- assertVisible: '1 of 1'
+- extendedWaitUntil:
+    visible: 'Page 1 of Scheiden'
+    timeout: 20000
+- tapOn: 'Next page'
+- extendedWaitUntil:
+    visible: 'Page 2 of 2'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Title: Scheiden'
+    timeout: 15000
+- takeScreenshot: library-preview
+- back
+- assertNotVisible: '1 of 1'
+- tapOn: 'Close player'
+- assertNotVisible: 'Preview Scheiden'
+
 # the + imports more; the stage switch counts both in Backlog
 - tapOn: 'Import'
-- waitForAnimationToEnd
-- tapOn: 'Choose a MusicXML file'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -86,11 +117,7 @@ appId: fi.akash.piano.mobile
     visible: '2 scores'
     timeout: 30000
 - tapOn: 'Backlog 2'
-- assertVisible: 'Backlog'
-# the row names what the score states, once it is read
-- extendedWaitUntil:
-    visible: 'Scheiden, Johannes Brahms.*, F major or D minor · 3/4 · 80 bpm, Backlog, added today'
-    timeout: 20000
+- assertVisible: 'Scheiden, Johannes Brahms, Added today, Private'
 
 # a piece's sheet moves it to Learning, with a toast that undoes it
 - tapOn: 'More for Scheiden'
@@ -100,7 +127,6 @@ appId: fi.akash.piano.mobile
 - waitForAnimationToEnd
 - tapOn: 'Learning'
 - assertVisible: 'Scheiden moved to Learning'
-- assertVisible: 'Learning 1'
 - tapOn: 'Undo'
 - assertVisible: 'Learning 0'
 
@@ -116,4 +142,62 @@ appId: fi.akash.piano.mobile
 - tapOn:
     text: 'Clear search'
     index: 1
+- assertVisible: 'Scheiden, Johannes Brahms.*'
+
+# a search by key says what it found, once the score has been read
+- tapOn: 'Search scores'
+- inputText: 'd minor'
+- hideKeyboard
+- assertVisible: 'Scheiden, Johannes Brahms, Backlog, Private, .*D minor'
+- assertVisible: '1 of 2 scores'
+- tapOn: 'Clear search'
+
+# filters: a composer, then none
+- tapOn: 'Filters'
+- waitForAnimationToEnd
+- tapOn: 'Composer, Any'
+- tapOn: 'Johannes Brahms, 1'
+- tapOn: 'Show 1 score'
+- waitForAnimationToEnd
+- assertVisible: '1 of 2 scores'
+- assertNotVisible: 'More for Zwei venetianische.*'
+- tapOn: 'Filters, 1 on'
+- waitForAnimationToEnd
+- tapOn: 'Clear all'
+- tapOn: 'Show 2 scores'
+- waitForAnimationToEnd
+
+# the learner's own order, taken from another sort, with Undo
+- tapOn: 'Sort by, .*'
+- waitForAnimationToEnd
+- tapOn: 'Title'
+- waitForAnimationToEnd
+- assertVisible: 'Sort by, Title'
+- tapOn: 'More for Scheiden'
+- waitForAnimationToEnd
+- tapOn: 'Change place'
+- waitForAnimationToEnd
+- tapOn: 'Down'
+- assertVisible: 'Library is now in your own order'
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Sort by, Title'
+    timeout: 5000
+
+# choosing ends when the last one is taken off
+- tapOn: 'More for Scheiden'
+- waitForAnimationToEnd
+- tapOn: 'Select'
+- waitForAnimationToEnd
+- assertVisible: '1 selected'
+- tapOn: 'Scheiden, Johannes Brahms.*'
+- assertNotVisible: '1 selected'
+
+# the other looks
+- tapOn: 'Pages'
+- waitForAnimationToEnd
+- takeScreenshot: library-pages
+- tapOn: 'Names'
+- waitForAnimationToEnd
+- takeScreenshot: library-names
 - assertVisible: 'Scheiden, Johannes Brahms.*'

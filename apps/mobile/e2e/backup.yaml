@@ -8,7 +8,7 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -114,4 +114,4 @@ appId: fi.akash.piano.mobile
     visible: 'Backlog 1'
     timeout: 20000
 - tapOn: 'Backlog 1'
-- assertVisible: 'Scheiden und Meiden, In 1 collection: Recital in May.*'
+- assertVisible: 'Scheiden und Meiden, .*In 1 collection: Recital in May'

@@ -1,35 +1,31 @@
 <script setup lang="ts">
-// The library before the first import (DESIGN.md, Every way in), as the web
-// phone's option rows: each way to bring in a piece the phone app has, a
-// MusicXML file, photos of printed music and a PDF. Writing a new piece
-// needs the editor, which the phone app doesn't have.
+// The library before the first import (DESIGN.md, Every way in), as on the
+// web phone: the ways to bring in a score that this app has, a card each. The
+// cards only say what is possible; the header's + does all of it, now as
+// later.
 import { Icon, type IconName } from '@/shared/ui/icon'
 
 const props = defineProps<{
   /** photos and PDFs can be read here */
   photos: boolean
 }>()
-const emit = defineEmits<{ file: []; photos: []; pdf: [] }>()
 
-const ALL_WAYS: { icon: IconName; name: string; line: string; run: () => void }[] =
+const ALL_WAYS: { icon: IconName; name: string; line: string }[] =
   [
     {
-      icon: 'file',
+      icon: 'file-text',
       name: 'MusicXML or .mxl file',
       line: 'From any notation app: look for Export, then MusicXML.',
-      run: () => emit('file'),
     },
     {
       icon: 'image',
       name: 'Photos of printed music',
       line: 'Take or choose photos; Maestro transcribes them.',
-      run: () => emit('photos'),
     },
     {
-      icon: 'file-text',
+      icon: 'file',
       name: 'A PDF',
       line: 'Printed music, page by page.',
-      run: () => emit('pdf'),
     },
   ]
 const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
@@ -38,24 +34,17 @@ const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
 <template>
   <StackLayout>
     <Label
-      text="Import a score you’re learning"
+      text="Start building your library"
       textWrap="true"
       class="first-import-title"
-    />
-    <Label
-      text="Choose one way in."
-      textWrap="true"
-      class="first-import-line"
     />
     <GridLayout
       v-for="way in WAYS"
       :key="way.name"
-      columns="40, *, auto"
+      columns="40, *"
       class="first-import-way"
       accessible="true"
-      accessibilityRole="button"
-      :accessibilityLabel="way.name"
-      @tap="way.run"
+      :accessibilityLabel="`${way.name}. ${way.line}`"
     >
       <GridLayout col="0" class="first-import-tile">
         <Icon :name="way.icon" :size="18" class="first-import-glyph" />
@@ -64,12 +53,6 @@ const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
         <Label :text="way.name" class="first-import-name" />
         <Label :text="way.line" textWrap="true" class="first-import-about" />
       </StackLayout>
-      <Icon
-        col="2"
-        name="chevron-right"
-        :size="16"
-        class="first-import-chevron"
-      />
     </GridLayout>
   </StackLayout>
 </template>
@@ -81,12 +64,6 @@ const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
   letter-spacing: -0.02;
   color: var(--ink);
 }
-.first-import-line {
-  margin-top: 12;
-  margin-bottom: 10;
-  font-size: 15;
-  color: var(--ink-2);
-}
 .first-import-way {
   min-height: 64;
   margin-top: 10;
@@ -95,7 +72,6 @@ const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
   border-width: 1;
   border-color: var(--hair);
   background-color: var(--card);
-  box-shadow: var(--elevation-rest);
 }
 .first-import-tile {
   width: 40;
@@ -121,10 +97,6 @@ const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
 .first-import-about {
   margin-top: 2;
   font-size: 13;
-  color: var(--ink-2);
-}
-.first-import-chevron {
-  vertical-align: center;
   color: var(--ink-2);
 }
 </style>

@@ -31,6 +31,13 @@ export interface Adapters {
   notation: NotationRenderer
   midi: MidiInput
   noteSound: NoteSound
+  /** Plays the start of a score from a list. */
+  listening: {
+    /** Resolves with how long the part played is, once it sounds. */
+    start(file: ArrayBuffer, ms: number): Promise<number>
+    state(): Promise<{ position: number; playing: boolean }>
+    stop(): void
+  }
   thumbnails: ThumbnailImages
   exporter: ScoreExporter
   files: FilePicker

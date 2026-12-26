@@ -6,6 +6,12 @@ export function fakeThumbnailImages(): ThumbnailImages {
   return {
     image: async (piece) =>
       `fake://thumbnails/${piece.scoreHash}-${piece.edits}.png`,
+    page: async (piece) =>
+      `fake://pages/${piece.scoreHash}-${piece.edits}.png`,
+    sheet: async (piece, at) => ({
+      src: `fake://sheets/${piece.scoreHash}-${at}.png`,
+      pages: 1,
+    }),
     remove: async () => {},
     preview: async (file) => `fake://previews/${file.byteLength}.png`,
     snippet: async (mei) => ({

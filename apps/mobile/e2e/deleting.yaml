@@ -9,7 +9,7 @@ appId: fi.akash.piano.mobile
     clearState: true
 
 # two pieces and a collection with one of them
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -24,8 +24,6 @@ appId: fi.akash.piano.mobile
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn: 'Import'
-- waitForAnimationToEnd
-- tapOn: 'Choose a MusicXML file'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -61,7 +59,7 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     visible: 'Backlog 2'
     timeout: 5000
-- assertVisible: 'Scheiden und Meiden, In 1 collection: Recital in May.*'
+- assertVisible: 'Scheiden und Meiden, .*In 1 collection: Recital in May'
 
 # several with one Undo; the bin is off with nothing chosen
 - tapOn: 'More'
@@ -80,7 +78,7 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     visible: 'Backlog 2'
     timeout: 5000
-- assertVisible: 'Scheiden und Meiden, In 1 collection: Recital in May.*'
+- assertVisible: 'Scheiden und Meiden, .*In 1 collection: Recital in May'
 
 # a collection, deleted on its page: Collections shows the toast
 - tapOn:
@@ -136,5 +134,5 @@ appId: fi.akash.piano.mobile
 - tapOn:
     id: 'tab-collections'
 - extendedWaitUntil:
-    visible: 'All collections, 0'
+    visible: 'No collections yet'
     timeout: 5000

@@ -9,6 +9,7 @@ import {
   STAGES,
   stageLabel,
   type Piece,
+  type PieceChanges,
   type PieceStage,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
@@ -21,7 +22,7 @@ export const TOAST_MS = 4000
 export interface StageToast {
   /** "Minuet in G moved to Done", "3 pieces moved to Backlog" */
   message: string
-  /** the flag when left out; the toast after adding pieces to a collection
+  /** the move icon when left out; the toast after adding pieces to a collection
    * draws the collection's icon, a deletion's the bin */
   icon?: IconName
   /** tells one move's toast from the next */
@@ -72,16 +73,23 @@ export function offerUndo({
   }
 }
 
-/** Moves pieces between stages; `changed` runs after a move or its Undo. */
-export function useMoveStage(changed: () => void) {
+/** A piece and where it goes. */
+interface Move {
+  piece: Piece
+  to: Pick<PieceChanges, 'stage' | 'place'>
+}
+
+/** Moves pieces between stages, and in the learner's order; `changed` gets the pieces as stored after
+ * a move or its Undo. */
+export function useMoveStage(changed: (pieces: Piece[]) => void | Promise<void>) {
   const { scores } = useAdapters()
 
-  async function store(moved: { piece: Piece; stage: PieceStage }[]) {
-    await Promise.all(
-      moved.map(({ piece, stage }) => scores.update(piece.id, { stage })),
+  async function store(moved: Move[]) {
+    const updated = await Promise.all(
+      moved.map(({ piece, to }) => scores.update(piece.id, to)),
     )
     libraryChanges.value++
-    changed()
+    await changed(updated)
   }
 
   /** Moves the pieces not already there to the stage, with a toast
@@ -89,14 +97,35 @@ export function useMoveStage(changed: () => void) {
   async function moveTo(pieces: Piece[], stage: PieceStage) {
     const moving = pieces.filter((p) => p.stage !== stage)
     if (moving.length === 0) return
-    await store(moving.map((piece) => ({ piece, stage })))
+    await arrange(
+      moving.map((piece) => ({ piece, to: { stage } })),
+      `${moving.length === 1 ? moving[0]!.title : `${moving.length} scores`} moved to ${stageLabel(stage)}`,
+    )
+  }
+
+  /** Changes the pieces' stages and places; `message` shows a toast whose
+   * Undo puts each back, after `undone`. */
+  async function arrange(moved: Move[], message?: string, undone?: () => unknown) {
+    await store(moved)
+    if (!message) return
     offerUndo({
-      message: `${moving.length === 1 ? moving[0]!.title : `${moving.length} scores`} moved to ${stageLabel(stage)}`,
-      undo: () => store(moving.map((piece) => ({ piece, stage: piece.stage }))),
+      message,
+      undo: async () => {
+        await undone?.()
+        await store(
+          moved.map(({ piece, to }) => ({
+            piece,
+            to: {
+              ...('stage' in to && { stage: piece.stage }),
+              ...('place' in to && { place: piece.place }),
+            },
+          })),
+        )
+      },
     })
   }
 
-  return { moveTo }
+  return { moveTo, arrange }
 }
 
 /** The three stages as choices, the current one checked (none when the

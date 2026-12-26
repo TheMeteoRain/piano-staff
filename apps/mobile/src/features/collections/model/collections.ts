@@ -61,6 +61,11 @@ export function useCollections() {
       await store.update(collection.id, { starred: on })
       await refresh()
     },
+    /** Puts its pieces in another order. */
+    async arrange(collection: Collection, pieceIds: string[]) {
+      await store.update(collection.id, { pieceIds })
+      await refresh()
+    },
     /** Puts the pieces in the collection, or takes them out. */
     async toggle(collection: Collection, pieces: Piece[], on: boolean) {
       await store.update(collection.id, {

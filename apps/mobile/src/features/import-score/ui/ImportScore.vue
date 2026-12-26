@@ -325,17 +325,6 @@ defineExpose({
           </GridLayout>
         </StackLayout>
       </ScrollView>
-      <StackLayout
-        orientation="horizontal"
-        horizontalAlignment="center"
-        class="preview-local"
-      >
-        <Icon name="lock-keyhole" :size="14" class="preview-meta" />
-        <Label
-          text="Stays on this device"
-          class="preview-meta preview-local-text"
-        />
-      </StackLayout>
       <Button label="Add to library" class="preview-add" @press="add" />
     </StackLayout>
 
@@ -545,12 +534,6 @@ defineExpose({
 .preview-fact-more {
   font-family: Figtree-Regular;
   color: var(--ink-2);
-}
-.preview-local {
-  margin-top: 16;
-}
-.preview-local-text {
-  margin-left: 6;
 }
 .preview-add {
   margin-top: 10;

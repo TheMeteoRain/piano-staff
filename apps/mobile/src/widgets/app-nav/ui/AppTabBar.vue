@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Phone tab bar: the four places over the home indicator, as on web.
 // Collections opens its sheet over the page (the starred collections, All
-// collections, New collection…) and looks current while the Collections
-// tab shows.
+// collections, New collection…), or its page while there are none, and looks
+// current while the Collections tab shows.
 import { ref } from 'nativescript-vue'
+import { useCollections } from '@/features/collections'
 import { Icon } from '@/shared/ui/icon'
 import { TABS, type Tab } from '../model/tabs'
 import CollectionsSheet from './CollectionsSheet.vue'
@@ -12,8 +13,10 @@ defineProps<{ active: Tab['id'] }>()
 const columns = TABS.map(() => '*').join(', ')
 const emit = defineEmits<{ select: [id: Tab['id']] }>()
 const sheet = ref(false)
+const { list: collections } = useCollections()
 const tap = (id: Tab['id']) =>
-  id === 'collections' ? (sheet.value = true) : emit('select', id)
+  id === 'collections' && collections.value.length > 0
+    ? (sheet.value = true) : emit('select', id)
 </script>
 
 <template>

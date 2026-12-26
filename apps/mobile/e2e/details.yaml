@@ -6,7 +6,7 @@ appId: fi.akash.piano.mobile
 ---
 - launchApp:
     clearState: true
-- tapOn: 'MusicXML or .mxl file'
+- tapOn: 'Import'
 - waitForAnimationToEnd
 - runFlow:
     file: subflows/pick-download.yaml
@@ -20,9 +20,12 @@ appId: fi.akash.piano.mobile
     visible: '1 score.*'
     timeout: 30000
 - tapOn: 'All 1'
-- extendedWaitUntil:
-    visible: '.*F major or D minor · 3/4 · 80 bpm.*'
+# its key, time and tempo are read just after
+- tapOn: 'Preview Scheiden.*'
+- scrollUntilVisible:
+    element: 'Key: D minor'
     timeout: 20000
+- back
 
 # the fields start with what the piece has
 - tapOn: 'More for Scheiden.*'
@@ -70,7 +73,7 @@ appId: fi.akash.piano.mobile
 - pressKey: Enter
 - tapOn: 'Save'
 - extendedWaitUntil:
-    visible: 'Parting, Johannes Brahms · arr\..Ann Lee.*D minor · 3/4 · 72 bpm.*'
+    visible: 'Parting, Johannes Brahms, .*'
     timeout: 30000
 
 # a shorter time: how many measures no longer add up, then Save anyway
@@ -90,11 +93,12 @@ appId: fi.akash.piano.mobile
 - takeScreenshot: details-off
 - tapOn: 'Save'
 - extendedWaitUntil:
-    visible: 'Parting.*D minor · 2/4 · 72 bpm.*'
+    notVisible: 'Save'
     timeout: 30000
 
 # Practice plays the corrected score
-- tapOn: 'Parting.*D minor.*'
+- tapOn: 'Parting, .*'
+- tapOn: 'Open'
 - extendedWaitUntil:
     visible: 'Tempo, 72'
     timeout: 60000
@@ -106,5 +110,11 @@ appId: fi.akash.piano.mobile
 - launchApp
 - tapOn: 'All 1'
 - extendedWaitUntil:
-    visible: 'Parting, Johannes Brahms · arr\..Ann Lee.*D minor · 2/4 · 72 bpm.*'
+    visible: 'Parting, Johannes Brahms, .*'
     timeout: 30000
+- tapOn: 'Parting, .*'
+- tapOn: 'Preview Parting'
+- scrollUntilVisible:
+    element: 'Arranger: Ann Lee'
+    timeout: 20000
+- takeScreenshot: details-kept

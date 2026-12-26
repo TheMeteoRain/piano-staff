@@ -1,12 +1,11 @@
 <script setup lang="ts">
 // The Collections screen on the phone (FEATURES.md › Organising the Library
 // › The Collections screen), as on the web phone: the title with a 44pt +
-// (New collection), how many collections there are, and one card listing
-// them, oldest first. A 68pt row shows the collection's tile, name and how
-// many scores it holds; only that part opens it, so a tap that misses it
-// never does. A 44pt star follows after a gap (starred ones list in the
-// Collections tab's sheet). The list ends with a New collection… row. With
-// no collections a card says what they are for.
+// (New collection), how many collections there are, and each collection as a
+// small fan of its first pages over its name and how many scores it holds,
+// oldest first, two beside each other. The fan and the name open it. A 44pt
+// star sits beside the name (starred ones list in the Collections tab's
+// sheet). With no collections a card says what they are for.
 import { computed, ref, watch } from 'nativescript-vue'
 import {
   collectionPieces,
@@ -15,6 +14,8 @@ import {
   type Collection,
   type Piece,
 } from '@piano-staff/core'
+import { Screen } from '@nativescript/core'
+import { FirstPage } from '@/entities/piece'
 import {
   openCollection,
   openNewCollection,
@@ -39,11 +40,41 @@ const readPieces = async () => (pieces.value = await scores.list())
 watch(libraryChanges, readPieces, { immediate: true })
 watch(activeTab, (tab) => tab === 'collections' && void readPieces())
 const count = (c: Collection) => collectionPieces(c, pieces.value).length
+// two beside each other, at least
+const ROOM = Screen.mainScreen.widthDIPs - 32
+const ACROSS = Math.max(2, Math.floor(ROOM / 220))
+const rows = computed(() =>
+  Array.from({ length: Math.ceil(collections.value.length / ACROSS) }, (_, i) =>
+    collections.value.slice(i * ACROSS, (i + 1) * ACROSS),
+  ),
+)
+// how each page of a fan lies: shifted and turned
+const FANS = [
+  [[0, 0]],
+  [
+    [-16, -4],
+    [16, 4],
+  ],
+  [
+    [-30, -7],
+    [30, 7],
+    [0, 0],
+  ],
+] as const
+/** The first three pieces; the first lies on top, so it is drawn last. */
+function fan(c: Collection) {
+  const [top, ...under] = collectionPieces(c, pieces.value).slice(0, 3)
+  if (!top) return []
+  return [...under, top].map((piece, i, all) => {
+    const [x, turn] = FANS[all.length - 1]![i]!
+    return { piece, x, turn }
+  })
+}
 const summary = computed(() => collectionsSummary(collections.value.length))
 </script>
 
 <template>
-  <Page actionBarHidden="true" @navigatedTo="readPieces">
+  <Page actionBarHidden="true" androidOverflowEdge="bottom" @navigatedTo="readPieces">
     <GridLayout>
       <ScrollView>
         <StackLayout class="collections">
@@ -91,56 +122,60 @@ const summary = computed(() => collectionsSummary(collections.value.length))
             accessibilityLabel="Collections"
           >
             <GridLayout
-              v-for="(c, i) in collections"
-              :key="c.id"
-              columns="*, 44"
-              :class="['collections-row', { 'collections-divider': i > 0 }]"
+              v-for="row in rows"
+              :key="row[0]!.id"
+              :columns="Array(ACROSS).fill('*').join(', ')"
+              class="collections-row"
             >
-              <!-- only the tile and the name open it; the star keeps a gap -->
               <GridLayout
-                col="0"
-                columns="44, *"
-                class="collections-open"
-                accessible="true"
-                accessibilityRole="button"
-                :accessibilityLabel="`${c.name}, ${scoreCount(count(c))}`"
-                @tap="openCollection(c.id)"
+                v-for="(c, n) in row"
+                :key="c.id"
+                :col="n"
+                rows="184, auto"
               >
-                <GridLayout col="0" class="collections-tile">
-                  <Icon name="bookmark" :size="20" class="collections-accent" />
+                <GridLayout
+                  rowSpan="2"
+                  rows="184, auto"
+                  accessible="true"
+                  accessibilityRole="button"
+                  :accessibilityLabel="`${c.name}, ${scoreCount(count(c))}`"
+                  @tap="openCollection(c.id)"
+                >
+                  <GridLayout v-if="fan(c).length === 0" class="collections-tile">
+                    <Icon name="bookmark" :size="22" class="collections-none" />
+                  </GridLayout>
+                  <FirstPage
+                    v-for="{ piece, x, turn } in fan(c)"
+                    :key="piece.id"
+                    :piece="piece"
+                    :width="112"
+                    :height="150"
+                    :translateX="x"
+                    :rotate="turn"
+                    class="collections-page"
+                  />
+                  <StackLayout row="1" class="collections-text">
+                    <Label :text="c.name" textWrap="true" class="collections-name" />
+                    <Label :text="scoreCount(count(c))" class="collections-meta" />
+                  </StackLayout>
                 </GridLayout>
-                <StackLayout col="1" class="collections-text">
-                  <Label :text="c.name" textWrap="true" class="collections-name" />
-                  <Label :text="scoreCount(count(c))" class="collections-meta" />
-                </StackLayout>
+                <GridLayout
+                  row="1"
+                  class="collections-star"
+                  accessible="true"
+                  accessibilityRole="button"
+                  :accessibilityLabel="`Star ${c.name}`"
+                  :accessibilityState="c.starredAt ? 'checked' : 'unchecked'"
+                  @tap="star(c, !c.starredAt)"
+                >
+                  <Image
+                    v-if="c.starredAt"
+                    src="~/images/star-filled.png"
+                    class="collections-star-filled"
+                  />
+                  <Icon v-else name="star" :size="20" class="collections-star-off" />
+                </GridLayout>
               </GridLayout>
-              <GridLayout
-                col="1"
-                class="collections-star"
-                accessible="true"
-                accessibilityRole="button"
-                :accessibilityLabel="`Star ${c.name}`"
-                :accessibilityState="c.starredAt ? 'checked' : 'unchecked'"
-                @tap="star(c, !c.starredAt)"
-              >
-                <Image
-                  v-if="c.starredAt"
-                  src="~/images/star-filled.png"
-                  class="collections-star-filled"
-                />
-                <Icon v-else name="star" :size="20" class="collections-star-off" />
-              </GridLayout>
-            </GridLayout>
-            <GridLayout
-              columns="44, *"
-              class="collections-add collections-divider"
-              accessible="true"
-              accessibilityRole="button"
-              accessibilityLabel="New collection…"
-              @tap="openNewCollection()"
-            >
-              <Icon col="0" name="plus" :size="20" class="collections-add-glyph" />
-              <Label col="1" text="New collection…" class="collections-add-label" />
             </GridLayout>
           </StackLayout>
         </StackLayout>
@@ -219,43 +254,40 @@ const summary = computed(() => collectionsSummary(collections.value.length))
   horizontal-align: center;
 }
 .collections-list {
-  margin-top: 24;
-  padding: 0 14;
-  border-radius: 12;
-  border-width: 1;
-  border-color: var(--hair);
-  background-color: var(--card);
-  box-shadow: var(--elevation-rest);
+  margin-top: 16;
 }
 .collections-row {
-  min-height: 68;
-}
-.collections-divider {
-  border-top-width: 1;
-  border-color: var(--hair);
-}
-.collections-open {
-  margin-right: 8;
-  padding: 10 0;
+  margin-bottom: 24;
 }
 .collections-tile {
-  width: 44;
-  height: 44;
-  border-radius: 8;
-  background-color: var(--accent-soft);
+  width: 112;
+  height: 150;
+  border-radius: 4;
+  border-width: 1.5;
+  border-color: var(--hair-strong);
+}
+.collections-none {
+  horizontal-align: center;
+  vertical-align: center;
+  color: var(--ink-2);
+}
+.collections-page {
+  horizontal-align: center;
   vertical-align: center;
 }
 .collections-text {
-  margin-left: 12;
-  vertical-align: center;
+  min-height: 44;
+  margin: 4 40 0 40;
 }
 .collections-name {
   font-family: Figtree-SemiBold;
   font-size: 16;
   letter-spacing: -0.01;
+  text-align: center;
   color: var(--ink);
 }
 .collections-meta {
+  text-align: center;
   margin-top: 2;
   font-size: 13;
   color: var(--ink-2);
@@ -264,7 +296,8 @@ const summary = computed(() => collectionsSummary(collections.value.length))
   width: 44;
   height: 44;
   border-radius: 8;
-  vertical-align: center;
+  horizontal-align: right;
+  vertical-align: top;
 }
 .collections-star-off {
   horizontal-align: center;
@@ -277,20 +310,5 @@ const summary = computed(() => collectionsSummary(collections.value.length))
   horizontal-align: center;
   vertical-align: center;
   tint-color: var(--accent);
-}
-.collections-add {
-  height: 60;
-}
-.collections-add-glyph {
-  horizontal-align: center;
-  vertical-align: center;
-  color: var(--accent);
-}
-.collections-add-label {
-  margin-left: 12;
-  vertical-align: center;
-  font-family: Figtree-Medium;
-  font-size: 16;
-  color: var(--accent);
 }
 </style>

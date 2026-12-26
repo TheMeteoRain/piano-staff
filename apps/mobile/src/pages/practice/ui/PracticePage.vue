@@ -317,7 +317,7 @@ function openFromMore(sheet: Ref<boolean>) {
 }
 const moreRows = computed(() => [
   {
-    icon: 'flag' as const,
+    icon: 'folder-input' as const,
     title: 'Move to',
     line: stageLine.value,
     open: () => openFromMore(stageSheet),

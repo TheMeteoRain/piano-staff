@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   addedLabel,
   baseName,
-  continueLine,
   factsLine,
   fileLabel,
   isScoreFileName,
@@ -17,7 +16,6 @@ import {
   pieceMeta,
   stageCounts,
   stageSort,
-  rowFact,
   type LibraryQuery,
   type PracticeRecord,
 } from '../src'
@@ -174,52 +172,6 @@ describe('factsLine', () => {
     expect(factsLine({ keys: [], time: '4/4' })).toBe('4/4')
     expect(factsLine({ keys: [] })).toBe('')
     expect(factsLine(undefined)).toBe('')
-  })
-})
-
-describe('rowFact', () => {
-  const now = new Date(2026, 9, 24, 9, 30)
-  const record = {
-    practisedAt: new Date(2026, 9, 23, 18).toISOString(),
-    loop: null,
-  } as PracticeRecord
-  it('names the last loop, short', () => {
-    expect(
-      rowFact({ ...record, loop: { from: 8, to: 11, label: '9–12' } }, now),
-    ).toBe('loop 9–12')
-  })
-  it('names the day the piece was practised when it has no loop, never the time', () => {
-    const at = (d: number, h = 18) =>
-      rowFact({ ...record, practisedAt: new Date(2026, 9, d, h).toISOString() }, now)
-    expect(at(24, 8)).toBe('today')
-    expect(at(23)).toBe('yesterday')
-    expect(at(19)).toBe('Mon')
-    expect(at(12)).toBe('12 Oct')
-  })
-})
-
-describe('continueLine', () => {
-  const now = new Date(2026, 9, 24, 9, 30)
-  const at = (d: number, h: number, m = 0) =>
-    continueLine(
-      {
-        bar: '16',
-        lastBar: '78',
-        practisedAt: new Date(2026, 9, d, h, m).toISOString(),
-      } as PracticeRecord,
-      now,
-    )
-  it('names the measure and the day, and the time when it was today', () => {
-    expect(at(24, 8, 5)).toEqual({
-      detail: 'measure 16 of 78 · today',
-      time: ', 08:05',
-    })
-    expect(at(23, 18)).toEqual({
-      detail: 'measure 16 of 78 · yesterday',
-      time: '',
-    })
-    expect(at(21, 18).detail).toBe('measure 16 of 78 · 3 days ago')
-    expect(at(12, 18).detail).toBe('measure 16 of 78 · 12 Oct')
   })
 })
 

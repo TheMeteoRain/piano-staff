@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The stage switch, the Library's first control (FEATURES.md › Organising
 // the Library › Stages), as on the web phone: a full-width 40pt track
-// holding Learning · Backlog · Done · All with their counts; the chosen
+// holding All · Backlog · Learning · Done with their counts; the chosen
 // item is a card with the Rest shadow and an accent count.
 import { STAGES, type LibraryStage } from '@piano-staff/core'
 
@@ -9,8 +9,8 @@ defineProps<{ counts: Record<LibraryStage, number> }>()
 const stage = defineModel<LibraryStage>({ required: true })
 
 const ITEMS: { value: LibraryStage; label: string }[] = [
-  ...STAGES,
   { value: 'all', label: 'All' },
+  ...STAGES,
 ]
 const columns = ITEMS.map(() => '*').join(', ')
 </script>

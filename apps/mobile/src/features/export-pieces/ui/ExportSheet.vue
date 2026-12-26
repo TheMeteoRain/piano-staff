@@ -293,7 +293,7 @@ const savedLine = computed(() => {
       <ScrollView row="1">
         <StackLayout>
           <Label
-            text="Choose one or more formats. The files stay on this device until you send them."
+            text="Choose one or more formats."
             textWrap="true"
             class="export-lead"
           />
