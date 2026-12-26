@@ -82,9 +82,9 @@ const clicksLine = computed(() =>
 
 // --- hands
 const HANDS = [
+  { value: 'lh', label: 'Left' },
   { value: 'both', label: 'Both' },
   { value: 'rh', label: 'Right' },
-  { value: 'lh', label: 'Left' },
 ]
 const hands = computed({
   get: () => props.state.hands,
