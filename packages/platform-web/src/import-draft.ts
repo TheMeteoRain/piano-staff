@@ -1,5 +1,6 @@
 import type { DraftPage, ImportDraft } from '@piano-staff/core'
 import { openAppDb } from './database'
+import { fromStored, toStored } from './stored-images'
 
 /** ImportDraft in the app's IndexedDB database, beside the kept reading. */
 export function indexedDbImportDraft(name = 'musical-sight'): ImportDraft {
@@ -7,11 +8,12 @@ export function indexedDbImportDraft(name = 'musical-sight'): ImportDraft {
   return {
     async load() {
       const store = (await db()).transaction('readings').store
-      const [pages, open] = (await Promise.all([store.get('draft'), store.get('draft-open')])) as [
+      const [stored, open] = (await Promise.all([store.get('draft'), store.get('draft-open')])) as [
         DraftPage[] | undefined,
         boolean | undefined,
       ]
-      if (!pages?.length) return undefined
+      if (!stored?.length) return undefined
+      const pages = fromStored(stored)
       try {
         // a browser that lost a stored image fails when it is read
         await Promise.all(pages.map((p) => p.blob.slice(0, 1).arrayBuffer()))
@@ -21,7 +23,8 @@ export function indexedDbImportDraft(name = 'musical-sight'): ImportDraft {
       return { pages, open: open === true }
     },
     async keep(pages) {
-      await (await db()).put('readings', pages, 'draft')
+      const stored = await toStored(pages)
+      await (await db()).put('readings', stored, 'draft')
     },
     async setOpen(open) {
       await (await db()).put('readings', open, 'draft-open')

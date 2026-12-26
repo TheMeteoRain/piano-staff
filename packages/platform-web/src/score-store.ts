@@ -16,6 +16,7 @@ import {
   type WholePiece,
 } from '@piano-staff/core'
 import { openAppDb } from './database'
+import { fromStored, toStored } from './stored-images'
 
 /** ScoreStore in the app's IndexedDB database. */
 export function indexedDbScoreStore(name = 'musical-sight'): ScoreStore {
@@ -122,10 +123,11 @@ export function indexedDbScoreStore(name = 'musical-sight'): ScoreStore {
       else await db.delete('drafts', id)
     },
     async transcription(id: string) {
-      return (await open()).get('transcriptions', id)
+      return fromStored(await (await open()).get('transcriptions', id))
     },
     async saveTranscription(id: string, transcription: Transcription) {
-      await (await open()).put('transcriptions', transcription, id)
+      const stored = await toStored(transcription)
+      await (await open()).put('transcriptions', stored, id)
     },
     async remove(id: string) {
       const store = (await open()).transaction('pieces', 'readwrite').store
@@ -176,6 +178,7 @@ export function indexedDbScoreStore(name = 'musical-sight'): ScoreStore {
     },
     async bringIn(backup: WholePiece, file: ArrayBuffer) {
       const { id, scoreHash } = backup.piece
+      const transcription = await toStored(backup.transcription)
       const tx = (await open()).transaction(
         ['pieces', 'files', 'patches', 'drafts', 'transcriptions'],
         'readwrite',
@@ -196,8 +199,8 @@ export function indexedDbScoreStore(name = 'musical-sight'): ScoreStore {
       )
       // a piece that stays gets back what it lacks
       if (!(await files.getKey(scoreHash))) await files.put(file, scoreHash)
-      if (backup.transcription && (whole || !(await transcriptions.getKey(id))))
-        await transcriptions.put(backup.transcription, id)
+      if (transcription && (whole || !(await transcriptions.getKey(id))))
+        await transcriptions.put(transcription, id)
       if (whole) {
         await patches.put(whole.patches, id)
         if (whole.draft) await drafts.put(whole.draft, id)
