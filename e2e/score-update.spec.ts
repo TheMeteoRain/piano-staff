@@ -95,7 +95,7 @@ test('an edited piece asks first: Keep mine changes nothing, and Undo brings the
   await press(page)
   await player(page).getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.locator('.score-page svg').first()).toBeVisible({ timeout: 60_000 })
-  const about = page.getByRole('dialog', { name: 'About this piece' })
+  const about = page.getByRole('dialog', { name: 'About this score' })
   const edits = about.getByText('Saved edits', { exact: true }).locator('..')
   const title = page.getByRole('button', { name: new RegExp(`^${TITLE}`) }).first()
   await title.click()

@@ -36,7 +36,7 @@ const fixed = computed(() => props.rows.filter((r) => !r.open))
         <h3 class="mt-1 text-[16px] font-bold">All checked</h3>
         <p class="text-meta text-ink-2">
           Every issue Maestro {{ maestro }} found is fixed. This list goes away
-          the next time you open the piece.
+          the next time you open the score.
         </p>
       </div>
       <ul v-else class="flex flex-col gap-0.5" aria-label="Open issues">

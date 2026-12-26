@@ -102,7 +102,7 @@ test('Ready stays across a reload as its card until it is opened', async ({ page
   await expect(page).toHaveURL(/\/edit\//, { timeout: 30_000 })
   await expect(page.getByTestId('caret')).toBeVisible({ timeout: 60_000 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
   await expect(pending(page)).toBeHidden()
 })
 
@@ -144,7 +144,7 @@ test('photos cleared from the device: the card says so; Remove has Undo', async 
   await card.getByRole('button', { name: 'Remove' }).click()
   await expect(toast).toBeHidden({ timeout: 10_000 })
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
   await expect(card).toBeHidden()
 })
 
@@ -198,7 +198,7 @@ test('Stop transcribing asks once when lines are read, then stops and forgets th
   await page.reload()
   const arrange = page.getByRole('dialog', { name: '2 photos' })
   await arrange.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
   await expect(pending(page)).toBeHidden()
 })
 
@@ -211,7 +211,7 @@ test('while a reading is kept, Import takes MusicXML only', async ({ page }) => 
   await expect(entry.getByTestId('busy')).toHaveText(
     'Maestro is busy with Transcribing 2 photos. Finish or remove it first.',
   )
-  await expect(entry.getByRole('button', { name: 'Choose files' })).toBeDisabled()
-  await expect(entry.getByRole('button', { name: 'Choose file', exact: true })).toBeEnabled()
-  await expect(entry.getByText('or paste a screenshot')).toBeHidden()
+  await expect(entry.getByRole('button', { name: 'Choose files' })).toBeEnabled()
+  await expect(page.getByTestId('import-input')).not.toHaveAttribute('accept', /image|pdf/)
+  await expect(entry.getByText('paste a screenshot')).toBeHidden()
 })

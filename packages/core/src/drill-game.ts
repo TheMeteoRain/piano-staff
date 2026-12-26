@@ -96,8 +96,9 @@ function fade(slot: number, ahead: number): number {
  * apps run the same game and wrap it in their own reactivity.
  */
 export function playDrill(options: GameOptions) {
-  const { drill, motion } = options
-  const limitMs = motion?.answerMs ?? options.answerMs ?? drill.seconds * 1000
+  const { drill } = options
+  let { motion } = options
+  let limitMs = motion?.answerMs ?? options.answerMs ?? drill.seconds * 1000
   let round: Round | undefined
   let phase: GamePhase = 'loading'
   let secondsLeft = limitMs / 1000
@@ -107,7 +108,25 @@ export function playDrill(options: GameOptions) {
   let ticker: ReturnType<typeof setInterval> | undefined
   let hold: ReturnType<typeof setTimeout> | undefined
   let stopped = false
-  const now = () => Date.now()
+  // the game's clock stands still while the round is paused
+  let pausedAt: number | undefined
+  let pausedMs = 0
+  const now = () => (pausedAt ?? Date.now()) - pausedMs
+  // what comes next and when, on the game's clock
+  let next: { run: () => void; at: number } | undefined
+  function later(run: () => void, ms: number) {
+    next = { run, at: now() + ms }
+    schedule()
+  }
+  function schedule() {
+    clearTimeout(hold)
+    if (!next || pausedAt !== undefined) return
+    const { run, at } = next
+    hold = setTimeout(() => {
+      next = undefined
+      run()
+    }, at - now())
+  }
 
   // the row's place: the number of the question on the question line,
   // moving from `from` at `since` towards `target`, one place per travelMs
@@ -127,8 +146,7 @@ export function playDrill(options: GameOptions) {
     since = now() + delay
     target = round!.answers.length
     phase = 'moving'
-    clearTimeout(hold)
-    hold = setTimeout(arrive, delay + (target - from) * motion!.travelMs)
+    later(arrive, delay + (target - from) * motion!.travelMs)
     options.onChange()
   }
 
@@ -144,17 +162,22 @@ export function playDrill(options: GameOptions) {
     phase = 'asking'
     askedAt = now()
     secondsLeft = limitMs / 1000
+    countDown()
+    options.onChange()
+  }
+
+  function countDown() {
     clearInterval(ticker)
+    if (pausedAt !== undefined) return
     ticker = setInterval(() => {
       secondsLeft = Math.max(0, (limitMs - (now() - askedAt)) / 1000)
       if (secondsLeft === 0) answer(null)
       else options.onChange()
     }, TICK_MS)
-    options.onChange()
   }
 
   function answer(given: string | null, exact = false): Answer | undefined {
-    if (!round?.current()) return
+    if (!round?.current() || pausedAt !== undefined) return
     const at = now()
     if (motion?.ownPace) {
       if (phase !== 'moving' && phase !== 'asking') return
@@ -171,15 +194,14 @@ export function playDrill(options: GameOptions) {
     if (round.over()) {
       phase = 'answered'
       options.onChange()
-      clearTimeout(hold)
-      hold = setTimeout(finish, holdMs)
+      later(finish, holdMs)
     } else if (motion?.ownPace) {
       askedAt = at
       move()
     } else {
       phase = 'answered'
       options.onChange()
-      hold = setTimeout(
+      later(
         motion ? () => move() : ask,
         motion ? motion.waitMs : holdMs,
       )
@@ -188,7 +210,11 @@ export function playDrill(options: GameOptions) {
   }
 
   async function finish() {
-    const result = newDrillResult(round!, startedAt)
+    // the time paused is not time practised
+    const result = newDrillResult(
+      round!,
+      new Date(startedAt.getTime() + pausedMs),
+    )
     await options.results.add(result)
     if (!stopped) options.onFinished(result)
   }
@@ -204,7 +230,7 @@ export function playDrill(options: GameOptions) {
       weights,
       length: options.length,
     })
-    startedAt = new Date()
+    startedAt = new Date(now())
     askedAt = now()
     if (motion) move(START_DELAY_MS)
     else ask()
@@ -273,6 +299,41 @@ export function playDrill(options: GameOptions) {
      * for a key played on a MIDI keyboard (see isRight). Returns the answer
      * when it counted. */
     answer,
+    /** Stands still, taking no answers, until `resume`. */
+    pause() {
+      if (pausedAt !== undefined) return
+      pausedAt = Date.now()
+      clearInterval(ticker)
+      clearTimeout(hold)
+    },
+    /** Goes on where it was paused, with the speeds in Settings now. A
+     * question already asked gets its whole time again when they changed. */
+    resume(speeds: Pick<GameOptions, 'motion' | 'answerMs'>) {
+      if (pausedAt === undefined) return
+      const at = position()
+      const changed =
+        JSON.stringify([motion, limitMs]) !==
+        JSON.stringify([
+          speeds.motion,
+          speeds.motion?.answerMs ?? speeds.answerMs ?? limitMs,
+        ])
+      // the pause so far goes off the game's clock
+      const frozen = now()
+      pausedAt = undefined
+      pausedMs = Date.now() - frozen
+      if (changed) {
+        motion = speeds.motion
+        limitMs = motion?.answerMs ?? speeds.answerMs ?? limitMs
+        if (phase === 'moving') {
+          from = at
+          since = now()
+          later(arrive, (target - from) * motion!.travelMs)
+        } else if (phase === 'asking') return motion ? arrive() : ask()
+      }
+      if (phase === 'asking' && !motion?.ownPace) countDown()
+      schedule()
+      options.onChange()
+    },
     stop() {
       stopped = true
       clearInterval(ticker)

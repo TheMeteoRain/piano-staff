@@ -35,7 +35,7 @@ describe('newCollection', () => {
 
 describe('collectionNamed', () => {
   const recital = newCollection('Recital in May')
-  const exams = newCollection('Exam pieces')
+  const exams = newCollection('Exam scores')
   it('finds a name in use, ignoring case and the spaces around it', () => {
     expect(collectionNamed([recital, exams], ' recital IN MAY ')).toBe(recital)
     expect(collectionNamed([recital, exams], 'Duets')).toBeUndefined()
@@ -86,9 +86,9 @@ describe('collection lines', () => {
   })
 
   it('sums up the Collections screen and counts a row’s scores', () => {
-    expect(collectionsSummary(3)).toBe('3 collections · a piece can be in several')
-    expect(collectionsSummary(1)).toBe('1 collection · a piece can be in several')
-    expect(collectionsSummary(0)).toBe('Keep pieces together')
+    expect(collectionsSummary(3)).toBe('3 collections · a score can be in several')
+    expect(collectionsSummary(1)).toBe('1 collection · a score can be in several')
+    expect(collectionsSummary(0)).toBe('Keep scores together')
     expect(scoreCount(1)).toBe('1 score')
     expect(scoreCount(4)).toBe('4 scores')
   })
@@ -99,13 +99,13 @@ describe('collection lines', () => {
       adds: 'Adds Clair de lune',
     })
     expect(addingLines(['a', 'b', 'c'])).toEqual({
-      into: '3 pieces go into it',
-      adds: 'Adds 3 pieces',
+      into: '3 scores go into it',
+      adds: 'Adds 3 scores',
     })
   })
 
   it('names the collections a piece is in, for its mark and the phone sheet', () => {
-    const a = newCollection('Exam pieces', ['p1'])
+    const a = newCollection('Exam scores', ['p1'])
     const b = newCollection('Sight-reading', ['p1', 'p2'])
     const c = newCollection('Duets', ['p1'])
     expect(collectionNames([a, b, c], 'p2')).toEqual(['Sight-reading'])
@@ -113,11 +113,11 @@ describe('collection lines', () => {
     expect(collectionMark(['Recital in May'])).toEqual({
       label: 'In 1 collection: Recital in May',
     })
-    expect(collectionMark(['Exam pieces', 'Sight-reading'])).toEqual({
-      label: 'In 2 collections: Exam pieces and Sight-reading',
+    expect(collectionMark(['Exam scores', 'Sight-reading'])).toEqual({
+      label: 'In 2 collections: Exam scores and Sight-reading',
     })
     expect(collectionMark(collectionNames([a, b, c], 'p1')).label).toBe(
-      'In 3 collections: Exam pieces, Sight-reading and Duets',
+      'In 3 collections: Exam scores, Sight-reading and Duets',
     )
     expect(collectionsValue([])).toBe('0')
     expect(collectionsValue(['Recital in May'])).toBe('Recital in May')

@@ -84,7 +84,7 @@ const focus = (e: { object: TextField }) =>
       />
       <Label
         v-if="!adding"
-        text="A piece can be in several collections. Deleting a collection keeps its pieces."
+        text="A score can be in several collections. Deleting a collection doesn’t delete its scores."
         textWrap="true"
         class="new-collection-meta new-collection-line"
       />

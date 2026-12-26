@@ -38,7 +38,7 @@ async function remove() {
   >
     <p class="wrap-anywhere text-ink-2">
       This deletes the account of
-      <b class="font-semibold text-ink">{{ email }}</b> and the pieces,
+      <b class="font-semibold text-ink">{{ email }}</b> and the scores,
       collections and practice synced to it. It can’t be undone.
     </p>
     <p class="mt-3 text-ink-2">

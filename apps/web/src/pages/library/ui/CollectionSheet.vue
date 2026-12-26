@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The phone's actions for the open collection, from the header's ⋯
 // (FEATURES.md › Organising the Library › Phone): its name and summary,
-// then Rename, Add pieces, Select (choosing among its pieces, off while it
+// then Rename, Add scores, Select (choosing among its pieces, off while it
 // has none, `selectHint` saying why) and Delete collection, and a line
 // saying its pieces stay.
 import { collectionSummary, type Collection } from '@piano-staff/core'
@@ -22,7 +22,7 @@ function act(action: Action) {
 }
 const ACTIONS: { action: Action; icon: IconName; label: string }[] = [
   { action: 'rename', icon: 'pencil', label: 'Rename' },
-  { action: 'add', icon: 'plus', label: 'Add pieces' },
+  { action: 'add', icon: 'plus', label: 'Add scores' },
   { action: 'select', icon: 'list-checks', label: 'Select' },
   { action: 'delete', icon: 'trash-2', label: 'Delete collection' },
 ]
@@ -56,6 +56,6 @@ const ACTIONS: { action: Action; icon: IconName; label: string }[] = [
         </button>
       </li>
     </ul>
-    <p class="mt-2 text-meta text-ink-2">Deleting a collection keeps its pieces.</p>
+    <p class="mt-2 text-meta text-ink-2">Deleting a collection doesn’t delete its scores.</p>
   </BottomSheet>
 </template>

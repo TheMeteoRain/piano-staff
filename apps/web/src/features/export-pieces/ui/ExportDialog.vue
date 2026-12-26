@@ -120,18 +120,18 @@ const view = computed(() =>
 const title = computed(() => {
   const j = several.value
   if (view.value === 'ready') return 'Ready to share'
-  if (view.value === 'exporting') return `Exporting ${j!.pieces.length} pieces`
+  if (view.value === 'exporting') return `Exporting ${j!.pieces.length} scores`
   if (view.value === 'done') {
     const whole = j!.pieces.filter(
       (p) => !j!.failures.some((f) => f.piece === p),
     ).length
     return j!.saved
-      ? `Exported ${whole} of ${j!.pieces.length} pieces`
-      : `Couldn’t export ${j!.pieces.length} pieces`
+      ? `Exported ${whole} of ${j!.pieces.length} scores`
+      : `Couldn’t export ${j!.pieces.length} scores`
   }
   return pieces.value.length === 1
     ? `Export ${pieces.value[0]!.title}`
-    : `Export ${pieces.value.length} pieces`
+    : `Export ${pieces.value.length} scores`
 })
 
 /** what the next export makes: for the one piece, what isn't saved yet */
@@ -257,7 +257,7 @@ const readyLine = computed(() => {
   const r = job.value?.ready
   if (!r) return ''
   const n = job.value!.pieces.length
-  return `${n > 1 ? `${n} pieces · ` : ''}${r.files} ${r.files === 1 ? 'file' : 'files'} · ${sizeLabel(r.file.data.byteLength)}`
+  return `${n > 1 ? `${n} scores · ` : ''}${r.files} ${r.files === 1 ? 'file' : 'files'} · ${sizeLabel(r.file.data.byteLength)}`
 })
 
 /** the failures by piece: "Prelude in C major · PDF" and the line on why */
@@ -287,7 +287,7 @@ const again = computed(() => {
   const list = failures.value
   return list.length === 1
     ? `Export ${list[0]!.piece.title} again`
-    : `Export ${list.length} pieces again`
+    : `Export ${list.length} scores again`
 })
 async function exportAgain() {
   const list = failures.value
@@ -324,8 +324,8 @@ const exportingLine = computed(() => {
     return 'When the .zip is ready, the share panel opens so you can send it with Mail or save it to Files. You can leave this screen; exporting goes on.'
   const what =
     j.formats.length > 1
-      ? `${listed(j.formats)} for each piece`
-      : `${listed(j.formats)} of each piece`
+      ? `${listed(j.formats)} for each score`
+      : `${listed(j.formats)} of each score`
   return `${what}, in one .zip. Close this any time: exporting goes on, and the file downloads when it’s ready.`
 })
 const savedLine = computed(() => {
@@ -354,9 +354,7 @@ const savedLine = computed(() => {
     <!-- choosing the formats -->
     <template v-if="view === 'choose'">
       <p class="text-control text-ink-2">
-        Choose one or more formats. The files stay on this device{{
-          touch ? ' until you send them' : ''
-        }}.
+        Choose one or more formats.
       </p>
       <div
         v-if="failed.length"

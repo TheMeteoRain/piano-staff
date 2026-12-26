@@ -28,7 +28,7 @@ import { Icon } from '@/shared/ui/icon'
 import { Switch } from '@/shared/ui/switch'
 import { serviceWorker } from '../model/settings'
 import SettingsGroup from './SettingsGroup.vue'
-import SettingsRow from './SettingsRow.vue'
+import { SettingsRow } from '@/shared/ui/settings-row'
 
 const adapters = useAdapters()
 const { scores, preferences } = adapters
@@ -256,7 +256,7 @@ async function deleteEverything() {
   >
     <div class="max-w-[65ch] space-y-3 py-4 text-body leading-[1.6] text-ink">
       <p>
-        I made Musical Sight because I couldn’t find an app to import a piece,
+        I made Musical Sight because I couldn’t find an app to import a score,
         read it, hear it and practise it without features locked behind a
         subscription or ads popping up.
       </p>
@@ -270,6 +270,25 @@ async function deleteEverything() {
         Those are free today too, but might become paid in the future.
         Everything else will always be free.
       </p>
+      <p>
+        If Musical Sight has helped you on your musical journey and you are
+        financially secure, you are free to support the project with a small
+        donation.
+      </p>
+      <a
+        href="https://www.buymeacoffee.com/meteorain"
+        target="_blank"
+        rel="noreferrer"
+        class="block w-fit rounded-control"
+      >
+        <img
+          src="/buy-me-a-coffee.webp"
+          alt="Buy me a coffee"
+          width="217"
+          height="60"
+          class="h-[60px] w-[217px]"
+        />
+      </a>
     </div>
   </SettingsGroup>
 

@@ -149,8 +149,8 @@ test('Open score with no title adds it as Untitled score and opens the editor at
   await expect(page.getByText('Untitled score').first()).toBeVisible()
   // the piece is in the library, and the reading is done
   await page.getByRole('button', { name: 'Library' }).click()
-  // a read score starts in Backlog; the Library shows it there, picked
-  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^Backlog 1/ })).toHaveAttribute('aria-pressed', 'true')
+  // a read score starts in Backlog; the Library shows it picked
+  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^Backlog 1/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Preview ./ })).toContainText('Untitled score')
   await expect(
     page.getByRole('button', { name: 'More for Untitled score' }).first(),

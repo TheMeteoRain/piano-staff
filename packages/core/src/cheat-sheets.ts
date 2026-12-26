@@ -42,7 +42,7 @@ export const CHEAT_SHEETS: CheatSheet[] = [
   {
     id: 'circle-of-fifths',
     name: 'Circle of fifths',
-    line: 'Keys, relatives and chords',
+    line: 'How the keys relate, and their chords',
   },
   {
     id: 'chords-and-scales',
@@ -53,14 +53,14 @@ export const CHEAT_SHEETS: CheatSheet[] = [
 ]
 
 /** The staves' Look up sheet, opened from their topics rather than the
- * Cheat sheets section; `?topic=notes-treble|notes-bass|notes-mixed` picks
+ * a card of its own; `?topic=notes-treble|notes-bass|notes-mixed` picks
  * its staff. */
 export const NOTES_SHEET: CheatSheet = {
   id: 'notes-on-the-staff',
   name: 'Notes on the staff',
   line: 'Every note the drills use',
   summary:
-    'Every note the drill uses, with its name and its key. Tap a note to hear it.',
+    'Every note with its name and its key. Tap a note to hear it.',
 }
 
 export const cheatSheet = (id: string) =>

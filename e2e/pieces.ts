@@ -22,8 +22,8 @@ export function longPiece(count: number) {
 
 /** New piece in the Library: a menu, or a sheet of buttons on a phone. */
 export async function newPieceBy(page: Page, way: 'import' | 'write') {
-  await page.getByRole('button', { name: 'New piece', exact: true }).click()
-  const name = way === 'import' ? /^Import a piece/ : /^Write from scratch/
+  await page.getByRole('button', { name: 'New score', exact: true }).click()
+  const name = way === 'import' ? /^Import a score/ : /^Write from scratch/
   await page.getByRole('menuitem', { name }).or(page.getByRole('button', { name })).click()
 }
 
@@ -54,7 +54,7 @@ export const storedPieces = {
 /** A piece in the Library's list: its tile, whichever way it is shown. */
 export const tile = (page: Page, title: string) =>
   page
-    .getByRole('list', { name: 'Pieces', exact: true })
+    .getByRole('list', { name: 'Scores', exact: true })
     .getByRole('listitem')
     .filter({
       has: page

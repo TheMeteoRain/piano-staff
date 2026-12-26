@@ -38,7 +38,7 @@ const WAYS = props.photos ? ALL_WAYS : ALL_WAYS.slice(0, 1)
 <template>
   <StackLayout>
     <Label
-      text="Import a piece you’re learning"
+      text="Import a score you’re learning"
       textWrap="true"
       class="first-import-title"
     />

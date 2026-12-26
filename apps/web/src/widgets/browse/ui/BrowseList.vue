@@ -162,7 +162,7 @@ const jump = (letter: string) =>
       <slot v-if="items.length === 0" name="empty" />
       <ul
         v-else
-        aria-label="Pieces"
+        aria-label="Scores"
         class="relative"
         :style="{ height: `${Math.ceil(items.length / layout.columns) * layout.row}px` }"
       >
@@ -203,7 +203,7 @@ const jump = (letter: string) =>
       <template v-if="more?.length">
         <slot name="after" />
         <ul
-          aria-label="Pieces from Shared"
+          aria-label="Scores from Shared"
           class="grid"
           :style="{
             gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,

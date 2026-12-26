@@ -110,7 +110,7 @@ const changeText = (change?: number) =>
 
         <Label class="section">
           <FormattedString>
-            <Span text="Pieces" />
+            <Span text="Scores" />
             <Span text="   in your library" class="section-aside" />
           </FormattedString>
         </Label>
@@ -158,7 +158,7 @@ const changeText = (change?: number) =>
             @tap="show('library')"
           >
             <FormattedString>
-              <Span text="No pieces yet. " />
+              <Span text="No scores yet. " />
               <Span text="Import one in the Library" class="list-link" />
             </FormattedString>
           </Label>

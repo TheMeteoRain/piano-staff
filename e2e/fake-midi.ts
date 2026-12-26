@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test'
 
 /** Gives the page a Web MIDI with one connected keyboard, in every browser
- * (WebKit has none of its own), before the app starts. Returns functions
- * that play its keys. */
+ * (WebKit has none of its own), before the app starts, and turns on "Use a
+ * MIDI keyboard" unless the test chose. Returns functions that play its
+ * keys. */
 export async function fakeMidi(page: Page, name = 'Test Keyboard') {
   await page.addInitScript((name) => {
+    localStorage['preferences.useMidi'] ??= 'true'
     const input = Object.assign(new EventTarget(), {
       id: 'test',
       name,

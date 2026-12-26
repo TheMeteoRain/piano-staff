@@ -22,7 +22,7 @@ import {
 } from '@piano-staff/core'
 import { FirstPage, pieceMusic } from '@/entities/music'
 import { openNewCollection, useCollections } from '@/features/collections'
-import { StageToast, useDelete } from '@/features/move-stage'
+import { useDelete } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import { useOnPhone } from '@/shared/lib/on-phone'
@@ -124,8 +124,8 @@ const menu = (c: Collection): MenuItem[] => [
         </span>
         <h2 class="mt-4 text-section text-ink">No collections yet</h2>
         <p class="mt-2 max-w-[380px] text-control text-pretty text-ink-2">
-          Keep pieces together, like a recital programme or your exam pieces.
-          A piece can be in several collections.
+          Keep scores together, like a recital programme or everything for an exam.
+          A score can be in several collections.
         </p>
         <Button
           icon="plus"
@@ -230,8 +230,5 @@ const menu = (c: Collection): MenuItem[] => [
       </ul>
     </template>
 
-    <StageToast
-      class="fixed inset-x-4 bottom-[calc(24px+var(--tab-bar)+env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-32px)]"
-    />
   </div>
 </template>

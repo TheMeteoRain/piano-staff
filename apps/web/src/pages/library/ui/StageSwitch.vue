@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The stage switch, the Library's first control (FEATURES.md › Organising
-// the Library › Stages): a track holding Learning · Backlog · Done · All with
+// the Library › Stages): a track holding All · Backlog · Learning · Done with
 // their counts; the chosen item is a card with the Rest shadow and an accent
 // count. Desktop and tablet: 32px items sized to their text; phone: full
 // width, 40px. On touch every item is 44px tall. While a piece is dragged (`dragFrom`, its stage) each other
@@ -19,8 +19,8 @@ const stage = defineModel<LibraryStage>({ required: true })
 const emit = defineEmits<{ move: [stage: PieceStage] }>()
 
 const ITEMS: { value: LibraryStage; label: string }[] = [
-  ...STAGES,
   { value: 'all', label: 'All' },
+  ...STAGES,
 ]
 /** the stage a drop would move the piece to */
 const over = ref<PieceStage>()

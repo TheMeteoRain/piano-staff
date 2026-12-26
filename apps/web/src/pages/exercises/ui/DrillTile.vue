@@ -3,8 +3,10 @@
 // unless it matches the theme), the name with the last score
 // (Play's, ember under 80%), and when that was, or what the topic covers
 // before the first round. The `suggested` one sits on the accent wash and
-// says so. The tile is one button that opens a menu of the topic's modes
-// (TopicMenu); a topic with one mode (Theory's Chords) starts it.
+// says so. The tile is one button that opens the topic's modes: a menu
+// (TopicMenu), on a phone a bottom sheet (TopicSheet). A topic with one mode
+// (Chords) starts it.
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { DropdownMenuTrigger } from 'reka-ui'
 import {
@@ -15,7 +17,9 @@ import {
   type DrillResult,
 } from '@piano-staff/core'
 import { DrillThumbnail, topicRoute } from '@/entities/drill'
+import { useOnPhone } from '@/shared/lib/on-phone'
 import TopicMenu from './TopicMenu.vue'
+import TopicSheet from './TopicSheet.vue'
 
 const props = defineProps<{
   drill: Drill
@@ -25,17 +29,25 @@ const props = defineProps<{
   suggested?: boolean
 }>()
 const modes = modesInOrder(props.drill.id)
+const onPhone = useOnPhone()
+const sheetOpen = ref(false)
+const tile = computed(() =>
+  modes.length === 1 ? RouterLink : onPhone.value ? 'button' : DropdownMenuTrigger,
+)
 </script>
 
 <template>
   <TopicMenu :drill="drill" :result="result">
     <component
-      :is="modes.length > 1 ? DropdownMenuTrigger : RouterLink"
+      :is="tile"
       :to="modes.length > 1 ? undefined : topicRoute(drill.id, modes[0]!)"
+      :type="tile === 'button' ? 'button' : undefined"
+      :aria-haspopup="tile === 'button' ? 'dialog' : undefined"
       :aria-label="name"
       :aria-description="[suggested && 'Suggested next', result && `${percent(result)}%, ${playedLabel(result.finishedAt)}`].filter(Boolean).join('. ') || undefined"
       :class="suggested ? 'bg-accent-soft' : 'pointer-fine:hover:bg-accent-soft'"
-      class="flex w-full min-w-0 cursor-pointer flex-col rounded-control p-2 text-left transition-colors duration-150 data-[state=open]:outline-2 data-[state=open]:-outline-offset-2 data-[state=open]:outline-accent"
+      class="flex w-full min-w-0 cursor-pointer flex-col rounded-[inherit] p-2 text-left transition-colors duration-150 data-[state=open]:outline-2 data-[state=open]:-outline-offset-2 data-[state=open]:outline-accent"
+      @click="sheetOpen = tile === 'button'"
     >
       <DrillThumbnail
         :drill="drill.id"
@@ -57,4 +69,12 @@ const modes = modesInOrder(props.drill.id)
       >
     </component>
   </TopicMenu>
+  <TopicSheet
+    v-if="onPhone && modes.length > 1"
+    v-model:open="sheetOpen"
+    :drill="drill"
+    :name="name"
+    :line="drill.description"
+    :result="result"
+  />
 </template>

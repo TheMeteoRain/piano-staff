@@ -187,7 +187,7 @@ export async function makeBackup(
     ...list('pieces', pieces),
     ...list(
       'newPiece',
-      writeAll(newDraft ? [newDraft] : [], checkDraft, () => 'An unsaved new piece'),
+      writeAll(newDraft ? [newDraft] : [], checkDraft, () => 'An unsaved new score'),
     ),
     ...list(
       'collections',
@@ -351,13 +351,13 @@ export async function openBackup(data: ArrayBuffer): Promise<Backup> {
 
 const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
-/** "Backup from 23 December 2026 · 14 pieces · 2 collections" */
+/** "Backup from 23 December 2026 · 14 scores · 2 collections" */
 export function backupLine(
   backup: Pick<Backup, 'createdAt' | 'pieces' | 'collections'>,
 ): string {
   return [
     `Backup from ${longDate(backup.createdAt)}`,
-    counted(backup.pieces.length, 'piece'),
+    counted(backup.pieces.length, 'score'),
     ...(backup.collections.length
       ? [counted(backup.collections.length, 'collection')]
       : []),
@@ -459,6 +459,8 @@ export function practiceToKeep(
 const REMEMBERED: PreferenceKey[] = [
   'profileNameAt',
   'seenGuides',
+  'firstSteps',
+  'firstStepsDone',
   'notesSheetStaff',
   'exportFormats',
   'exportImage',
@@ -573,7 +575,7 @@ export function restoredLine(r: Restored): string {
         ? `${counted(updated, one)} updated`
         : ''
   return (
-    changes(r.piecesAdded, r.piecesUpdated, 'piece') ||
+    changes(r.piecesAdded, r.piecesUpdated, 'score') ||
     changes(r.collectionsAdded, r.collectionsUpdated, 'collection') ||
     (r.progress && 'Practice and drill results added') ||
     (r.settings && 'Your settings are back') ||
@@ -590,7 +592,7 @@ export function madeLines(
 ) {
   const names = [...new Set(leftOut)]
   return {
-    saved: `Saved ${name} · ${counted(pieces, 'piece')}`,
+    saved: `Saved ${name} · ${counted(pieces, 'score')}`,
     leftOut: names.length
       ? `Not in the backup, as it’s damaged on this device: ${names.join(', ')}`
       : undefined,

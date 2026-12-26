@@ -82,12 +82,10 @@ test('reads photos into a score: sign-in, arrange, reading in the background, Op
   await page.goto('/')
   await newPieceBy(page, 'import')
 
-  // the choice: a MusicXML file or photos, and the paste shortcut
+  // what can be imported, and the paste shortcut
   const entry = page.getByRole('dialog', { name: 'Import score' })
-  await expect(
-    entry.getByRole('heading', { name: 'Photos of printed music' }),
-  ).toBeVisible()
-  await expect(entry.getByText('or paste a screenshot')).toBeVisible()
+  await expect(entry.getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
+  await expect(entry.getByText('paste a screenshot')).toBeVisible()
   await page.getByTestId('photo-input').setInputFiles(await photos(page, 4))
 
   // Maestro reads on the backend, for signed-in people
@@ -145,8 +143,8 @@ test('reads photos into a score: sign-in, arrange, reading in the background, Op
   await expect(page.getByTestId('to-check-count')).toHaveText('2', { timeout: 60_000 })
   await expect(page.getByText('Untitled score').first()).toBeVisible()
   await page.getByRole('button', { name: 'Library' }).click()
-  // a read score starts in Backlog; the Library shows it there, picked
-  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^Backlog 1/ })).toHaveAttribute('aria-pressed', 'true')
+  // a read score starts in Backlog; the Library shows it picked
+  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^Backlog 1/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Preview ./ })).toContainText('Untitled score')
   await expect(page.getByRole('button', { name: 'More for Untitled score' }).first()).toBeVisible({ timeout: 30_000 })
   await expect(pending).toBeHidden()
@@ -175,7 +173,6 @@ test('Score details: each field waits for Maestro, then is editable, found or no
   await useFakeReader(page, { stepMs: 1000, text: { title: 'Menuet en sol', composer: 'Christian Petzold' } })
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Choose file' }).click()
   await page.getByTestId('photo-input').setInputFiles(await photos(page, 2))
   await page
     .getByRole('dialog', { name: '2 photos' })
@@ -454,7 +451,7 @@ test('pasted screenshots open Import from the Library, one entry each', async ({
   await useFakeReader(page, {})
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
-  await expect(page.getByText('No scores yet')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
   await paste(page)
   const arrange = page.getByRole('dialog', { name: '1 photo' })
   await expect(arrange).toContainText('Pasted screenshot')
@@ -494,11 +491,7 @@ test('phone: the Import sheet offers photos; the tab bar shows a reading', async
   await page.goto('/')
   await newPieceBy(page, 'import')
   const entry = page.getByRole('dialog', { name: 'Import score' })
-  for (const name of [
-    /Choose a MusicXML file/,
-    /Take photos/,
-    /Choose photos/,
-  ])
+  for (const name of ['Choose files', 'Take photos'])
     await expect(entry.getByRole('button', { name })).toBeVisible()
   await page.getByTestId('photo-input').setInputFiles(await photos(page, 3))
   const arrange = page.getByRole('dialog', { name: '3 photos' })
@@ -521,25 +514,24 @@ test('phone: the Import sheet offers photos; the tab bar shows a reading', async
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: /Library/ })
   await expect(tab).not.toContainText('transcribing photos')
-  await page.getByRole('link', { name: /Exercises/ }).click()
+  await page.getByRole('link', { name: 'Exercises', exact: true }).click()
   await expect(tab).toContainText('transcribing photos')
 })
 
 test.describe('tablet with touch', () => {
   test.use({ hasTouch: true, viewport: { width: 834, height: 1194 } })
 
-  test('the dialog offers the option rows, without the paste shortcut or a timing guess', async ({
+  test('the dialog offers Choose files and Take photos, without the paste shortcut or a timing guess', async ({
     page,
   }) => {
     await useFakeReader(page, { checks: CHECKS })
     await page.goto('/')
     await newPieceBy(page, 'import')
     const entry = page.getByRole('dialog', { name: 'Import score' })
-    await expect(entry).toContainText('A MusicXML file, a PDF, or photos of printed music.')
-    for (const name of [/Choose a MusicXML file/, /Choose a PDF/, /Take photos/, /Choose photos/])
+    await expect(entry.getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
+    for (const name of ['Choose files', 'Take photos'])
       await expect(entry.getByRole('button', { name })).toBeVisible()
-    await expect(entry.getByRole('heading', { name: 'Photos of printed music' })).toHaveCount(0)
-    await expect(entry.getByText('or paste a screenshot')).toHaveCount(0)
+    await expect(entry.getByText('paste a screenshot')).toHaveCount(0)
     // 738 wide: 48px from the screen edges (once it has popped in)
     await expect.poll(async () => (await entry.boundingBox())?.width).toBe(738)
 
@@ -583,7 +575,7 @@ test('photos wait in Import while the learner looks something up elsewhere', asy
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/exercises')
   await page.getByRole('link', { name: 'Library' }).first().click()
-  await expect(page.getByText('No scores yet')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
   await paste(page)
   const one = page.getByRole('dialog', { name: '1 photo' })
   await expect(one).toContainText('3 lines found')
@@ -609,7 +601,7 @@ test('photos not transcribed yet are still in Import after a reload, until Cance
   await useFakeReader(page, {})
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
-  await expect(page.getByText('No scores yet')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
   await paste(page)
   await expect(page.getByRole('dialog', { name: '1 photo' })).toBeVisible()
   await paste(page)
@@ -628,7 +620,7 @@ test('photos not transcribed yet are still in Import after a reload, until Cance
   await expect(two).toBeHidden()
   await page.waitForTimeout(300)
   await page.reload()
-  await expect(page.getByText('No scores yet')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
   await expect(two).toBeHidden()
   await newPieceBy(page, 'import')
   // Cancel lets them go

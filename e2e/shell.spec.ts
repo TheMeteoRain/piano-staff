@@ -54,7 +54,7 @@ test('phone width shows the tab bar, and Profile and Settings from Library', asy
     page.getByRole('heading', { level: 1, name: 'Exercises' }),
   ).toBeVisible()
   await tabs.getByRole('link', { name: 'Library' }).click()
-  await page.getByRole('link', { name: 'Profile' }).click()
+  await page.getByRole('link', { name: 'Profile', exact: true }).click()
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(
     page.getByRole('heading', { level: 1, name: 'Settings' }),
@@ -82,14 +82,6 @@ for (const [width, height] of [
       await expect(links.nth(i)).toHaveAccessibleName(new RegExp(`^${name}`))
   })
 }
-
-test('the old Practice page leads to the Library', async ({ page }) => {
-  await page.goto('/practice')
-  await expect(page).toHaveURL(/\/$/)
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Library' }),
-  ).toBeVisible()
-})
 
 test('the Developer page lists the developer pages', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 })

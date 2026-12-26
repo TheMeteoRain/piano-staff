@@ -18,8 +18,8 @@ export interface LibraryQuery {
 
 /** The stages in the switch's order, with their names and what each means. */
 export const STAGES: { value: PieceStage; label: string; hint: string }[] = [
-  { value: 'learning', label: 'Learning', hint: 'on it now' },
   { value: 'backlog', label: 'Backlog', hint: 'for later' },
+  { value: 'learning', label: 'Learning', hint: 'on it now' },
   { value: 'done', label: 'Done', hint: 'can play it' },
 ]
 
@@ -203,9 +203,9 @@ export function librarySummary(
   return parts.join(' · ')
 }
 
-/** What the library keeps on the device: "14 pieces · 3.4 MB", or "0
- * pieces". */
+/** What the library keeps on the device: "14 scores · 3.4 MB", or "0
+ * scores". */
 export const libraryStorageLabel = (pieces: number, bytes: number) =>
   pieces === 0
-    ? '0 pieces'
-    : `${pieces} ${pieces === 1 ? 'piece' : 'pieces'} · ${fileSize(bytes)}`
+    ? '0 scores'
+    : `${pieces} ${pieces === 1 ? 'score' : 'scores'} · ${fileSize(bytes)}`

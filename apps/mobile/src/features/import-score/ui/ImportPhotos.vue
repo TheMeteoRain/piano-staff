@@ -637,7 +637,7 @@ const step = computed<Step | undefined>(() => {
   }
   if (s.kind === 'failed')
     return {
-      title: 'The piece couldn’t be saved',
+      title: 'The score couldn’t be saved',
       icon: 'triangle-alert',
       warn: true,
       body:

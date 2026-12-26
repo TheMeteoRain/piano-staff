@@ -9,7 +9,7 @@
 // narrower. One search looks through every setting's label, help line and
 // option labels; typing selects All, and clearing returns to the category
 // picked before. On phone Settings sits under a back link to Profile.
-// The address names the picked category (/settings#sound).
+// The address names the picked category (/settings#midi).
 // About › Update log, Privacy and Open-source licences (child routes) show in the content
 // column from the rail width, and in place of the whole page on phone.
 import {
@@ -23,10 +23,10 @@ import {
 } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
-  PREFERENCE_RANGES,
   searchSettings,
   updateLine,
 } from '@piano-staff/core'
+import { DrillRows } from '@/features/drill-settings'
 import { useAdapters } from '@/shared/adapters'
 import { useAppUpdate } from '@/shared/lib/app-updates'
 import { developmentTools } from '@/shared/lib/development-tools'
@@ -38,35 +38,24 @@ import { Chip } from '@/shared/ui/chip'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { SearchField } from '@/shared/ui/search-field'
-import { Switch } from '@/shared/ui/switch'
+import { SettingsRow, settingsView } from '@/shared/ui/settings-row'
 import {
   CATEGORIES,
   MATCH_THEME_LINE,
   SETTINGS,
   serviceWorker,
-  settingsView,
   type CategoryId,
 } from '../model/settings'
 import { loadLicences } from '../model/licences'
 import AppSettings from './AppSettings.vue'
 import MidiSettings from './MidiSettings.vue'
 import SettingChoice from './SettingChoice.vue'
-import SettingNumber from './SettingNumber.vue'
 import SettingsGroup from './SettingsGroup.vue'
-import SettingsRow from './SettingsRow.vue'
 
 const onPhone = useOnPhone()
-const roundLength = usePreference('roundLength')
 const barNumbers = usePreference('barNumbers')
-const weightMisses = usePreference('weightMisses')
-const ownPace = usePreference('ownPace')
-const travel = usePreference('noteTravelSeconds')
-const getReady = usePreference('leadInAfterPause')
-const wait = usePreference('noteWaitSeconds')
-const answerTime = usePreference('noteAnswerSeconds')
 const theme = usePreference('theme')
 const whitePaper = usePreference('whitePaper')
-const noteSounds = usePreference('noteSounds')
 
 const { account, systemParts } = useAdapters()
 const signedIn = !!account?.user()
@@ -284,9 +273,6 @@ const paper = computed({
     <!-- phone: a page of About takes the whole page -->
     <div :class="subpage && 'hidden @rail/shell:block'">
       <h1 class="text-display">Settings</h1>
-      <p class="mt-2 hidden text-body text-ink-2 @rail/shell:block">
-        Changes are saved on this device as you make them
-      </p>
     </div>
 
     <!-- the search sits on top of the categories: the chips below it on
@@ -410,58 +396,7 @@ const paper = computed({
         </EmptyState>
         <div v-else class="flex flex-col gap-[26px] @rail/shell:gap-7">
           <SettingsGroup id="drills" title="Practice & drills">
-            <SettingsRow id="round-length">
-              <SettingNumber
-                v-model="roundLength"
-                label="Round length"
-                v-bind="PREFERENCE_RANGES.roundLength"
-                :step="5"
-              />
-            </SettingsRow>
-            <SettingsRow id="weight-misses">
-              <Switch
-                v-model="weightMisses"
-                aria-label="Ask my misses more often"
-              />
-            </SettingsRow>
-            <SettingsRow id="own-pace">
-              <Switch v-model="ownPace" aria-label="Answer at your own pace" />
-            </SettingsRow>
-            <SettingsRow id="travel">
-              <SettingNumber
-                v-model="travel"
-                label="Note travel time"
-                unit="s"
-                v-bind="PREFERENCE_RANGES.noteTravelSeconds"
-              />
-            </SettingsRow>
-            <SettingsRow id="get-ready">
-              <Switch v-model="getReady" aria-label="Get ready after a pause" />
-            </SettingsRow>
-            <SettingsRow id="wait" :dim="ownPace">
-              <SettingNumber
-                v-model="wait"
-                label="Wait between notes"
-                unit="s"
-                v-bind="PREFERENCE_RANGES.noteWaitSeconds"
-                :disabled="ownPace"
-              />
-            </SettingsRow>
-            <SettingsRow id="answer-time" :dim="ownPace">
-              <SettingNumber
-                v-model="answerTime"
-                label="Time to answer"
-                unit="s"
-                v-bind="PREFERENCE_RANGES.noteAnswerSeconds"
-                :disabled="ownPace"
-              />
-            </SettingsRow>
-          </SettingsGroup>
-
-          <SettingsGroup id="sound" title="Sound">
-            <SettingsRow id="note-sounds">
-              <Switch v-model="noteSounds" aria-label="Note sounds" />
-            </SettingsRow>
+            <DrillRows />
           </SettingsGroup>
 
           <MidiSettings />

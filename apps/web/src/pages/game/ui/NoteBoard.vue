@@ -34,7 +34,8 @@ const props = defineProps<{
   ownPace: boolean
   /** name of the connected MIDI keyboard */
   midi?: string
-  midiSupported: boolean
+  /** the learner has a MIDI keyboard turned on in Settings */
+  midiUsed: boolean
 }>()
 const emit = defineEmits<{ answer: [given: string] }>()
 
@@ -192,7 +193,7 @@ const answer = (given: string) => emit('answer', given)
     >
       <Icon name="keyboard" :size="16" />
       Type C, D, E, F, G, A or B · tap a key below<template
-        v-if="midiSupported"
+        v-if="midiUsed"
       >
         · or play your MIDI keyboard</template
       >

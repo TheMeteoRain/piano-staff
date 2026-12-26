@@ -90,7 +90,7 @@ export function useMoveStage(changed: (pieces: Piece[]) => void | Promise<void>)
     if (moving.length === 0) return
     await arrange(
       moving.map((piece) => ({ piece, to: { stage } })),
-      `${moving.length === 1 ? moving[0]!.title : `${moving.length} pieces`} moved to ${stageLabel(stage)}`,
+      `${moving.length === 1 ? moving[0]!.title : `${moving.length} scores`} moved to ${stageLabel(stage)}`,
     )
   }
 

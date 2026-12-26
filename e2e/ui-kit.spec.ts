@@ -61,7 +61,7 @@ test('a segmented control changes its selection', async ({ page }) => {
 
 test('the dialog opens and closes with Escape', async ({ page }) => {
   await page.getByRole('button', { name: 'Open dialog' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Import a piece' })
+  const dialog = page.getByRole('dialog', { name: 'Import a score' })
   await expect(dialog).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

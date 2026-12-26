@@ -106,18 +106,18 @@ const view = computed(() =>
 
 const title = computed(() => {
   const j = several.value
-  if (view.value === 'exporting') return `Exporting ${j!.pieces.length} pieces`
+  if (view.value === 'exporting') return `Exporting ${j!.pieces.length} scores`
   if (view.value === 'done') {
     const whole = j!.pieces.filter(
       (p) => !j!.failures.some((f) => f.piece === p),
     ).length
     return j!.saved
-      ? `Exported ${whole} of ${j!.pieces.length} pieces`
-      : `Couldn’t export ${j!.pieces.length} pieces`
+      ? `Exported ${whole} of ${j!.pieces.length} scores`
+      : `Couldn’t export ${j!.pieces.length} scores`
   }
   return pieces.value.length === 1
     ? `Export ${pieces.value[0]!.title}`
-    : `Export ${pieces.value.length} pieces`
+    : `Export ${pieces.value.length} scores`
 })
 
 /** what the next export makes: for the one piece, what isn't made yet */
@@ -233,7 +233,7 @@ const again = computed(() => {
   const list = failures.value
   return list.length === 1
     ? `Export ${list[0]!.piece.title} again`
-    : `Export ${list.length} pieces again`
+    : `Export ${list.length} scores again`
 })
 async function exportAgain() {
   const list = failures.value

@@ -4,7 +4,7 @@ import { PIECES, stateFile } from './pieces'
 // Imports the stored pieces through the real import UI once per browser and
 // saves the browser's storage (IndexedDB included) for the specs that
 // test.use(storedPieces). Rebuilt every run, so a database upgrade is safe.
-setup('imports the stored pieces', async ({ page, browserName }) => {
+setup('imports the stored scores', async ({ page, browserName }) => {
   setup.setTimeout(120_000)
   await page.goto('/')
   for (const piece of Object.values(PIECES)) {
@@ -29,7 +29,7 @@ setup('imports the stored pieces', async ({ page, browserName }) => {
   await stages.getByRole('button', { name: `Backlog ${count}` }).click()
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   await page.getByRole('button', { name: `Select all ${count}` }).click()
-  await page.getByRole('toolbar', { name: 'Chosen pieces' }).getByRole('button', { name: 'Move' }).click()
+  await page.getByRole('toolbar', { name: 'Chosen scores' }).getByRole('button', { name: 'Move' }).click()
   await page.getByRole('menuitemcheckbox', { name: 'Learning' }).click()
   await expect(stages.getByRole('button', { name: `Learning ${count}` })).toBeVisible()
   await page

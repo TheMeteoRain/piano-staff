@@ -21,7 +21,7 @@ async function library(page: Page, ...files: string[]) {
   await page.goto('/')
   for (const file of files) await importFixture(page, file)
   await page.goto('/?stage=all')
-  await expect(page.getByRole('list', { name: 'Pieces' }).first()).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Scores' }).first()).toBeVisible()
 }
 
 /** The development switch that fails formats or slows each file. */
@@ -108,21 +108,21 @@ test('chooses several pieces and exports them as one .zip with a folder each', a
   await page.getByRole('button', { name: 'Select', exact: true }).click()
 
   // the header gives way to choosing
-  await expect(page.getByText('Choose pieces', { exact: true }).first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'New piece', exact: true })).toBeHidden()
-  const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
-  await expect(bar).toContainText('Choose pieces')
+  await expect(page.getByText('Choose scores', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New score', exact: true })).toBeHidden()
+  const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
+  await expect(bar).toContainText('Choose scores')
   await expect(bar.getByRole('button', { name: 'Export…' })).toBeDisabled()
 
   const card = page.getByRole('checkbox', { name: /Scheiden und Meiden/ })
   await card.click()
   await expect(card).toHaveAttribute('aria-checked', 'true')
-  await expect(bar).toContainText('1 piece selected')
+  await expect(bar).toContainText('1 score selected')
   await page.getByRole('button', { name: 'Select all 2' }).click()
-  await expect(bar).toContainText('2 pieces selected')
+  await expect(bar).toContainText('2 scores selected')
 
   await bar.getByRole('button', { name: 'Export…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export 2 pieces' })
+  const dialog = page.getByRole('dialog', { name: 'Export 2 scores' })
   await dialog.getByRole('checkbox', { name: 'MusicXML', exact: true }).click()
   const zip = /^Music export \d{4}-\d{2}-\d{2}\.zip$/
   // no share panel in this browser: the file goes to the downloads
@@ -145,7 +145,7 @@ test('chooses several pieces and exports them as one .zip with a folder each', a
   // all went well: the dialog closes on the download, choosing has ended
   await expect(dialog).toBeHidden()
   await expect(bar).toBeHidden()
-  await expect(page.getByRole('button', { name: 'New piece', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New score', exact: true })).toBeVisible()
 })
 
 test('shows progress while several pieces export, in the Library when closed, and what failed', async ({
@@ -156,29 +156,29 @@ test('shows progress while several pieces export, in the Library when closed, an
   await fakeExport(page, { fail: ['pdf'], delayMs: 600 })
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   await page.getByRole('button', { name: 'Select all 2' }).click()
-  await page.getByRole('toolbar', { name: 'Chosen pieces' }).getByRole('button', { name: 'Export…' }).click()
-  const choose = page.getByRole('dialog', { name: 'Export 2 pieces' })
+  await page.getByRole('toolbar', { name: 'Chosen scores' }).getByRole('button', { name: 'Export…' }).click()
+  const choose = page.getByRole('dialog', { name: 'Export 2 scores' })
   await choose.getByRole('checkbox', { name: 'MEI', exact: true }).click()
   await choose.getByRole('button', { name: 'Download', exact: true }).click()
 
-  const exporting = page.getByRole('dialog', { name: 'Exporting 2 pieces' })
+  const exporting = page.getByRole('dialog', { name: 'Exporting 2 scores' })
   await expect(exporting.getByRole('progressbar', { name: 'Exporting' })).toBeVisible()
   await expect(exporting).toContainText(/1 of 2 · .+ · (PDF|MEI)/)
   // closed, exporting goes on and the Library shows it
   const download = page.waitForEvent('download', { timeout: 60_000 })
   await exporting.getByRole('contentinfo').getByRole('button', { name: 'Close' }).click()
   const item = page.getByRole('region', { name: 'Export', exact: true })
-  await expect(item).toContainText('Exporting 2 pieces')
+  await expect(item).toContainText('Exporting 2 scores')
   await download
 
   // the PDFs failed; the .zip holds the MEI files
-  await expect(item).toContainText('Exported 0 of 2 pieces')
+  await expect(item).toContainText('Exported 0 of 2 scores')
   await item.getByRole('button').click()
-  const done = page.getByRole('dialog', { name: 'Exported 0 of 2 pieces' })
+  const done = page.getByRole('dialog', { name: 'Exported 0 of 2 scores' })
   await expect(done).toContainText(/Downloaded · 2 files · \d+ KB/)
   await expect(done.getByText('Scheiden und Meiden · PDF')).toBeVisible()
   await expect(done).toContainText('Its MEI is in the .zip; try the PDF again on its own.')
-  await expect(done.getByRole('button', { name: 'Export 2 pieces again' })).toBeVisible()
+  await expect(done.getByRole('button', { name: 'Export 2 scores again' })).toBeVisible()
   await done.getByRole('button', { name: 'Done' }).click()
   await expect(done).toBeHidden()
   await expect(item).toBeHidden()
@@ -213,12 +213,12 @@ test('Escape and Cancel end choosing; nothing to select is disabled', async ({ p
   // the empty Library keeps its header, with nothing to select
   const selectButton = page.getByRole('button', { name: 'Select', exact: true })
   await expect(selectButton).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'New piece', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'New score', exact: true })).toBeEnabled()
 
   await importFixture(page, BRAHMS)
   await page.goto('/?stage=all')
   await selectButton.click()
-  const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+  const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
   await expect(bar).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(bar).toBeHidden()
@@ -287,9 +287,9 @@ test.describe('on phone and tablet', () => {
     await page.getByRole('menuitem', { name: /^Select/ }).click()
 
     // Cancel replaces the header buttons; the summary offers Select all
-    await expect(page.getByText('Choose pieces ·')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'New piece', exact: true })).toBeHidden()
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+    await expect(page.getByText('Choose scores ·')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'New score', exact: true })).toBeHidden()
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
     const short = page.getByRole('checkbox', { name: /^short/ })
     const long = page.getByRole('checkbox', { name: /^long/ })
     await short.click()
@@ -300,8 +300,8 @@ test.describe('on phone and tablet', () => {
     await expect(page.getByRole('button', { name: 'More for short' })).toBeHidden()
 
     await bar.getByRole('button', { name: 'Export…' }).click()
-    const sheet = page.getByRole('dialog', { name: 'Export 2 pieces' })
-    await expect(sheet).toContainText('The files stay on this device until you send them.')
+    const sheet = page.getByRole('dialog', { name: 'Export 2 scores' })
+    await expect(sheet).toContainText('Choose one or more formats.')
     await expect(sheet.getByText(/· send it with Mail, or save it to Files$/)).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Download' })).toHaveCount(0)
     await sheet.getByRole('button', { name: 'Share…' }).click()
@@ -388,12 +388,12 @@ test.describe('on phone and tablet', () => {
     await page.getByRole('menuitem', { name: /^Select/ }).click()
     await page.getByRole('checkbox', { name: /^short/ }).click()
     await page.getByRole('checkbox', { name: /^long/ }).click()
-    await page.getByRole('toolbar', { name: 'Chosen pieces' }).getByRole('button', { name: 'Export…' }).click()
-    await page.getByRole('dialog', { name: 'Export 2 pieces' }).getByRole('button', { name: 'Share…' }).click()
+    await page.getByRole('toolbar', { name: 'Chosen scores' }).getByRole('button', { name: 'Export…' }).click()
+    await page.getByRole('dialog', { name: 'Export 2 scores' }).getByRole('button', { name: 'Share…' }).click()
 
     // nothing downloads: the file waits for a fresh tap
     const sheet = page.getByRole('dialog', { name: 'Ready to share' })
-    await expect(sheet).toContainText(/Music export \d{4}-\d{2}-\d{2}\.zip2 pieces · 2 files · [\d.]+ (KB|MB)/)
+    await expect(sheet).toContainText(/Music export \d{4}-\d{2}-\d{2}\.zip2 scores · 2 files · [\d.]+ (KB|MB)/)
     await expect(sheet).toContainText('Tap Share to send it with Mail or save it to Files.')
     await expect(sheet.getByRole('button', { name: 'Cancel' })).toBeVisible()
     const share = sheet.getByRole('button', { name: 'Share…' })
@@ -413,7 +413,7 @@ test.describe('on phone and tablet', () => {
     await page.getByRole('button', { name: 'Select', exact: true }).click()
     await page.getByRole('checkbox', { name: /^short/ }).click()
     await page
-      .getByRole('toolbar', { name: 'Chosen pieces' })
+      .getByRole('toolbar', { name: 'Chosen scores' })
       .getByRole('button', { name: 'Export…' })
       .click()
     const dialog = page.getByRole('dialog', { name: 'Export short' })

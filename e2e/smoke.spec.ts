@@ -2,7 +2,7 @@ import { expect, test } from './test'
 
 test('the app starts', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
 })
 
 // The Android app only opens fullscreen while this file is served as JSON

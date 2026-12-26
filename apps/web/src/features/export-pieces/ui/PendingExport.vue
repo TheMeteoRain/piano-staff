@@ -26,7 +26,7 @@ const text = computed(() => {
   if (j.status === 'exporting') {
     const percent = `${Math.round(j.share * 100)}%`
     return {
-      title: `Exporting ${j.pieces.length} pieces`,
+      title: `Exporting ${j.pieces.length} scores`,
       meta: j.current
         ? `${j.current.piece} of ${j.pieces.length} · ${j.current.title} · ${FORMAT_NAMES[j.current.format]}`
         : 'Packing the .zip',
@@ -39,8 +39,8 @@ const text = computed(() => {
   ).length
   return {
     title: j.saved
-      ? `Exported ${whole} of ${j.pieces.length} pieces`
-      : `Couldn’t export ${j.pieces.length} pieces`,
+      ? `Exported ${whole} of ${j.pieces.length} scores`
+      : `Couldn’t export ${j.pieces.length} scores`,
     meta: 'Open to see what couldn’t be exported',
     icon: 'triangle-alert' as const,
   }

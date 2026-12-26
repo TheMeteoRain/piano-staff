@@ -351,14 +351,14 @@ test('New piece makes a piece to write in, in the Library once saved', async ({
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await newPieceBy(page, 'write')
-  const dialog = page.getByRole('dialog', { name: 'New piece' })
+  const dialog = page.getByRole('dialog', { name: 'New score' })
   await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused()
   await expect(dialog).toContainText(
     '32 measures to start · more are added as you write',
   )
   // a title is needed
   await dialog.getByRole('button', { name: 'Create' }).click()
-  await expect(dialog).toContainText('Type a title to create the piece')
+  await expect(dialog).toContainText('Type a title to create the score')
   await page.keyboard.type('My étude')
   await dialog.getByRole('textbox', { name: 'Composer' }).fill('Me')
   await dialog.getByRole('combobox', { name: 'Time' }).selectOption('3/4')
@@ -377,7 +377,7 @@ test('New piece makes a piece to write in, in the Library once saved', async ({
   await page.getByRole('button', { name: 'Back to Library' }).click()
   await expect(
     page
-      .getByRole('list', { name: 'Pieces' })
+      .getByRole('list', { name: 'Scores' })
       .first()
       .getByRole('button', { name: /^My étude/ }),
   ).toBeVisible()
@@ -389,13 +389,13 @@ test('a new piece left with Don’t save leaves nothing behind', async ({
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   const cards = page
-    .getByRole('list', { name: 'Pieces' })
+    .getByRole('list', { name: 'Scores' })
     .first()
     .getByRole('listitem')
   await expect(cards.first()).toBeVisible()
   const count = await cards.count()
   await newPieceBy(page, 'write')
-  const dialog = page.getByRole('dialog', { name: 'New piece' })
+  const dialog = page.getByRole('dialog', { name: 'New score' })
   await dialog.getByRole('textbox', { name: 'Title' }).fill('Sketch')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByTestId('caret')).toBeVisible({ timeout: 60_000 })
@@ -423,14 +423,14 @@ test('a new piece left with Don’t save leaves nothing behind', async ({
 test('Cancel leaves New piece without making anything', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
-  const pieces = page.getByRole('list', { name: 'Pieces' }).first()
+  const pieces = page.getByRole('list', { name: 'Scores' }).first()
   await expect(pieces.getByRole('button', { name: /^short/ })).toBeVisible()
   const cards = pieces.getByRole('listitem')
   const count = await cards.count()
   await newPieceBy(page, 'write')
   // the dialog's Cancel: the top bar has one too, under the dialog once it
   // opens
-  const dialog = page.getByRole('dialog', { name: 'New piece' })
+  const dialog = page.getByRole('dialog', { name: 'New score' })
   await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(page).toHaveURL(/\/$/)
@@ -444,7 +444,7 @@ test('a piece menu edits, renames and deletes the piece', async ({ page }) => {
   const details = page.getByRole('dialog', { name: 'Details' })
   await details.getByRole('textbox', { name: 'Title' }).fill('shorter')
   await details.getByRole('button', { name: 'Save' }).click()
-  const pieces = page.getByRole('list', { name: 'Pieces' }).first()
+  const pieces = page.getByRole('list', { name: 'Scores' }).first()
   await expect(pieces.getByRole('button', { name: /^shorter/ })).toBeVisible()
   await pieceMenu(page, 'shorter', 'Delete')
   await expect(pieces.getByRole('button', { name: /^shorter/ })).toHaveCount(0)
@@ -458,7 +458,7 @@ test('Edit on Practice opens the editor at the playhead’s measure', async ({
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByTestId('bar-readout')).toContainText('Measure 3')
-  await page.getByRole('button', { name: 'Edit this piece' }).click()
+  await page.getByRole('button', { name: 'Edit this score' }).click()
   await expect(page.getByTestId('caret')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByTestId('status-line')).toContainText('Measure 3 · beat 1')
   // and the E key, from the start

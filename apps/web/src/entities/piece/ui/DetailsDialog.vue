@@ -143,7 +143,7 @@ function toEditor() {
           >{{ off }} You can fix {{ off.startsWith('1 ') ? 'it' : 'them' }} in the editor.</template
         >
         <template v-else-if="result === 'unsaved-edits'"
-          >This piece has changes in the editor that aren’t saved. Save or discard them there
+          >This score has changes in the editor that aren’t saved. Save or discard them there
           before you change its key, time or tempo.</template
         >
         <template v-else>The details couldn’t be saved. Nothing was changed.</template>

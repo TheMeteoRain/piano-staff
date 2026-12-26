@@ -5,11 +5,10 @@
 import type { SearchableSetting } from './settings-search'
 
 export type SettingsCategory =
-  'drills' | 'sound' | 'midi' | 'appearance' | 'app' | 'about' | 'developer'
+  'drills' | 'midi' | 'appearance' | 'app' | 'about' | 'developer'
 
 export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
   { id: 'drills', label: 'Practice & drills' },
-  { id: 'sound', label: 'Sound' },
   { id: 'midi', label: 'MIDI keyboard' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'app', label: 'App' },
@@ -65,15 +64,15 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
   },
   {
     id: 'note-sounds',
-    category: 'sound',
+    category: 'drills',
     label: 'Note sounds',
-    help: 'Play a piano sound when you answer in a drill.',
+    help: 'Hear the piano when you answer in an exercise or press notes on a sheet.',
   },
   {
     id: 'use-midi',
     category: 'midi',
     label: 'Use a MIDI keyboard',
-    help: 'Wait mode, accuracy and needs-work marks come from what you play.',
+    help: 'Play to answer exercises, to move through a score in Wait mode, and to add notes in the editor.',
   },
   {
     id: 'check-midi',
@@ -113,7 +112,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     id: 'offline',
     category: 'app',
     label: 'Works offline',
-    help: 'Keeps the app and piano sounds on this device.',
+    help: 'The app and its piano open without internet.',
   },
   {
     id: 'stored',
@@ -146,7 +145,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     id: 'back-up',
     category: 'app',
     label: 'Back up',
-    help: 'Your pieces, collections, progress and settings in one file.',
+    help: 'Your scores, collections, progress and settings in one file.',
     keywords: ['backup', 'save', 'export', 'copy'],
   },
   {
@@ -166,7 +165,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     id: 'delete-all',
     category: 'app',
     label: 'Delete local data',
-    help: 'Pieces, collections, progress and settings, from this device.',
+    help: 'Scores, collections, progress and settings, from this device.',
   },
   {
     id: 'version',

@@ -22,7 +22,7 @@ const open = ref(false)
 const WAYS = [
   {
     icon: 'download',
-    label: 'Import a piece',
+    label: 'Import a score',
     hint: 'From a file, a PDF or photos of printed music',
     run: () => emit('import'),
   },
@@ -50,7 +50,7 @@ function choose(way: (typeof WAYS)[number]) {
         kind="primary"
         size="touch"
         icon="plus"
-        label="New piece"
+        label="New score"
         class="w-11 gap-0 px-0 @rail/shell:w-auto @rail/shell:gap-2 @rail/shell:px-4 @sidebar/shell:h-10 [&>span]:sr-only @rail/shell:[&>span]:not-sr-only"
       />
     </DropdownMenuTrigger>
@@ -81,7 +81,7 @@ function choose(way: (typeof WAYS)[number]) {
   <BottomSheet
     v-if="phone"
     v-model:open="open"
-    title="New piece"
+    title="New score"
     title-class="mb-1 text-title font-bold"
   >
     <button

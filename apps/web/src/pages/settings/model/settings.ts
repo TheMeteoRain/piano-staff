@@ -1,13 +1,11 @@
 // What the Settings page holds: core's categories and setting rows (with
 // Developer only in DEVELOPMENT_TOOLS builds), each category with its icon.
-import type { InjectionKey } from 'vue'
 import {
   MATCH_THEME_LINE,
   SETTINGS as ALL_SETTINGS,
   SETTINGS_CATEGORIES,
   WHITE_PAPER_LINE,
   type SearchableSetting,
-  type SettingHighlight,
   type SettingsCategory,
 } from '@piano-staff/core'
 import { developmentTools } from '@/shared/lib/development-tools'
@@ -17,7 +15,6 @@ export type CategoryId = SettingsCategory
 
 const ICONS: Record<CategoryId, IconName> = {
   drills: 'target',
-  sound: 'volume-1',
   midi: 'keyboard-music',
   appearance: 'contrast',
   app: 'smartphone',
@@ -40,13 +37,3 @@ export const SETTINGS: SearchableSetting<CategoryId>[] = ALL_SETTINGS.filter(
 export const serviceWorker =
   import.meta.env.MODE !== 'tauri' && 'serviceWorker' in navigator
 
-/** What the page tells its rows and groups: a row's text (undefined when
- * the row is not shown) and whether a category's group is shown. */
-export interface SettingsView {
-  searching(): boolean
-  row(
-    id: string,
-  ): { label: string; help?: string; highlight?: SettingHighlight } | undefined
-  shows(category: CategoryId): boolean
-}
-export const settingsView: InjectionKey<SettingsView> = Symbol('settingsView')

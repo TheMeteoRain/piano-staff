@@ -7,7 +7,7 @@ let opened: string | undefined
 <script setup lang="ts">
 // The library: the learner's pieces, browsed (widgets/browse) by their first
 // lines, first pages or names, with a search over every stage, the stage
-// switch (Learning, the default, Backlog, Done, All; in the URL as ?stage=),
+// switch (All, the default, Backlog, Learning, Done; in the URL as ?stage=),
 // filters and a sort. Its title is also the way to Shared; under a search
 // here come the best few pieces of Shared that match. Pressing a piece puts
 // it in the player bar, with Open; pressing it twice opens it.
@@ -32,7 +32,7 @@ let opened: string | undefined
 // "‹ Collections" above its name as the title, with a ⋯ menu (Rename
 // inline, Delete collection; in one column it sits with the header's actions
 // and also adds pieces and selects; on a phone a sheet), the
-// stages counted inside it (opening on All), and Add pieces, which chooses
+// stages counted inside it (opening on All), and Add scores, which chooses
 // pieces from the whole Library to add to it, on
 // the collection's own page (the pieces already in it show checked and
 // can't be changed); an empty one says so. Choosing pieces ends on any
@@ -98,9 +98,8 @@ import {
   collectionChoices,
   useCollections,
 } from '@/features/collections'
-import { ImportScore, KeptRemovedToast, PendingPhotos } from '@/features/import-score'
+import { ImportScore, PendingPhotos } from '@/features/import-score'
 import {
-  StageToast,
   stageChoices,
   useDelete,
   useMoveStage,
@@ -133,6 +132,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { GuideDialog } from '@/shared/ui/guide'
 import { Icon } from '@/shared/ui/icon'
 import { InlineNotice } from '@/shared/ui/inline-notice'
+import AppSections from './AppSections.vue'
 import CollectionSheet from './CollectionSheet.vue'
 import EmptyLibrary from './EmptyLibrary.vue'
 import { MoreMenu, type MenuItem } from '@/shared/ui/more-menu'
@@ -140,7 +140,6 @@ import PieceActions from './PieceActions.vue'
 import SelectionBar from './SelectionBar.vue'
 import NewPieceButton from './NewPieceButton.vue'
 import StageSwitch from './StageSwitch.vue'
-import StartDrill from './StartDrill.vue'
 
 const { scores, practice, exporter, openedFiles, photoReader } = useAdapters()
 const { deletePieces, deleteCollection: deleteOpenCollection } = useDelete()
@@ -180,23 +179,20 @@ const inView = computed(() =>
     : pieces.value,
 )
 const STAGE_VALUES: string[] = ['all', ...STAGES.map((s) => s.value)]
-// the stage is in the URL, so back and forward and links keep it; the
-// Library opens on Learning, a collection on All, and the URL stays plain
-const defaultStage = computed<LibraryStage>(() =>
-  collectionId.value ? 'all' : 'learning',
-)
+// the stage is in the URL, so back and forward and links keep it; the page
+// opens on All, and the URL stays plain
 const stage = computed<LibraryStage>({
   get: () => {
     const asked = String(route.query.stage ?? '')
     return STAGE_VALUES.includes(asked)
       ? (asked as LibraryStage)
-      : defaultStage.value
+      : 'all'
   },
   set: (next) => {
     const to = router.resolve({
       query: {
         ...route.query,
-        stage: next === defaultStage.value ? undefined : next,
+        stage: next === 'all' ? undefined : next,
       },
     })
     ownRoute = to.fullPath
@@ -427,7 +423,7 @@ const collectionMenu = computed<MenuItem[]>(() => [
   { icon: 'pencil', label: 'Rename', run: () => void startRenaming() },
   ...(narrow.value
     ? [
-        { icon: 'plus' as const, label: 'Add pieces', run: startAdding },
+        { icon: 'plus' as const, label: 'Add scores', run: startAdding },
         {
           icon: 'list-checks' as const,
           label: 'Select',
@@ -445,7 +441,7 @@ const collectionMenu = computed<MenuItem[]>(() => [
   },
 ])
 
-// Add pieces: choosing from the whole Library on the collection's page,
+// Add scores: choosing from the whole Library on the collection's page,
 // on All; the pieces already in it can't be chosen
 const adding = ref<Collection>()
 const toast = useStageToast()
@@ -468,7 +464,7 @@ async function addChosen() {
   endChoosing()
   const key = Date.now()
   toast.value = {
-    message: `${added.length === 1 ? added[0]!.title : `${added.length} pieces`} added to ${c.name}`,
+    message: `${added.length === 1 ? added[0]!.title : `${added.length} scores`} added to ${c.name}`,
     icon: 'bookmark',
     key,
     undo: async () => {
@@ -517,9 +513,7 @@ async function show(piece: Piece) {
   search.value = ''
   facets.value = {}
   if (!collectionId.value && stage.value !== 'all' && stage.value !== piece.stage)
-    await router.replace({
-      query: { ...route.query, stage: piece.stage === defaultStage.value ? undefined : piece.stage },
-    })
+    await router.replace({ query: { ...route.query, stage: piece.stage } })
   browse.select(item(piece))
 }
 
@@ -534,7 +528,7 @@ const selectHint = computed(() =>
   pieces.value.length === 0
     ? 'Nothing to select yet'
     : onShow.value.length === 0
-      ? 'No pieces here yet'
+      ? 'No scores here yet'
       : undefined,
 )
 // while choosing, the list runs on to the bottom of the window (to the tab bar
@@ -554,7 +548,7 @@ function startChoosing() {
   choosing.value = true
 }
 const choosingTitle = computed(() =>
-  adding.value ? `Add to ${adding.value.name}` : 'Choose pieces',
+  adding.value ? `Add to ${adding.value.name}` : 'Choose scores',
 )
 function endChoosing() {
   choosing.value = false
@@ -570,7 +564,7 @@ function toggle(piece: Piece) {
   const next = new Set(chosen.value)
   if (!next.delete(piece.id)) next.add(piece.id)
   chosen.value = next
-  // taking the last one off ends choosing; Add pieces keeps its own Cancel
+  // taking the last one off ends choosing; Add scores keeps its own Cancel
   if (next.size === 0 && !adding.value) endChoosing()
 }
 const onShow = shown
@@ -696,7 +690,7 @@ const headsUp = computed(
 )
 function showPhotos() {
   guides.dismiss('photos-and-pdfs')
-  importer.value?.choose(true)
+  importer.value?.choose()
 }
 
 // the piece whose details are open; kept while the dialog closes
@@ -859,13 +853,7 @@ function onDrop(e: DragEvent) {
   e.preventDefault()
   dragDepth = 0
   dragging.value = false
-  const files = [...e.dataTransfer!.files]
-  // photos and PDFs of printed music go to Import from photos and PDF
-  const printed = files.filter(
-    (f) => f.type.startsWith('image/') || f.type === 'application/pdf' || /\.pdf$/i.test(f.name),
-  )
-  if (printed.length) void importer.value?.addFiles(printed)
-  else if (files[0]) void importer.value?.importFile(files[0])
+  void importer.value?.importFiles([...e.dataTransfer!.files])
 }
 const DRAG_EVENTS = {
   dragenter: onDragEnter,
@@ -882,7 +870,7 @@ onMounted(() => {
     if (piece) return show(piece)
   })
   // the desktop app opened with a score imports it
-  stopOpened = openedFiles?.((file) => void importer.value?.importFile(file))
+  stopOpened = openedFiles?.((file) => void importer.value?.importFiles([file]))
   window.addEventListener('keydown', onKey, true)
   for (const [name, handler] of Object.entries(DRAG_EVENTS))
     window.addEventListener(name, handler as EventListener)
@@ -965,6 +953,7 @@ const choose = () => importer.value?.choose()
         />
       </div>
       <div
+        v-if="!loaded || waiting || pieces.length"
         class="mt-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-body text-ink-2 [grid-area:summary]"
       >
         <!-- phone: choosing pieces takes the summary line -->
@@ -981,14 +970,6 @@ const choose = () => importer.value?.choose()
         </p>
         <!-- its room is kept, and nothing said, until the pieces are read -->
         <p v-if="!loaded || waiting">&nbsp;</p>
-        <p
-          v-else-if="pieces.length === 0"
-          :class="choosing && 'hidden @rail/shell:block'"
-        >
-          No scores yet<span class="hidden @rail/shell:inline"
-            >. Scores you import stay on this device.</span
-          >
-        </p>
         <p
           v-else-if="nameTaken && renamingCollection"
           id="collection-name-error"
@@ -1081,7 +1062,7 @@ const choose = () => importer.value?.choose()
               {
                 icon: 'list-checks',
                 label: 'Select',
-                hint: 'Move, collect or export several pieces',
+                hint: 'Move, collect or export several scores',
                 disabled: !!selectHint,
                 run: startChoosing,
               },
@@ -1094,7 +1075,7 @@ const choose = () => importer.value?.choose()
             kind="ghost"
             size="touch"
             icon="plus"
-            label="Add pieces"
+            label="Add scores"
             class="@sidebar/shell:h-10"
             @press="startAdding"
           />
@@ -1128,7 +1109,7 @@ const choose = () => importer.value?.choose()
       heads-up
       icon="image"
       title="Photos and PDFs work too"
-      body="Maestro can transcribe printed music from photos, screenshots or a PDF into a piece you can practise."
+      body="Maestro can transcribe printed music from photos, screenshots or a PDF into a score you can practise."
       action="Show me"
       dismissible
       class="mt-[18px]"
@@ -1146,15 +1127,8 @@ const choose = () => importer.value?.choose()
       />
       <PendingExport class="mt-6" />
       <template v-if="pieces.length === 0">
-        <EmptyLibrary
-          :photos="!!photoReader"
-          class="mt-7"
-          @file="importer?.chooseFile()"
-          @photos="importer?.choosePhotos()"
-          @pdf="importer?.choosePdf()"
-          @new="newPiece"
-        />
-        <StartDrill class="mt-7 @rail/shell:mt-[26px]" />
+        <EmptyLibrary :photos="!!photoReader" class="mt-7" />
+        <AppSections class="mt-8 pb-4" />
       </template>
 
       <template v-else>
@@ -1171,11 +1145,11 @@ const choose = () => importer.value?.choose()
             {{ collection.name }} is empty
           </h2>
           <p class="mt-2 text-body text-ink-2">
-            Add pieces from your library. A piece can be in several collections.
+            Add scores from your library. A score can be in several collections.
           </p>
           <Button
             icon="plus"
-            label="Add pieces"
+            label="Add scores"
             :size="phone ? 'touch' : 'md'"
             class="mt-5"
             @press="startAdding"
@@ -1283,7 +1257,7 @@ const choose = () => importer.value?.choose()
             <EmptyState
               v-if="searching || Object.keys(facets).length"
               icon="search"
-              :title="searching ? `No pieces match “${search.trim()}”` : 'No pieces match'"
+              :title="searching ? `No scores match “${search.trim()}”` : 'No scores match'"
               :body="
                 searching
                   ? 'Search looks at titles, composers, keys and collections.'
@@ -1296,9 +1270,9 @@ const choose = () => importer.value?.choose()
             <EmptyState
               v-else
               icon="library-big"
-              :title="`No pieces in ${stage === 'all' ? 'your library' : stageLabel(stage)}`"
+              :title="`No scores in ${stage === 'all' ? 'your library' : stageLabel(stage)}`"
               body="Pick another stage to see the rest of your library."
-              action="Show all pieces"
+              action="Show all scores"
               class="py-12"
               @action="stage = 'all'"
             />
@@ -1321,18 +1295,6 @@ const choose = () => importer.value?.choose()
       </p>
     </div>
 
-    <!-- above the choosing bar while it shows -->
-    <StageToast
-      :class="[
-        'fixed inset-x-4 z-30 mx-auto w-fit max-w-[calc(100%-32px)]',
-        choosing
-          ? 'bottom-[calc(104px+var(--tab-bar)+env(safe-area-inset-bottom))] @rail/shell:bottom-[92px]'
-          : 'bottom-[calc(24px+var(--player-bar)+var(--tab-bar)+env(safe-area-inset-bottom))]',
-      ]"
-    />
-    <KeptRemovedToast
-      class="fixed inset-x-4 bottom-[calc(24px+var(--player-bar)+var(--tab-bar)+env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-32px)]"
-    />
     <SelectionBar
       v-if="choosing"
       :count="chosenPieces.length"
@@ -1349,14 +1311,14 @@ const choose = () => importer.value?.choose()
     <ChoiceSheet
       v-model:open="collectSheet"
       title="Add to collection"
-      :subtitle="`${chosenPieces.length} ${chosenPieces.length === 1 ? 'piece' : 'pieces'}`"
+      :subtitle="`${chosenPieces.length} ${chosenPieces.length === 1 ? 'score' : 'scores'}`"
       :items="chosenCollections"
       boxes
     />
     <ChoiceSheet
       v-model:open="stageSheet"
       title="Move to"
-      :subtitle="`${chosenPieces.length} ${chosenPieces.length === 1 ? 'piece' : 'pieces'}`"
+      :subtitle="`${chosenPieces.length} ${chosenPieces.length === 1 ? 'score' : 'scores'}`"
       :items="chosenStages"
     />
     <MoreMenu
@@ -1395,15 +1357,15 @@ const choose = () => importer.value?.choose()
     <GuideDialog
       v-model:open="guideOpen"
       icon="music"
-      title="Bring in a piece to practise"
-      primary="Import a piece"
+      title="Bring in a score to practise"
+      primary="Import a score"
       primary-icon="plus"
-      own="Write a new piece anyway"
+      own="Write a new score anyway"
       @primary="choose"
       @own="writeNewPiece"
     >
-      New piece is for writing music from scratch in the editor. To learn a
-      piece you already have, import it from a MusicXML file, photos of printed
+      New score is for writing music from scratch in the editor. To learn a
+      score you already have, import it from a MusicXML file, photos of printed
       music or a PDF.
     </GuideDialog>
     <ImportScore ref="importer" @imported="onImported" @open="onOpen" />

@@ -91,7 +91,7 @@ async function save() {
     else if (saved.kind === 'off') {
       warned.value = true
       notice.value = offLine(saved.measures, saved.time)
-    } else notice.value = 'This piece has changes that aren’t saved.'
+    } else notice.value = 'This score has changes that aren’t saved.'
   } catch (error) {
     console.warn('Could not save the details', error)
     notice.value = 'The details couldn’t be saved. Nothing was changed.'

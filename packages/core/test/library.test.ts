@@ -304,8 +304,8 @@ describe('import helpers', () => {
 
 describe('libraryStorageLabel', () => {
   it('counts the pieces and their files', () => {
-    expect(libraryStorageLabel(0, 0)).toBe('0 pieces')
-    expect(libraryStorageLabel(1, 48 * 1024)).toBe('1 piece · 48 KB')
-    expect(libraryStorageLabel(14, 3.4 * 1024 * 1024)).toBe('14 pieces · 3.4 MB')
+    expect(libraryStorageLabel(0, 0)).toBe('0 scores')
+    expect(libraryStorageLabel(1, 48 * 1024)).toBe('1 score · 48 KB')
+    expect(libraryStorageLabel(14, 3.4 * 1024 * 1024)).toBe('14 scores · 3.4 MB')
   })
 })

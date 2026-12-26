@@ -8,6 +8,8 @@ mod updates;
 pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
+    // links to other sites open in the person's browser
+    .plugin(tauri_plugin_opener::init())
     .manage(midi::Devices::default())
     .manage(saving::Savings::default())
     .manage(updates::Updates::default())

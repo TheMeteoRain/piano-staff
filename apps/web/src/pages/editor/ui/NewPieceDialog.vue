@@ -81,7 +81,7 @@ const LABEL = 'block text-meta font-semibold text-ink'
 </script>
 
 <template>
-  <Dialog v-model:open="open" title="New piece" :width="560">
+  <Dialog v-model:open="open" title="New score" :width="560">
     <form id="new-piece" class="flex flex-col gap-4" @submit.prevent="create">
       <label :class="LABEL">
         Title
@@ -98,7 +98,7 @@ const LABEL = 'block text-meta font-semibold text-ink'
           v-if="missing"
           id="new-piece-title-missing"
           class="mt-1.5 block text-meta font-normal text-warn"
-          >Type a title to create the piece</span
+          >Type a title to create the score</span
         >
       </label>
       <label :class="LABEL">

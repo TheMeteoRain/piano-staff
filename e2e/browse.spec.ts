@@ -12,7 +12,7 @@ const press = (page: Page, title: string) =>
   tile(page, title).getByRole('button', { name: new RegExp(`^${title}`) }).click()
 const pageOf = (page: Page, title: string) =>
   page.getByRole('region', { name: `Page of ${title}` })
-const summary = (page: Page) => page.getByRole('main').getByText(/of [\d,]+ (scores|pieces)/)
+const summary = (page: Page) => page.getByRole('main').getByText(/[\d,]+ (free )?scores$/)
 
 test.describe('desktop', () => {
   test.beforeEach(async ({ page }) => {
@@ -57,7 +57,7 @@ test.describe('desktop', () => {
     await expect(search(page)).toHaveValue('')
     await search(page).blur()
 
-    const titles = (await page.getByRole('list', { name: 'Pieces', exact: true }).getByRole('listitem').getByRole('button', { name: /^(short|long|Scheiden und Meiden)/ }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')!.split(',')[0]!)))
+    const titles = (await page.getByRole('list', { name: 'Scores', exact: true }).getByRole('listitem').getByRole('button', { name: /^(short|long|Scheiden und Meiden)/ }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')!.split(',')[0]!)))
     await press(page, titles[0]!)
     await page.keyboard.press('ArrowRight')
     await expect(player(page)).toContainText(titles[1]!)
@@ -95,7 +95,7 @@ test.describe('desktop', () => {
   }) => {
     await page.goto('/')
     await search(page).fill('gymnopedie')
-    const found = page.getByRole('list', { name: 'Pieces from Shared' })
+    const found = page.getByRole('list', { name: 'Scores from Shared' })
     await expect(found.getByRole('listitem').first()).toContainText('Gymnopédie', { timeout: 30_000 })
     await page.getByRole('link', { name: /^See all/ }).click()
     await expect(page).toHaveURL(/\/shared\?.*q=gymnopedie/)
@@ -228,7 +228,7 @@ test.describe('desktop', () => {
     await page.locator('select').filter({ visible: true }).selectOption('title')
     await page.getByRole('group', { name: 'Jump to a letter' }).getByRole('button', { name: 'S', exact: true }).click()
     await expect(
-      page.getByRole('list', { name: 'Pieces', exact: true }).getByRole('button', { name: /^S/ }).first(),
+      page.getByRole('list', { name: 'Scores', exact: true }).getByRole('button', { name: /^S/ }).first(),
     ).toBeInViewport()
   })
 
@@ -267,16 +267,16 @@ test('the Library never says it is empty while its pieces are read', async ({ pa
   await page.addInitScript(() => {
     const seen = window as unknown as { saidEmpty?: boolean }
     new MutationObserver(() => {
-      if (document.body?.textContent?.includes('No scores yet')) seen.saidEmpty = true
+      if (document.body?.textContent?.includes('Start building your library')) seen.saidEmpty = true
     }).observe(document, { subtree: true, childList: true, characterData: true })
   })
   const saidEmpty = () => page.evaluate(() => !!(window as { saidEmpty?: boolean }).saidEmpty)
   await page.goto('/')
-  await expect(page.getByRole('list', { name: 'Pieces', exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Scores', exact: true })).toBeVisible()
   await page.getByRole('link', { name: /^Progress/ }).first().click()
   await expect(page.getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible()
   await page.getByRole('link', { name: /^Library/ }).first().click()
-  await expect(page.getByRole('list', { name: 'Pieces', exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Scores', exact: true })).toBeVisible()
   expect(await saidEmpty()).toBe(false)
 })
 
@@ -289,7 +289,7 @@ test('a list that takes a while to load shows a skeleton first', async ({ page }
   })
   await page.goto('/shared')
   await expect(page.getByTestId('skeleton-list')).toBeVisible()
-  await expect(page.getByText('Loading pieces')).toBeAttached()
+  await expect(page.getByText('Loading scores')).toBeAttached()
   answer()
   await expect(page.getByRole('heading', { name: 'Composer' })).toBeVisible()
   await expect(page.getByTestId('skeleton-list')).toHaveCount(0)
@@ -346,10 +346,10 @@ test('a piece of Shared is practised without adding it; adding it there keeps th
   await expect(page.locator('.score-page svg').first()).toBeVisible({ timeout: 60_000 })
   const add = page.getByRole('button', { name: 'Add to library' })
   await expect(add).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Edit this piece' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Edit this score' })).toHaveCount(0)
   // what is known of it can be read, not edited
-  await page.getByTitle('About this piece').click()
-  const about = page.getByRole('dialog', { name: 'About this piece' })
+  await page.getByTitle('About this score').click()
+  const about = page.getByRole('dialog', { name: 'About this score' })
   await expect(about.getByText('Erik Satie')).toBeVisible()
   await expect(about.getByRole('button', { name: 'Edit details' })).toHaveCount(0)
   await page.keyboard.press('Escape')

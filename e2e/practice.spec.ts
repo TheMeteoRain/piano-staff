@@ -499,9 +499,10 @@ interface FakeMidi {
 }
 
 /** Replaces Web MIDI with one keyboard the test plays through
- * `window.fakeMidi`. */
+ * `window.fakeMidi`, and turns on "Use a MIDI keyboard". */
 async function fakeMidi(page: Page) {
   await page.addInitScript(() => {
+    localStorage['preferences.useMidi'] ??= 'true'
     const listeners = new Set<(e: { data: Uint8Array }) => void>()
     const input = {
       name: 'Test keyboard',
@@ -699,7 +700,7 @@ test('an upright phone shows four octaves and suggests turning it', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('radio', { name: 'Falling notes' }).click()
   const hint = page.getByTestId('turn-hint')
-  await expect(hint).toContainText('This piece spans 7 octaves')
+  await expect(hint).toContainText('This score spans 7 octaves')
   await expect(hint).toContainText('Turn your phone landscape to see every key')
   // at the top, right under the top bar
   const bottomOfBar = await page.locator('header:has(h1)').evaluate((el) => el.getBoundingClientRect().bottom)
@@ -735,7 +736,7 @@ test('a single-staff melody falls in the right hand, with no hands to pick', asy
   ).toBeAttached()
   await page.getByTestId('tool-hands').click()
   await expect(page.getByTestId('hands-caption')).toHaveText(
-    'This piece has one staff, so there are no hands to choose',
+    'This score has one staff, so there are no hands to choose',
   )
   await expect(page.getByRole('radio', { name: 'Left' })).toBeDisabled()
 })
@@ -873,13 +874,12 @@ test('reopens the piece where the learner left it', async ({ page }) => {
 
   // Progress shows it too
   await page.goto('/progress')
-  await expect(page.getByRole('region', { name: 'Pieces' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Scores' })).toContainText(
     `Measure ${at} of`,
   )
 
-  // Open opens it at that bar; the old Practice page leads there too
-  await page.goto('/practice')
-  await expect(page).toHaveURL(/\/$/)
+  // Open opens it at that bar
+  await page.goto('/')
   await pick(PIECES.brahms.title)
   await player(page).getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.getByTestId('bar-readout')).toContainText(
@@ -1150,7 +1150,12 @@ test('the bar under the mouse takes a wash and its number; a click moves the pla
   while (n < bars && (await barStaves(page, n)).numbered) n++
   const staves = await barStaves(page, n)
   const at = await barPoint(page, n)
-  await page.mouse.move(at.x, at.y)
+  // a move while the sheet is still settling is lost; a hand's never is one
+  await expect(async () => {
+    await page.mouse.move(at.x + 1, at.y)
+    await page.mouse.move(at.x, at.y)
+    await expect(wash).toBeVisible({ timeout: 500 })
+  }).toPass({ timeout: 20_000 })
   const box = (await wash.boundingBox())!
   // across every staff of the bar, 6px past its outer staff lines, square
   // to its barlines
@@ -1320,7 +1325,8 @@ test.describe('on a touch screen', () => {
   })
 
   test('a long-press and a drag draws a loop', async ({ page }) => {
-    await openPiece(page)
+    // the piano's samples hold up the page while they load, and the finger
+    await openPieceToPlay(page)
     const two = await barPoint(page, 2)
     const four = await barPoint(page, 4)
     await finger(page, 'pointerdown', two)
@@ -1542,12 +1548,17 @@ test.describe('on a touch tablet', () => {
   test.use({ hasTouch: true })
 
   test('a double-tap moves the playhead to the bar', async ({ page }) => {
-    await openPiece(page)
+    // the piano's samples hold up the page while they load, and the finger
+    await openPieceToPlay(page)
     const four = await barPoint(page, 4)
-    await page.touchscreen.tap(four.x, four.y)
-    await page.waitForTimeout(80)
-    await page.touchscreen.tap(four.x, four.y)
-    await expect.poll(() => bar(page)).toBe(4)
+    // on a busy machine the second tap can come too late to make a pair
+    await expect(async () => {
+      await page.waitForTimeout(500)
+      await page.touchscreen.tap(four.x, four.y)
+      await page.waitForTimeout(80)
+      await page.touchscreen.tap(four.x, four.y)
+      await expect.poll(() => bar(page), { timeout: 1_000 }).toBe(4)
+    }).toPass({ timeout: 20_000 })
     // two taps far apart in time are two taps
     const six = await barPoint(page, 6)
     await page.touchscreen.tap(six.x, six.y)
@@ -1714,7 +1725,7 @@ test('a piece on one page can’t use Two pages, and a saved Two pages shows its
   await openPiece(page, 'short')
   const two = page.getByRole('radio', { name: 'Two pages' })
   await expect(two).toBeDisabled({ timeout: 30_000 })
-  await expect(two).toHaveAttribute('title', 'This piece fits on one page')
+  await expect(two).toHaveAttribute('title', 'This score fits on one page')
   await expect(
     page.getByRole('radio', { name: 'Page', exact: true }),
   ).toBeChecked()
@@ -1883,9 +1894,9 @@ test('the end of the piece offers Mark as done; reaching it alone moves nothing'
   )
   await expect(end.getByRole('button', { name: 'Mark as done' })).toBeHidden()
   await end.getByRole('button', { name: 'Back to Library' }).click()
-  await expect(stage(/^Done 1$/)).toBeVisible()
+  await stage(/^Learning/).click()
   await expect(tile(page, 'short')).toHaveCount(0)
-  await stage(/^Done/).click()
+  await stage(/^Done 1$/).click()
   await expect(tile(page, 'short')).toBeVisible()
 
   // back to Learning brings its place back

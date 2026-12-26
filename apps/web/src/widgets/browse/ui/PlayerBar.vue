@@ -40,7 +40,7 @@ defineProps<{ browse: Browse; item: BrowseItem }>()
             class="block truncate text-meta"
             :class="browse.listen.failed.value === item.id ? 'font-semibold text-warn' : 'text-ink-2'"
             >{{
-              browse.listen.failed.value === item.id ? 'This piece couldn’t be played' : item.composer
+              browse.listen.failed.value === item.id ? 'This score couldn’t be played' : item.composer
             }}</span
           >
         </button>
@@ -52,7 +52,7 @@ defineProps<{ browse: Browse; item: BrowseItem }>()
             kind="icon-plain"
             size="touch"
             icon="chevron-left"
-            label="Previous piece"
+            label="Previous score"
             :disabled="!browse.neighbour(-1)"
             @press="browse.step(-1)"
           />
@@ -63,7 +63,7 @@ defineProps<{ browse: Browse; item: BrowseItem }>()
             kind="icon-plain"
             size="touch"
             icon="chevron-right"
-            label="Next piece"
+            label="Next score"
             :disabled="!browse.neighbour(1)"
             @press="browse.step(1)"
           />

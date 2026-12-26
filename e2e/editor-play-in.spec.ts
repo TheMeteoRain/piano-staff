@@ -12,7 +12,7 @@ async function newPiece(page: Page) {
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await newPieceBy(page, 'write')
-  const dialog = page.getByRole('dialog', { name: 'New piece' })
+  const dialog = page.getByRole('dialog', { name: 'New score' })
   await dialog.getByRole('textbox', { name: 'Title' }).fill('Played')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByTestId('caret')).toBeVisible({ timeout: 60_000 })
@@ -171,7 +171,7 @@ test('without MIDI it records from the on-screen piano, and says so', async ({ p
   )
   // the tempo can be slower than the piece's
   await page.getByRole('group', { name: 'Tempo' }).getByLabel('Decrease').click()
-  await expect(page.getByTestId('play-in-tempo-line')).toHaveText('95% of the piece’s')
+  await expect(page.getByTestId('play-in-tempo-line')).toHaveText('95% of the score’s')
   await page.getByRole('group', { name: 'Tempo' }).getByLabel('Increase').click()
   await page.getByTestId('play-in-start').click()
   await page.clock.fastForward(2_500)

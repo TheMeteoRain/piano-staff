@@ -46,8 +46,8 @@ test('White paper keeps a drill staff white in dark mode; Match theme darkens it
   const notation = page.locator('main .paper').first()
   await expect(notation).toBeVisible({ timeout: 15_000 })
   const card = page
-    .locator('main .bg-card')
-    .filter({ has: page.getByRole('heading', { name: 'Note reading' }) })
+    .locator('main [class*="bg-card"]')
+    .filter({ has: page.getByRole('heading', { name: 'Reading music' }) })
   expect(await notation.evaluate(fill)).toBe('rgb(255, 255, 255)')
   expect(await card.evaluate(fill)).not.toBe('rgb(255, 255, 255)')
 
@@ -89,6 +89,29 @@ test('the profile name is kept and shows as initials', async ({ page }) => {
   await expect(
     page.getByRole('main').getByText('AS', { exact: true }),
   ).toBeVisible()
+})
+
+test('MIDI access is asked for only once Use a MIDI keyboard is turned on', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { asked: 0 })
+    Object.defineProperty(navigator, 'requestMIDIAccess', {
+      value: async () => {
+        ;(window as unknown as { asked: number }).asked++
+        return { inputs: new Map(), outputs: new Map(), onstatechange: null }
+      },
+    })
+  })
+  const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked)
+  await page.goto('/exercises/notes-treble')
+  await page.waitForLoadState('networkidle')
+  expect(await asked()).toBe(0)
+  await page.goto('/settings')
+  const use = page.getByRole('switch', { name: 'Use a MIDI keyboard' })
+  await expect(use).not.toBeChecked()
+  expect(await asked()).toBe(0)
+  await use.click()
+  await expect.poll(asked).toBe(1)
+  await expect(page.getByText('No keyboard connected')).toBeVisible()
 })
 
 test('shows the connected MIDI keyboard and the notes it plays', async ({
@@ -149,7 +172,7 @@ test('App and About: scores kept, settings reset, the version', async ({
   )
   await page.goto('/settings')
   const app = page.getByRole('region', { name: 'App' })
-  await expect(app.getByTestId('stored')).toHaveText(/^1 piece · \d+ KB$/)
+  await expect(app.getByTestId('stored')).toHaveText(/^1 score · \d+ KB$/)
 
   // reset puts the settings back, after a confirmation
   await choice(page, 'Theme', 'Dark').click()
@@ -170,6 +193,10 @@ test('App and About: scores kept, settings reset, the version', async ({
   await expect(
     page.getByRole('region', { name: 'A note from the developer' }),
   ).toContainText('always be free')
+  await expect(page.getByRole('link', { name: 'Buy me a coffee' })).toHaveAttribute(
+    'href',
+    'https://www.buymeacoffee.com/meteorain',
+  )
   await about.getByRole('link', { name: /^Update log/ }).click()
   await expect(page).toHaveURL(/\/settings\/updates$/)
   await expect(page.getByRole('heading', { name: 'Update log' })).toBeVisible()
@@ -180,7 +207,6 @@ test('App and About: scores kept, settings reset, the version', async ({
 
 const CATEGORY_NAMES = [
   'Practice & drills',
-  'Sound',
   'MIDI keyboard',
   'Appearance',
   'App',
@@ -189,7 +215,7 @@ const CATEGORY_NAMES = [
   'Developer',
 ]
 // App holds two groups
-const GROUP_NAMES = [...CATEGORY_NAMES.slice(0, 5), 'About', 'A note from the developer', 'Developer']
+const GROUP_NAMES = [...CATEGORY_NAMES.slice(0, 4), 'About', 'A note from the developer', 'Developer']
 const categories = (page: Page) =>
   page.getByRole('navigation', { name: 'Settings categories' })
 const groups = (page: Page) =>
@@ -226,21 +252,21 @@ test('search finds settings across categories, narrows to one, and clearing retu
     'aria-current',
     'true',
   )
-  await expect(groups(page)).toHaveText(['Practice & drills', 'Sound'])
-  await expect(page.getByText('5 results in 2 categories')).toBeVisible()
+  await expect(groups(page)).toHaveText(['Practice & drills', 'MIDI keyboard'])
+  await expect(page.getByText('6 results in 2 categories')).toBeVisible()
   await expect(
     nav.getByRole('button', { name: /^Practice & drills/ }),
-  ).toHaveText(/4$/)
+  ).toHaveText(/5$/)
   await expect(nav.getByRole('button', { name: /^Appearance/ })).toBeDisabled()
   // the first match sits on the wash
   await expect(
-    page.getByRole('region', { name: 'Sound' }).locator('mark'),
+    page.getByRole('region', { name: 'MIDI keyboard' }).locator('mark'),
   ).toHaveText('answer')
 
   // picking a category with matches narrows the results to it
-  await nav.getByRole('button', { name: /^Sound/ }).click()
-  await expect(groups(page)).toHaveText(['Sound'])
-  await expect(page.getByText('1 result in Sound')).toBeVisible()
+  await nav.getByRole('button', { name: /^MIDI keyboard/ }).click()
+  await expect(groups(page)).toHaveText(['MIDI keyboard'])
+  await expect(page.getByText('1 result in MIDI keyboard')).toBeVisible()
 
   // clearing returns to the category picked before typing
   await page.getByRole('button', { name: 'Clear search' }).click()
@@ -249,12 +275,12 @@ test('search finds settings across categories, narrows to one, and clearing retu
 
 test('no results offers to clear the search', async ({ page }) => {
   await page.goto('/settings')
-  await categories(page).getByRole('button', { name: 'Sound' }).click()
+  await categories(page).getByRole('button', { name: 'MIDI keyboard' }).click()
   await search(page).fill('volume')
   await expect(groups(page)).toHaveText(['No settings match “volume”'])
   await page.getByRole('button', { name: 'Clear search' }).last().click()
   await expect(search(page)).toHaveValue('')
-  await expect(groups(page)).toHaveText(['Sound'])
+  await expect(groups(page)).toHaveText(['MIDI keyboard'])
 })
 
 for (const [width, height] of [
@@ -348,8 +374,8 @@ test('the address names the picked category, and opens on it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 })
-  await page.goto('/settings#sound')
-  await expect(groups(page)).toHaveText(['Sound'])
+  await page.goto('/settings#midi')
+  await expect(groups(page)).toHaveText(['MIDI keyboard'])
   await categories(page).getByRole('button', { name: 'Appearance' }).click()
   await expect(page).toHaveURL(/\/settings#appearance$/)
   await page.reload()
@@ -357,7 +383,7 @@ test('the address names the picked category, and opens on it', async ({
 
   // a search looks everywhere and leaves the address alone
   await search(page).fill('sound')
-  await expect(groups(page)).toContainText(['Sound', 'About'])
+  await expect(groups(page)).toContainText(['Practice & drills', 'About'])
   await expect(page).toHaveURL(/\/settings#appearance$/)
   await search(page).fill('')
   await expect(groups(page)).toHaveText(['Appearance'])

@@ -338,6 +338,7 @@ const DRILL_ROWS = [
   'get-ready',
   'wait',
   'answer-time',
+  'note-sounds',
 ]
 const APP_ROWS = ['stored', 'tips', 'tips-again']
 const APPEARANCE_ROWS = ['theme', 'paper', 'bar-numbers']
@@ -445,6 +446,16 @@ const ABOUT_ROWS = ['version', 'licences']
                       testID="get-ready"
                     />
                   </SettingsRow>
+                  <SettingsRow
+                    v-else-if="id === 'note-sounds'"
+                    :row="row(id)!"
+                    :divider="i > 0"
+                  >
+                    <Switch
+                      v-model="noteSounds"
+                      accessibilityLabel="Note sounds"
+                    />
+                  </SettingsRow>
                   <template v-for="speed in SPEEDS" :key="speed.id">
                     <SettingsRow
                       v-if="id === speed.id"
@@ -466,18 +477,6 @@ const ABOUT_ROWS = ['version', 'licences']
                     </SettingsRow>
                   </template>
                 </template>
-              </StackLayout>
-            </template>
-
-            <template v-if="shows('sound')">
-              <Label text="Sound" class="group-title" />
-              <StackLayout class="group">
-                <SettingsRow :row="row('note-sounds')!">
-                  <Switch
-                    v-model="noteSounds"
-                    accessibilityLabel="Note sounds"
-                  />
-                </SettingsRow>
               </StackLayout>
             </template>
 

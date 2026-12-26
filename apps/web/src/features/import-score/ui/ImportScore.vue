@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Importing a score, in the import dialog, or a bottom sheet on a
-// phone. With a photo reader in the build, Import starts with a
-// choice (DESIGN.md, Import from photos and Import from PDF): a MusicXML
-// file, a PDF, or photos of printed music (taken, chosen, dropped or
-// pasted). A PDF's pages are drawn on the device first ("Opening PDF"), then
+// phone. With a photo reader in the build, Import starts with
+// ImportEntry (DESIGN.md, Import from photos and Import from PDF): one
+// button for MusicXML files, PDFs and photos of printed music, which can
+// also be taken, dropped or pasted. A PDF's pages are drawn on the device first ("Opening PDF"), then
 // read like photos. Photos and pages go through signing in (Maestro reads
 // on the backend), Arrange, and the reading, which runs at app
 // level (model/photos.ts) and carries on when this view closes. A MusicXML
@@ -12,14 +12,13 @@
 // library. A reading of photos or a PDF has no preview: at Ready, Open score
 // adds it to the library with its Score details and opens it in the editor
 // (FEATURES.md › Maestro at work). Failures follow DESIGN.md, Screen-state
-// patterns. The page opens Import with choose() (choose(true): on the
-// photos option), or one way in directly with chooseFile(), choosePhotos()
-// or choosePdf(), hands over dropped files
-// with importFile() or addFiles() (photos and PDFs), reopens the
+// patterns. The page opens Import with choose(), or the photo picker with
+// choosePhotos(), hands over files with importFiles(), reopens the
 // reading with openPhotos(), and signs in for a kept reading that waits for
 // it with signInToCarryOn(). While a reading is kept, Import takes no
 // photos, PDFs or pastes (one at a time), only MusicXML.
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { sampleScores } from 'virtual:sample-scores'
 import {
   barsOff,
   baseName,
@@ -29,6 +28,7 @@ import {
   fileLabel,
   fileSize,
   ImportError,
+  isScoreFileName,
   importScore,
   importSummary,
   doneInLabel,
@@ -68,6 +68,7 @@ import PdfOpening from './PdfOpening.vue'
 import PieceDetailsFields from './PieceDetailsFields.vue'
 import PreviewSteps from './PreviewSteps.vue'
 import ReadingProgress from './ReadingProgress.vue'
+import SampleScores from './SampleScores.vue'
 
 const emit = defineEmits<{
   imported: [piece: Piece]
@@ -108,11 +109,11 @@ const ACCEPT = [
   'application/vnd.recordare.musicxml',
   'application/vnd.recordare.musicxml+xml',
 ].join(',')
+const PRINTED = 'image/*,application/pdf,.pdf'
 
 const adapters = useAdapters()
 const sheet = useOnPhone()
-// touch screens (tablets in the dialog too) choose from the phone's option
-// rows: no drop zones, no paste shortcut, and a PDF from its own row
+// touch screens (tablets in the dialog too): no drop zone, no paste shortcut
 const coarse = matchMedia('(pointer: coarse)').matches
 const rows = computed(() => sheet.value || coarse)
 const input = useTemplateRef('input')
@@ -249,13 +250,10 @@ function add() {
   done(details)
 }
 
-// Show me on the photos heads-up opens Import on the photos option
-const focusPhotos = ref(false)
-function choose(photosOption = false) {
+function choose() {
   if (!reader) return input.value?.click()
   removed.value?.done()
   if (photos.value.length && !busy.value) return withReader('arrange')
-  focusPhotos.value = photosOption
   state.value = { kind: 'entry' }
 }
 
@@ -263,6 +261,7 @@ function chooseFile() {
   input.value?.click()
 }
 
+/** Imports a MusicXML file; whether it was added to the library. */
 async function importFile(file: File) {
   cancel?.abort()
   const signal = (cancel = new AbortController()).signal
@@ -279,11 +278,12 @@ async function importFile(file: File) {
         confirm,
       },
     )
-    if (signal.aborted || !piece) return
+    if (signal.aborted || !piece) return false
     state.value = { kind: 'idle' }
     emit('imported', piece)
+    return true
   } catch (error) {
-    if (signal.aborted) return
+    if (signal.aborted) return false
     const failure =
       error instanceof ImportError ? error : new ImportError('not-saved')
     state.value = {
@@ -292,14 +292,20 @@ async function importFile(file: File) {
       reason: failure.reason,
       detail: failure.cause instanceof Error ? failure.cause.message : '',
     }
+    return false
   }
 }
 
-function onPicked() {
-  const file = input.value?.files?.[0]
-  // cleared so choosing the same file again still counts as a change
-  if (input.value) input.value.value = ''
-  if (file) void importFile(file)
+/** Imports files of any kind: the MusicXML files one after another, until
+ * one is cancelled or fails, then the photos and PDFs together. */
+async function importFiles(files: File[]) {
+  const printed = files.filter((f) => isPdf(f) || f.type.startsWith('image/'))
+  // beside photos and PDFs, a file of another kind is left alone
+  const scores = printed.length
+    ? files.filter((f) => isScoreFileName(f.name))
+    : files
+  for (const file of scores) if (!(await importFile(file))) return
+  if (printed.length) await addFiles(printed)
 }
 
 // ---- photos ----
@@ -392,7 +398,7 @@ async function addFiles(files: File[], pasted = false) {
   const images = files.filter((f) => f.type.startsWith('image/'))
   if (!reader || (!pdfs.length && !images.length)) return
   const kind = state.value.kind
-  if (!['idle', 'entry', 'arrange', 'camera', 'cant-open'].includes(kind)) return
+  if (!['idle', 'entry', 'arrange', 'camera', 'cant-open', 'failed'].includes(kind)) return
   // one reading at a time: Import says why it takes no photos now
   if (busy.value) {
     if (kind === 'idle') state.value = { kind: 'entry' }
@@ -441,12 +447,13 @@ function choosePdf() {
   pdfInput.value?.click()
 }
 
-function onFilesPicked(e: Event) {
+/** the files an input was given */
+function picked(e: Event) {
   const input = e.target as HTMLInputElement
   const files = [...(input.files ?? [])]
   // cleared so choosing the same file again still counts as a change
   input.value = ''
-  void addFiles(files)
+  return files
 }
 
 function onShot(blob: Blob) {
@@ -610,10 +617,7 @@ const step = computed<Step | undefined>(() => {
   if (s.kind === 'entry')
     return {
       title: 'Import score',
-      body: rows.value
-        ? 'A MusicXML file, a PDF, or photos of printed music.'
-        : undefined,
-      note: reader ? 'Photos and PDFs are read on our server, then deleted' : 'Stays on this device',
+      note: reader ? 'Photos and PDFs are read on our server, then deleted' : undefined,
       ghost: sheet.value ? undefined : { label: 'Cancel', run: close },
     }
   if (s.kind === 'sign-in')
@@ -635,7 +639,6 @@ const step = computed<Step | undefined>(() => {
   if (s.kind === 'opening')
     return {
       title: 'Opening PDF',
-      note: `Pages are drawn on this ${sheet.value ? 'phone' : 'device'}`,
       ghost: { label: 'Cancel', run: backOrClose },
     }
   if (s.kind === 'cant-open')
@@ -740,7 +743,7 @@ const failure = computed(() => {
     },
     'not-saved': {
       icon: 'triangle-alert',
-      title: 'The piece couldn’t be saved',
+      title: 'The score couldn’t be saved',
       body: `Something went wrong while saving ${file.name}. Nothing in your library was changed.`,
       action: 'Try again',
     },
@@ -769,34 +772,42 @@ const fullSheet = computed(
 )
 
 
-defineExpose({ choose, chooseFile, choosePhotos, choosePdf, importFile, addFiles, openPhotos, signInToCarryOn })
+defineExpose({
+  choose,
+  choosePhotos,
+  importFiles,
+  openPhotos,
+  signInToCarryOn,
+})
 </script>
 
 <template>
+  <!-- Choose files: any of them, or only MusicXML while a reading is kept -->
   <input
     ref="input"
     type="file"
-    :accept="ACCEPT"
+    :accept="reader && !busy ? `${ACCEPT},${PRINTED}` : ACCEPT"
+    multiple
     class="sr-only"
     tabindex="-1"
     aria-hidden="true"
     data-testid="import-input"
-    @change="onPicked"
+    @change="importFiles(picked($event))"
   />
-  <!-- photos; on tablet and desktop PDFs too (Choose files, Add photos) -->
+  <!-- photos; on tablet and desktop PDFs too (Add photos) -->
   <input
     v-if="reader"
     ref="photoInput"
     type="file"
-    :accept="sheet ? 'image/*' : 'image/*,application/pdf,.pdf'"
+    :accept="sheet ? 'image/*' : PRINTED"
     multiple
     class="sr-only"
     tabindex="-1"
     aria-hidden="true"
     data-testid="photo-input"
-    @change="onFilesPicked"
+    @change="addFiles(picked($event))"
   />
-  <!-- the option rows' own Choose a PDF: the photo picker can't show PDFs -->
+  <!-- Arrange's own Add a PDF on a phone: the photo picker can't show PDFs -->
   <input
     v-if="reader"
     ref="pdfInput"
@@ -806,7 +817,7 @@ defineExpose({ choose, chooseFile, choosePhotos, choosePdf, importFile, addFiles
     tabindex="-1"
     aria-hidden="true"
     data-testid="pdf-input"
-    @change="onFilesPicked"
+    @change="addFiles(picked($event))"
   />
 
   <PhotoCamera
@@ -849,19 +860,22 @@ defineExpose({ choose, chooseFile, choosePhotos, choosePdf, importFile, addFiles
       </p>
       <ImportEntry
         v-if="state.kind === 'entry'"
-        sheet
+        touch
         :photos="!!reader"
         :busy="busyLine"
-        :focus-photos="focusPhotos"
-        class="mt-[18px] mb-2"
-        @musicxml="chooseFile"
-        @pdf="choosePdf"
+        class="mb-2"
+        @choose="chooseFile"
         @take="withReader('camera')"
-        @choose="choosePhotos"
-        @samples="(files) => addFiles(files)"
+      />
+      <SampleScores
+        v-if="state.kind === 'entry' && reader && sampleScores.length"
+        :sheet="true"
+        :disabled="!!busyLine"
+        class="mt-3.5"
+        @chosen="(files) => addFiles(files)"
       />
       <PdfOpening
-        v-else-if="state.kind === 'opening'"
+        v-if="state.kind === 'opening'"
         :name="state.file.name"
         :page="state.page"
         :pages="state.pages"
@@ -1063,15 +1077,10 @@ defineExpose({ choose, chooseFile, choosePhotos, choosePdf, importFile, addFiles
       />
     </template>
     <template v-else-if="state.kind === 'preview'" #footer>
-      <p
-        class="flex items-center justify-center gap-1.5 text-meta text-ink-2"
-      >
-        <Icon name="lock-keyhole" :size="14" />Stays on this device
-      </p>
       <Button
         size="touch"
         label="Add to library"
-        class="mt-2.5 w-full"
+        class="w-full"
         @press="add"
       />
     </template>
@@ -1103,21 +1112,22 @@ defineExpose({ choose, chooseFile, choosePhotos, choosePdf, importFile, addFiles
       </div>
       <ImportEntry
         v-if="state.kind === 'entry'"
-        :sheet="coarse"
+        :touch="coarse"
         :photos="!!reader"
         :busy="busyLine"
-        :focus-photos="focusPhotos"
-        :class="coarse && 'mt-4'"
-        @musicxml="chooseFile"
-        @musicxml-file="(file) => importFile(file)"
-        @pdf="choosePdf"
+        @choose="chooseFile"
         @take="withReader('camera')"
-        @choose="choosePhotos"
-        @dropped="(files) => addFiles(files)"
-        @samples="(files) => addFiles(files)"
+        @dropped="importFiles"
+      />
+      <SampleScores
+        v-if="state.kind === 'entry' && reader && sampleScores.length"
+        :sheet="coarse"
+        :disabled="!!busyLine"
+        class="mt-3.5"
+        @chosen="(files) => addFiles(files)"
       />
       <PdfOpening
-        v-else-if="state.kind === 'opening'"
+        v-if="state.kind === 'opening'"
         :name="state.file.name"
         :page="state.page"
         :pages="state.pages"
@@ -1350,13 +1360,7 @@ defineExpose({ choose, chooseFile, choosePhotos, choosePdf, importFile, addFiles
         />
       </template>
       <template v-else>
-        <p
-          v-if="state.kind === 'preview'"
-          class="mr-auto flex items-center gap-1.5 text-meta text-ink-2"
-        >
-          <Icon name="lock-keyhole" :size="14" />Stays on this device
-        </p>
-        <p v-else class="mr-auto text-meta text-ink-2">
+        <p v-if="state.kind !== 'preview'" class="mr-auto text-meta text-ink-2">
           {{
             state.kind === 'working'
               ? 'Long scores take a few seconds'

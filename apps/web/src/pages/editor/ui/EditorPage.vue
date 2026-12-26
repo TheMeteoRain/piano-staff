@@ -489,7 +489,7 @@ const lit = computed(() =>
 const saveLine = computed(() => {
   if (recording.value) return `Playing in · measure ${recMeasure.value}`
   if (recPhase.value === 'review') return 'Played in · not kept yet'
-  if (!title.value) return 'New piece'
+  if (!title.value) return 'New score'
   const maestro = piece.value && maestroOf(piece.value)
   const lead =
     maestro !== undefined ? `Transcribed by Maestro ${maestro}` : 'Editing'
@@ -1453,13 +1453,13 @@ const sheetOpen = computed({
       :icon="status === 'missing' ? 'search-x' : 'triangle-alert'"
       :title="
         status === 'missing'
-          ? 'This piece isn’t in your library'
+          ? 'This score isn’t in your library'
           : 'This score couldn’t be opened in the editor'
       "
       :body="
         status === 'missing'
-          ? 'It may have been removed. Your other pieces are in the Library.'
-          : 'Nothing in your library was changed. It can still be practised; choose another piece to edit.'
+          ? 'It may have been removed. Your other scores are in the Library.'
+          : 'Nothing in your library was changed. It can still be practised; choose another score to edit.'
       "
       action="Back to Library"
       class="mt-24"
@@ -1620,7 +1620,7 @@ const sheetOpen = computed({
       <EditorTopBar
         v-if="piece || isNew"
         v-model:zoom="zoom"
-        :title="title ?? 'Untitled piece'"
+        :title="title ?? 'Untitled score'"
         :save-line="saveLine"
         :save-failed="saveState === 'failed'"
         :can-save="canSave && !playingIn"
@@ -1845,7 +1845,7 @@ const sheetOpen = computed({
     />
     <Dialog
       v-model:open="leaveOpen"
-      :title="`Save changes to ${title ?? 'Untitled piece'}?`"
+      :title="`Save changes to ${title ?? 'Untitled score'}?`"
       :width="500"
     >
       <p class="text-ink-2">

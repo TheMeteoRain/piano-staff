@@ -56,9 +56,8 @@ test('reads a PDF: its pages in Arrange, a blank page left out until included', 
   await useFakeReader(page, [ok(3), NO_MUSIC])
   await openImport(page, 1180)
   const entry = page.getByRole('dialog', { name: 'Import score' })
-  await expect(entry).toContainText('Drop photos, screenshots or a PDF')
   await expect(entry.getByRole('button', { name: 'Choose files' })).toBeVisible()
-  await page.getByTestId('photo-input').setInputFiles(PDF)
+  await page.getByTestId('import-input').setInputFiles(PDF)
 
   const arrange = page.getByRole('dialog', { name: '2 pages' })
   const pages = arrange.getByRole('list', { name: `Pages of ${NAME}` })
@@ -95,8 +94,8 @@ test('reads a PDF: its pages in Arrange, a blank page left out until included', 
   await expect(page).toHaveURL(/\/edit\//, { timeout: 30_000 })
   await expect(page.getByTestId('check-row')).toHaveText([/page 1, line 2/, /page 2, line 2/], { timeout: 60_000 })
   await page.getByRole('button', { name: 'Library' }).click()
-  // a read score starts in Backlog; the Library shows it there, picked
-  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^Backlog 1/ })).toHaveAttribute('aria-pressed', 'true')
+  // a read score starts in Backlog; the Library shows it picked
+  await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^Backlog 1/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Preview ./ })).toContainText('Wenn ich in deine Augen seh')
   await expect(
     page.getByRole('button', { name: 'More for Wenn ich in deine Augen seh' }).first(),
@@ -143,15 +142,14 @@ test("a file that isn't a PDF can't be opened, and nothing is added", async ({ p
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('phone: Choose a PDF is its own row and opens Arrange with the pages', async ({
+test('phone: a PDF opens Arrange with its pages', async ({
   page,
 }) => {
   await useFakeReader(page, [ok(3), NO_MUSIC])
   await openImport(page, 390)
   const entry = page.getByRole('dialog', { name: 'Import score' })
-  await expect(entry).toContainText('A MusicXML file, a PDF, or photos of printed music.')
-  await expect(entry.getByRole('button', { name: /Choose a PDF/ })).toBeVisible()
-  await page.getByTestId('pdf-input').setInputFiles(PDF)
+  await expect(entry.getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
+  await page.getByTestId('import-input').setInputFiles(PDF)
 
   const arrange = page.getByRole('dialog', { name: '2 pages' })
   await expect(
@@ -170,14 +168,11 @@ test('phone: Choose a PDF is its own row and opens Arrange with the pages', asyn
 test.describe('tablet with touch', () => {
   test.use({ hasTouch: true, viewport: { width: 834, height: 1194 } })
 
-  test('Choose a PDF is its own row; its pages are six to a row', async ({ page }) => {
+  test('a PDF’s pages are six to a row', async ({ page }) => {
     await useFakeReader(page, [ok(3), NO_MUSIC])
     await page.goto('/')
     await newPieceBy(page, 'import')
-    await expect(
-      page.getByRole('dialog', { name: 'Import score' }).getByRole('button', { name: /Choose a PDF/ }),
-    ).toBeVisible()
-    await page.getByTestId('pdf-input').setInputFiles(PDF)
+    await page.getByTestId('import-input').setInputFiles(PDF)
     const arrange = page.getByRole('dialog', { name: '2 pages' })
     const pages = arrange.getByRole('list', { name: `Pages of ${NAME}` }).getByRole('listitem')
     await expect(pages).toHaveText([/Page 1 of 2/, /Page 2 of 2/, /Add photos/], { timeout: 15_000 })

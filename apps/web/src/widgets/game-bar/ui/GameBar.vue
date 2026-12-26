@@ -25,8 +25,10 @@ const { count = 'Question' } = defineProps<{
   /** name of the connected MIDI keyboard */
   midi?: string
   timer?: { secondsLeft: number; total: number; frozen: boolean }
+  /** a cog at the right end, which opens the drill's settings */
+  settings?: boolean
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; settings: [] }>()
 
 const STRIP = {
   right: 'bg-accent',
@@ -107,6 +109,15 @@ const STRIP = {
         :seconds-left="timer.secondsLeft"
         :total="timer.total"
         :frozen="timer.frozen"
+      />
+      <Button
+        v-if="settings"
+        kind="icon-plain"
+        size="touch"
+        icon="settings"
+        label="Exercise settings"
+        class="-mr-1.5 @sidebar/shell:size-9 pointer-coarse:@sidebar/shell:size-11"
+        @press="emit('settings')"
       />
     </div>
 

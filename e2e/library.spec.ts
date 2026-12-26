@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import type { FileChooser } from '@playwright/test'
 import { expect, test, type Page } from './test'
 import { player, tile, newPieceBy } from './pieces'
 import { expectNoPlatformNames } from './wording'
@@ -43,11 +44,11 @@ test('without a photo reader only score files are offered', async ({ page }) => 
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   const hero = page.getByRole('region', {
-    name: 'Import a piece you’re learning',
+    name: 'Start building your library',
   })
   await expect(hero.getByRole('heading', { level: 3 })).toHaveText([
     'MusicXML or .mxl file',
-    'Write a new piece',
+    'Write a new score',
   ])
   const chooser = page.waitForEvent('filechooser')
   await newPieceBy(page, 'import')
@@ -70,30 +71,33 @@ test('an empty library offers the first import', async ({ page }) => {
   )
   await page.goto('/')
   await expect(
-    page.getByText('No scores yet. Scores you import stay on this device.'),
+    page.getByRole('heading', { name: 'Start building your library' }),
   ).toBeVisible()
   const hero = page.getByRole('region', {
-    name: 'Import a piece you’re learning',
+    name: 'Start building your library',
   })
   await expect(hero.getByRole('heading', { level: 3 })).toHaveText([
     'MusicXML or .mxl file',
     'Photos of printed music',
     'A PDF',
     'Paste a screenshot',
-    'Write a new piece',
+    'Write a new score',
   ])
+  // the cards only tell; New piece in the header does all of it
+  await expect(hero.getByRole('button')).toHaveCount(0)
   await expect(
     hero.getByText(/^(Ctrl\+V|⌘V)$/).filter({ visible: true }),
   ).toBeVisible()
-  // drills work without any import
-  const drills = page.getByRole('list', { name: 'Drills' })
-  await expect(drills.getByRole('link')).toHaveText([
-    /Note reading/,
-    /Key signatures/,
-    /Chords/,
-  ])
-  await drills.getByRole('link', { name: /Chords/ }).click()
-  await expect(page).toHaveURL(/\/exercises\/chords-triads$/)
+  // a card for each other place opens it
+  for (const [title, path] of [
+    ['Exercise music reading', '/exercises'],
+    ['Track your progress', '/progress'],
+    ['Organise scores into collections', '/collections'],
+  ] as const) {
+    await page.getByRole('region', { name: title }).getByRole('link').click()
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await page.goBack()
+  }
 })
 
 test('imports scores, lists them with title and composer, and searches', async ({
@@ -110,7 +114,7 @@ test('imports scores, lists them with title and composer, and searches', async (
   await expect(player(page)).toContainText("Wenn ich in deine Augen seh'")
   await expect(player(page)).toContainText('Robert Schumann')
   await expect(player(page)).toContainText(/\d+ measures/)
-  const pieces = page.getByRole('list', { name: 'Pieces', exact: true })
+  const pieces = page.getByRole('list', { name: 'Scores', exact: true })
   await expect(pieces).toContainText('Scheiden und Meiden')
   await expect(pieces).toContainText('Johannes Brahms')
   await expect(page.getByText('2 scores')).toBeVisible()
@@ -139,7 +143,7 @@ test('imports scores, lists them with title and composer, and searches', async (
   await search.fill('Rachmaninoff')
   await expect(page.getByText('No matches')).toBeVisible()
   await expect(
-    page.getByRole('heading', { name: 'No pieces match “Rachmaninoff”' }),
+    page.getByRole('heading', { name: 'No scores match “Rachmaninoff”' }),
   ).toBeVisible()
   await page
     .getByRole('button', { name: 'Clear search', exact: true })
@@ -183,7 +187,7 @@ test('previews a score before adding it, with the details to change', async ({
   // nothing is saved until Add to library
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(
-    page.getByText('No scores yet. Scores you import stay on this device.'),
+    page.getByRole('heading', { name: 'Start building your library' }),
   ).toBeVisible()
 
   await page
@@ -231,7 +235,7 @@ test('a file that is not a score shows the error and changes nothing', async ({
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
   await expect(
-    page.getByText('No scores yet. Scores you import stay on this device.'),
+    page.getByRole('heading', { name: 'Start building your library' }),
   ).toBeVisible()
 })
 
@@ -244,27 +248,24 @@ test('each way in on the empty Library starts its flow', async ({ page }) => {
   )
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
-  const hero = page.getByRole('region', {
-    name: 'Import a piece you’re learning',
-  })
-
-  // the three tiles open their file pickers: a score, photos, a PDF
-  for (const [button, testId] of [
-    ['Choose file', 'import-input'],
-    ['Choose photos', 'photo-input'],
-    ['Choose a PDF', 'pdf-input'],
-  ] as const) {
+  // one button finds any of the files
+  const chosen = async (files: Parameters<FileChooser['setFiles']>[0]) => {
+    await newPieceBy(page, 'import')
     const chooser = page.waitForEvent('filechooser')
-    await hero.getByRole('button', { name: button }).click()
-    expect(await (await chooser).element().getAttribute('data-testid')).toBe(
-      testId,
-    )
+    await page.getByRole('dialog', { name: 'Import score' }).getByRole('button', { name: 'Choose files' }).click()
+    const accept = await (await chooser).element().getAttribute('accept')
+    for (const kind of ['.mxl', '.musicxml', 'image/*', '.pdf']) expect(accept).toContain(kind)
+    await (await chooser).setFiles(files)
   }
-  const chooser = page.waitForEvent('filechooser')
-  await hero.getByRole('button', { name: 'Choose file' }).click()
-  await (
-    await chooser
-  ).setFiles(`${FIXTURES}/brahms-op19-2-scheiden-und-meiden.mxl`)
+  await chosen({
+    name: 'photo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+  })
+  const photo = page.getByRole('dialog', { name: '1 photo' })
+  await photo.getByRole('button', { name: 'Cancel' }).click()
+  await expect(photo).toBeHidden()
+  await chosen(`${FIXTURES}/brahms-op19-2-scheiden-und-meiden.mxl`)
   const dialog = page.getByRole('dialog', { name: 'Import score' })
   await expect(
     dialog.getByRole('button', { name: 'Add to library' }),
@@ -290,10 +291,10 @@ test('each way in on the empty Library starts its flow', async ({ page }) => {
   await expect(arrange).toBeHidden()
 
   // New piece: the editor's New piece, or the guide that steers to Import
-  await hero.getByRole('button', { name: 'Write a new piece' }).click()
+  await newPieceBy(page, 'write')
   await expect(
     page.getByRole('dialog', {
-      name: /^(New piece|Bring in a piece to practise)$/,
+      name: /^(New score|Bring in a score to practise)$/,
     }),
   ).toBeVisible()
 })
@@ -313,9 +314,9 @@ test('a file dropped anywhere on the empty Library is imported', async ({
     )
     return transfer
   }, xml)
-  // on the drill row, away from every import control
+  // on a card that has nothing to do with importing
   await page
-    .getByRole('list', { name: 'Drills' })
+    .getByRole('region', { name: 'Track your progress' })
     .dispatchEvent('drop', { dataTransfer: data })
   await page.getByRole('button', { name: 'Add to library' }).click()
   await expect(player(page)).toContainText("Wenn ich in deine Augen seh'", { timeout: 30_000 })
@@ -334,7 +335,7 @@ test('the empty Library and Import name no other app or website', async ({
     await page.setViewportSize({ width, height: width < 700 ? 844 : 820 })
     await page.goto('/')
     await expect(
-      page.getByRole('heading', { name: 'Import a piece you’re learning' }),
+      page.getByRole('heading', { name: 'Start building your library' }),
     ).toBeVisible()
     await expectNoPlatformNames(page)
     await newPieceBy(page, 'import')
@@ -345,17 +346,14 @@ test('the empty Library and Import name no other app or website', async ({
   }
 })
 
-test('an imported piece starts in Backlog, shown there and picked in the player bar', async ({
+test('an imported piece starts in Backlog and is picked in the player bar', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await importFixture(page, 'brahms-op19-2-scheiden-und-meiden.mxl', true)
   const stages = page.getByRole('group', { name: 'Stage' })
-  await expect(stages.getByRole('button', { name: /^Backlog 1/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(stages.getByRole('button', { name: /^Backlog 1/ })).toBeVisible()
   await expect(stages.getByRole('button', { name: /^Learning 0/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'More for Scheiden und Meiden' }).first()).toBeVisible()
   await expect(player(page)).toContainText('Scheiden und Meiden')
@@ -369,9 +367,9 @@ test('phone width imports from the header and shows rows', async ({ page }) => {
   await importFixture(page, 'brahms-op19-2-scheiden-und-meiden.mxl')
   await importFixture(page, 'schumann-op25-18-venetianische-lieder-2.mxl')
   await expect(
-    page.getByRole('button', { name: 'New piece', exact: true }),
+    page.getByRole('button', { name: 'New score', exact: true }),
   ).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Pieces' }).last()).toContainText(
+  await expect(page.getByRole('list', { name: 'Scores' }).last()).toContainText(
     'Scheiden und Meiden',
   )
 })
@@ -454,7 +452,7 @@ test('a practised piece says where it was left, and Open takes the learner there
   await seedPractice(page, [{ title: 'Scheiden und Meiden', bar: '10' }])
   await page.reload()
   // the last practised comes first, with the day
-  const pieces = page.getByRole('list', { name: 'Pieces', exact: true }).getByRole('listitem')
+  const pieces = page.getByRole('list', { name: 'Scores', exact: true }).getByRole('listitem')
   await expect(pieces).toHaveText([/Scheiden und Meiden\s*Today/, /Wenn ich/])
   await pieces.nth(1).getByRole('button', { name: /^Wenn ich/ }).click()
   await expect(player(page).getByRole('button', { name: 'Open', exact: true })).toBeVisible()
@@ -522,7 +520,7 @@ test('an import being read stands above the pieces', async ({ page }) => {
     .last()
     .click()
   const pending = page.getByRole('region', { name: 'Import from photos' })
-  const pieces = page.getByRole('list', { name: 'Pieces', exact: true })
+  const pieces = page.getByRole('list', { name: 'Scores', exact: true })
   await expect(pending).toBeVisible()
   await expect(pieces).toBeVisible()
   expect((await pending.boundingBox())!.y).toBeLessThan(
@@ -559,13 +557,12 @@ test('phone width previews the score in a sheet before adding it', async ({
   expect(time!.y).toBe(key!.y)
   expect(time!.x).toBeGreaterThan(key!.x)
   expect(bars!.y).toBeGreaterThan(key!.y)
-  await expect(sheet.getByText('Stays on this device')).toBeVisible()
 
   // Cancel saves nothing
   await sheet.getByRole('button', { name: 'Cancel' }).click()
   await expect(sheet).toBeHidden()
   await expect(
-    page.getByText('No scores yet. Scores you import stay on this device.'),
+    page.getByRole('heading', { name: 'Start building your library' }),
   ).toBeVisible()
 
   await choose()

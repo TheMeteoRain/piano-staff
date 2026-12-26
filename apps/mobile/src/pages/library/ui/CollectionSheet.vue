@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The open collection's actions, from the header's ⋯ (FEATURES.md ›
 // Organising the Library › Phone), as on the web phone: its name and
-// summary, then Rename, Add pieces, Select (choosing among its pieces, off
+// summary, then Rename, Add scores, Select (choosing among its pieces, off
 // at 40% while it has none) and Delete collection, and a line saying its
 // pieces stay.
 import { collectionSummary, type Collection } from '@piano-staff/core'
@@ -19,7 +19,7 @@ const open = defineModel<boolean>('open', { required: true })
 type Action = 'rename' | 'add' | 'select' | 'delete'
 const ACTIONS: { action: Action; icon: IconName; label: string }[] = [
   { action: 'rename', icon: 'pencil', label: 'Rename' },
-  { action: 'add', icon: 'plus', label: 'Add pieces' },
+  { action: 'add', icon: 'plus', label: 'Add scores' },
   { action: 'select', icon: 'list-checks', label: 'Select' },
   { action: 'delete', icon: 'trash-2', label: 'Delete collection' },
 ]
@@ -63,7 +63,7 @@ function act(action: Action) {
         />
       </GridLayout>
       <Label
-        text="Deleting a collection keeps its pieces."
+        text="Deleting a collection doesn’t delete its scores."
         textWrap="true"
         class="collection-sheet-note"
       />

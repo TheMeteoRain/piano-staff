@@ -8,7 +8,8 @@
 // names its `rows` so a search shows only the groups with a match.
 import { inject } from 'vue'
 import { Panel } from '@/shared/ui/panel'
-import { settingsView, type CategoryId } from '../model/settings'
+import { settingsView } from '@/shared/ui/settings-row'
+import type { CategoryId } from '../model/settings'
 
 defineProps<{
   id: CategoryId

@@ -18,18 +18,13 @@ export const TOPICS: Drill[] = DRILLS.filter(
 
 export const isTopic = (id: string) => TOPICS.some((d) => d.id === id)
 
-/** The modes a drill offers; Theory's chords only play. */
+/** The modes a drill offers; Chords only plays. */
 export const topicModes = (id: DrillId): ExerciseMode[] =>
   id.startsWith('keys')
     ? ['look', 'cards']
     : id.startsWith('chords')
       ? ['play']
       : ['look', 'cards', 'play']
-
-/** A topic's name in the switcher and on its Exercises card: "Grand staff",
- * "Key signatures: sharps". */
-export const topicName = (d: Drill) =>
-  d.id === 'notes-mixed' ? 'Grand staff' : d.name
 
 /** The cheat sheet a topic's Look up opens. */
 export const topicSheet = (id: DrillId) =>

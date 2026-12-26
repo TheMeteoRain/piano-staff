@@ -15,9 +15,9 @@ export type DrillKind = 'notes' | 'keys' | 'chords'
 export interface Drill {
   id: DrillId
   kind: DrillKind
-  /** "Bass clef", "Key signatures · Mixed": the game bar and results */
+  /** "Bass clef", "Key signatures · All keys": the game bar and results */
   title: string
-  /** "Key signatures: mixed": the Exercises screen */
+  /** "Key signatures: all keys": the Exercises screen */
   name: string
   /** the card's second line on the Exercises screen */
   description: string
@@ -35,7 +35,7 @@ export const DRILLS: Drill[] = [
     kind: 'notes',
     title: 'Treble clef',
     name: 'Treble clef',
-    description: 'C4 to C6, ledger lines included',
+    description: 'Middle C up to high C',
     subtitle: 'Name the note',
     noun: 'note',
     seconds: 5,
@@ -45,7 +45,7 @@ export const DRILLS: Drill[] = [
     kind: 'notes',
     title: 'Bass clef',
     name: 'Bass clef',
-    description: 'E2 to C4, ledger lines included',
+    description: 'Low E up to middle C',
     subtitle: 'Name the note',
     noun: 'note',
     seconds: 5,
@@ -53,9 +53,9 @@ export const DRILLS: Drill[] = [
   {
     id: 'notes-mixed',
     kind: 'notes',
-    title: 'Grand staff, mixed',
-    name: 'Grand staff, mixed',
-    description: 'Both clefs, E2 to C6',
+    title: 'Grand staff',
+    name: 'Grand staff',
+    description: 'Both clefs together',
     subtitle: 'Name the note',
     noun: 'note',
     seconds: 5,
@@ -65,7 +65,7 @@ export const DRILLS: Drill[] = [
     kind: 'keys',
     title: 'Key signatures · Sharps',
     name: 'Key signatures: sharps',
-    description: 'G major to C♯ major',
+    description: '1 to 7 sharps',
     subtitle: 'Sharp keys',
     noun: 'key',
     seconds: 8,
@@ -75,7 +75,7 @@ export const DRILLS: Drill[] = [
     kind: 'keys',
     title: 'Key signatures · Flats',
     name: 'Key signatures: flats',
-    description: 'F major to C♭ major',
+    description: '1 to 7 flats',
     subtitle: 'Flat keys',
     noun: 'key',
     seconds: 8,
@@ -83,9 +83,9 @@ export const DRILLS: Drill[] = [
   {
     id: 'keys-mixed',
     kind: 'keys',
-    title: 'Key signatures · Mixed',
-    name: 'Key signatures: mixed',
-    description: 'Sharp and flat keys together',
+    title: 'Key signatures · All keys',
+    name: 'Key signatures: all keys',
+    description: 'All 15 major keys',
     subtitle: 'Flats and sharps',
     noun: 'key',
     seconds: 8,

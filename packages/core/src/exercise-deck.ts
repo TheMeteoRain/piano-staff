@@ -1,12 +1,10 @@
-// Exercises as a deck on a phone (FEATURES.md › Exercises as a deck): its
-// topics and their cards, the modes a topic offers in the order a card and
-// its sheet list them, and the texts a card shows.
+// Exercises: its sections and their cards, the modes a topic offers in the
+// order a card lists them, and the texts the phone app's deck shows.
 import { CHEAT_SHEETS, cheatSheet, type CheatSheet } from './cheat-sheets'
 import { DRILLS, type Drill, type DrillId } from './drills'
 import {
   EXERCISE_MODES,
   topicModes,
-  topicName,
   topicSheet,
   type ExerciseMode,
 } from './exercise-modes'
@@ -15,8 +13,6 @@ export interface DeckItem {
   id: string
   /** the card's name */
   name: string
-  /** its name in the row under the card */
-  short: string
   line: string
   drill?: Drill
   sheet?: CheatSheet
@@ -24,45 +20,40 @@ export interface DeckItem {
 
 export interface DeckTopic {
   name: string
+  line: string
   items: DeckItem[]
 }
 
-const fromDrill = (d: Drill, name = d.name, short = topicName(d)): DeckItem => ({
+const fromDrill = (d: Drill): DeckItem => ({
   id: d.id,
-  name,
-  short,
+  // "Sharps" for "Key signatures · Sharps"
+  name: d.kind === 'keys' ? d.title.split(' · ')[1]! : d.name,
   line: d.description,
   drill: d,
 })
-/** "Sharps" for "Key signatures · Sharps". */
-export const keyTopicName = (d: Drill) => d.title.split(' · ')[1]!
+const fromSheet = (s: CheatSheet): DeckItem => ({
+  id: s.id,
+  name: s.name,
+  line: s.line,
+  sheet: s,
+})
 
-/** Note reading, Key signatures, Theory and Cheat sheets, in deck order. */
+/** The sections of Exercises by subject; how a card is practised is its
+ * modes. */
 export const DECK_TOPICS: DeckTopic[] = [
   {
-    name: 'Note reading',
-    items: DRILLS.filter((d) => d.kind === 'notes').map((d) => fromDrill(d)),
+    name: 'Reading music',
+    line: 'Name what you see on the staff',
+    items: DRILLS.filter((d) => d.kind !== 'keys').map(fromDrill),
   },
   {
-    name: 'Key signatures',
-    items: DRILLS.filter((d) => d.kind === 'keys').map((d) =>
-      fromDrill(d, keyTopicName(d), keyTopicName(d)),
-    ),
-  },
-  {
-    name: 'Theory',
-    items: DRILLS.filter((d) => d.kind === 'chords').map((d) => fromDrill(d)),
-  },
-  {
-    name: 'Cheat sheets',
-    // Key signatures is the key topics' Look up
-    items: CHEAT_SHEETS.filter((s) => s.id !== 'key-signatures').map((s) => ({
-      id: s.id,
-      name: s.name,
-      short: s.name,
-      line: s.line,
-      sheet: s,
-    })),
+    name: 'Keys and scales',
+    line: 'Learn the keys and what belongs to them',
+    items: [
+      ...DRILLS.filter((d) => d.kind === 'keys').map(fromDrill),
+      // Key signatures is the key topics' Look up
+      ...CHEAT_SHEETS.filter((s) => s.id !== 'key-signatures').map(fromSheet),
+    ],
   },
 ]
 

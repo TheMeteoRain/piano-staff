@@ -103,7 +103,7 @@ async function correct(changes: DetailChanges, anyway: boolean) {
 </script>
 
 <template>
-  <Dialog v-model:open="open" title="About this piece" :width="560">
+  <Dialog v-model:open="open" title="About this score" :width="560">
     <ScoreUpdate v-if="piece" :piece="piece" class="mb-5" :changed="updated" />
     <FactList :title="title" :facts="facts" />
     <template #footer>

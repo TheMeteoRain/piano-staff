@@ -30,7 +30,7 @@ export function collectionStoreContract(
       const store = make()
       const recital = await store.add('Recital in May')
       await expect(store.add('recital IN may')).rejects.toBeInstanceOf(NameTaken)
-      const other = await store.add('Exam pieces')
+      const other = await store.add('Exam scores')
       await expect(
         store.update(other.id, { name: 'RECITAL in May' }),
       ).rejects.toBeInstanceOf(NameTaken)

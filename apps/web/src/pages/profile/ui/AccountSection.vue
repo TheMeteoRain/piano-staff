@@ -89,7 +89,7 @@ const sync = useSyncStatus()
 const syncLine = computed(() => {
   const s = sync.value
   if (s.is === 'failed')
-    return 'Couldn’t sync. Your changes are saved on this device, and it tries again by itself.'
+    return 'Couldn’t sync. Your changes are saved, and it tries again by itself.'
   if (s.is === 'other-account')
     return 'The music on this device was synced with another account. Adding it puts all of it in this account too.'
   if (s.is !== 'done') return 'Syncing…'
@@ -102,6 +102,7 @@ async function syncAgain(join: boolean) {
   syncing.value = true
   await syncNow(adapters, { join }).finally(() => (syncing.value = false))
 }
+defineExpose({ signIn: () => show('sign-in') })
 </script>
 
 <template>
@@ -170,7 +171,7 @@ async function syncAgain(join: boolean) {
           The same music on all your devices
         </p>
         <p class="mt-0.5 text-meta text-ink-2">
-          Sign in to sync your pieces, collections and practice, and to turn
+          Sign in to sync your scores, collections and practice, and to turn
           photos into scores. Everything else works without an account.
         </p>
         <div class="mt-3.5 flex flex-wrap gap-2">

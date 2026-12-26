@@ -91,7 +91,7 @@ export function useMoveStage(changed: () => void) {
     if (moving.length === 0) return
     await store(moving.map((piece) => ({ piece, stage })))
     offerUndo({
-      message: `${moving.length === 1 ? moving[0]!.title : `${moving.length} pieces`} moved to ${stageLabel(stage)}`,
+      message: `${moving.length === 1 ? moving[0]!.title : `${moving.length} scores`} moved to ${stageLabel(stage)}`,
       undo: () => store(moving.map((piece) => ({ piece, stage: piece.stage }))),
     })
   }

@@ -478,7 +478,7 @@ const NOTES = [
       <Panel>
         <EmptyState
           icon="search-x"
-          title="No pieces match “Rachmaninoff”"
+          title="No scores match “Rachmaninoff”"
           body="Search looks at titles, composers and keys. Check the spelling or try a shorter word."
           action="Clear search"
         />
@@ -491,7 +491,7 @@ const NOTES = [
         heads-up
         icon="image"
         title="Photos and PDFs work too"
-        body="Maestro can transcribe printed music from photos, screenshots or a PDF into a piece you can practise."
+        body="Maestro can transcribe printed music from photos, screenshots or a PDF into a score you can practise."
         action="Show me"
         dismissible
       />
@@ -522,13 +522,13 @@ const NOTES = [
       <GuideDialog
         v-model:open="guideOpen"
         icon="music"
-        title="Bring in a piece to practise"
-        primary="Import a piece"
+        title="Bring in a score to practise"
+        primary="Import a score"
         primary-icon="plus"
-        own="Write a new piece anyway"
+        own="Write a new score anyway"
       >
-        New piece is for writing music from scratch in the editor. To learn a
-        piece you already have, import it from a MusicXML file, photos of
+        New score is for writing music from scratch in the editor. To learn a
+        score you already have, import it from a MusicXML file, photos of
         printed music or a PDF.
       </GuideDialog>
     </section>
@@ -543,7 +543,7 @@ const NOTES = [
           @press="sheetOpen = true"
         />
       </div>
-      <Dialog v-model:open="dialogOpen" title="Import a piece">
+      <Dialog v-model:open="dialogOpen" title="Import a score">
         <p class="text-ink-2">
           Choose a MusicXML file exported from a notation app.
         </p>

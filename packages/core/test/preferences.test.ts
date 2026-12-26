@@ -37,9 +37,9 @@ it('falls back to the default for a value it does not know', () => {
   expect(prefs.get('roundLength')).toBe(20)
 })
 
-it('plays note sounds and listens to MIDI unless turned off', () => {
+it('plays note sounds unless turned off, and listens to MIDI only when turned on', () => {
   expect(over({}).get('noteSounds')).toBe(true)
-  expect(over({}).get('useMidi')).toBe(true)
+  expect(over({}).get('useMidi')).toBe(false)
   expect(over({ 'preferences.noteSounds': 'false' }).get('noteSounds')).toBe(
     false,
   )

@@ -26,7 +26,8 @@ onBeforeUnmount(() => clearInterval(timer))
 <style scoped>
 .light-field {
   position: absolute;
-  inset: 0;
+  /* in a window wider than the app the shapes stay behind the app */
+  inset: 0 0 0 max(0px, calc(50% - 1080px));
   z-index: 0;
   overflow: hidden;
   pointer-events: none;

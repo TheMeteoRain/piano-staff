@@ -51,7 +51,13 @@ const topic = computed(() => {
 </script>
 
 <template>
-  <div class="flex max-w-[892px] flex-col pb-4">
+  <!-- the staff takes the page's width; the other sheets read best narrower -->
+  <div
+    :class="[
+      'flex flex-col pb-4',
+      sheet.id !== 'notes-on-the-staff' && 'max-w-[892px]',
+    ]"
+  >
     <header>
       <RouterLink
         :to="{ name: 'exercises' }"

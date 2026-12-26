@@ -87,7 +87,7 @@ const pianoKey = (page: Page, name: string) =>
 test('opens a note drill from Exercises and closes it', async ({ page }) => {
   await page.goto('/exercises')
   await expect(
-    page.getByRole('heading', { name: 'Note reading' }),
+    page.getByRole('heading', { name: 'Reading music' }),
   ).toBeVisible()
   await page
     .getByRole('button', { name: 'Bass clef', exact: true })
@@ -120,7 +120,7 @@ test.describe('pressing a topic at 1180px', () => {
       ['Look up', /\/cheat-sheets\/notes-on-the-staff\?topic=notes-treble$/],
     ] as const) {
       await page.goto('/exercises')
-      const card = topic(page, 'Note reading', 'Treble clef')
+      const card = topic(page, 'Reading music', 'Treble clef')
       await expect(card).toHaveAttribute('aria-haspopup', 'menu')
       await card.click()
       await expect(card).toHaveAttribute('aria-expanded', 'true')
@@ -148,14 +148,14 @@ test.describe('pressing a topic at 1180px', () => {
     page,
   }) => {
     await page.goto('/exercises')
-    await topic(page, 'Key signatures', 'Sharps').click()
+    await topic(page, 'Keys and scales', 'Sharps').click()
     await expect(items(page)).toHaveText([
       /^Flash cards$/,
       /^Look up\s*Key signatures$/,
     ])
-    await topic(page, 'Key signatures', 'Flats').click()
+    await topic(page, 'Keys and scales', 'Flats').click()
     await expect(page.getByRole('menu')).toHaveCount(1)
-    await expect(topic(page, 'Key signatures', 'Sharps')).toHaveAttribute(
+    await expect(topic(page, 'Keys and scales', 'Sharps')).toHaveAttribute(
       'aria-expanded',
       'false',
     )
@@ -167,7 +167,7 @@ test.describe('pressing a topic at 1180px', () => {
   test('Chords has one mode and starts it at once', async ({ page }) => {
     await page.goto('/exercises')
     const chords = page
-      .getByRole('list', { name: 'Theory' })
+      .getByRole('list', { name: 'Reading music' })
       .filter({ visible: true })
       .getByRole('link', { name: 'Chords', exact: true })
     await expect(chords).not.toHaveAttribute('aria-haspopup')
@@ -179,7 +179,7 @@ test.describe('pressing a topic at 1180px', () => {
     page,
   }) => {
     await page.goto('/exercises')
-    const card = topic(page, 'Note reading', 'Bass clef')
+    const card = topic(page, 'Reading music', 'Bass clef')
     await card.focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('menu')).toBeVisible()
@@ -207,7 +207,7 @@ test.describe('pressing a topic at 1180px', () => {
       path: `${process.env.PRESS_SHOTS}/desktop-1180-closed.png`,
       fullPage: true,
     })
-    await topic(page, 'Note reading', 'Treble clef').click()
+    await topic(page, 'Reading music', 'Treble clef').click()
     const menu = page.getByRole('menu')
     await menu.evaluate((el) =>
       Promise.all(el.getAnimations().map((a) => a.finished)),
@@ -271,7 +271,7 @@ test('plays a round by button and piano, shows results and keeps the last result
   await expect(page).toHaveURL(/\/exercises$/)
   await page.reload()
   const card = page
-    .getByRole('list', { name: 'Note reading' })
+    .getByRole('list', { name: 'Reading music' })
     .filter({ visible: true })
     .getByRole('listitem')
     .filter({ hasText: 'Bass clef' })

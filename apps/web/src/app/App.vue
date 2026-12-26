@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The app shell. Its width (a CSS container, not the screen) picks the
+// The app shell, at most 2160px wide and centred in wider windows, over a
+// light field as wide as the window. Its width (a CSS container, not the screen) picks the
 // navigation: the tab bar on a phone, or a top bar with the sidebar in a
 // drawer in other narrow windows, below "rail"; the icon rail from "rail", the full
 // sidebar from "sidebar" (see --container-* in style.css). Full-screen
@@ -16,12 +17,13 @@
 import { computed, watchEffect } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { NewCollection } from '@/features/collections'
-import { usePickUpReading } from '@/features/import-score'
+import { KeptRemovedToast, usePickUpReading } from '@/features/import-score'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { usePreference } from '@/shared/lib/preferences'
 import { RAIL_WIDTH, useShellWidth } from '@/shared/lib/shell'
 import { AppSidebar, AppTabBar, AppTopBar } from '@/widgets/app-nav'
 import LightField from './ui/LightField.vue'
+import StepNotice from './ui/StepNotice.vue'
 
 usePickUpReading()
 const route = useRoute()
@@ -47,15 +49,16 @@ watchEffect(() => {
 </script>
 
 <template>
+  <div class="relative isolate overflow-hidden @container/shell">
+  <LightField />
   <div
     id="shell"
-    class="relative isolate flex h-dvh flex-col overflow-hidden @container/shell"
+    class="relative isolate mx-auto flex h-dvh max-w-[2160px] flex-col overflow-hidden @container/shell min-[2161px]:shadow-[0_0_0_1px_var(--hair)]"
     :style="{
       '--tab-bar': tabBar ? '49px' : '0px',
       '--player-height': tabBar ? '62px' : '76px',
     }"
   >
-    <LightField />
     <div class="flex min-h-0 flex-1" :class="topBar && 'flex-col'">
     <AppSidebar v-if="!fullscreen" />
     <AppTopBar v-if="topBar" />
@@ -90,5 +93,13 @@ watchEffect(() => {
     />
     <AppTabBar v-if="tabBar" />
     <NewCollection />
+    <!-- one at a time, but for a moment -->
+    <div
+      class="pointer-events-none fixed inset-x-4 top-[max(16px,env(safe-area-inset-top))] z-30"
+    >
+      <KeptRemovedToast />
+      <StepNotice />
+    </div>
+  </div>
   </div>
 </template>

@@ -11,7 +11,7 @@ const BAR = 'rounded-xs bg-track'
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <p role="status" class="sr-only">Loading pieces</p>
+    <p role="status" class="sr-only">Loading scores</p>
     <div aria-hidden="true" class="flex min-h-0 flex-1 animate-pulse flex-col">
       <div class="h-12 shrink-0 rounded-control bg-track" />
       <div class="my-3.5 flex h-[38px] shrink-0 justify-between gap-4 pointer-coarse:h-[50px]">

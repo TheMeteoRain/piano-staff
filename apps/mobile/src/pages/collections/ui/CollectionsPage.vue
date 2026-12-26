@@ -73,7 +73,7 @@ const summary = computed(() => collectionsSummary(collections.value.length))
             </GridLayout>
             <Label text="No collections yet" class="collections-empty-title" />
             <Label
-              text="Keep pieces together, like a recital programme or your exam pieces. A piece can be in several collections."
+              text="Keep scores together, like a recital programme or everything for an exam. A score can be in several collections."
               textWrap="true"
               class="collections-empty-body"
             />

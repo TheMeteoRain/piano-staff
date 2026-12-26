@@ -9,6 +9,7 @@ import {
   notesMei,
   PAPER_VIEW,
   slotsMei,
+  staffChartMei,
   type LoadedScore,
   type PlaybackNote,
 } from '@piano-staff/core'
@@ -276,6 +277,15 @@ describe('thumbnails', () => {
     expect(svg).not.toContain('class="verse"')
     expect(svg).not.toContain('class="label"')
     expect(svg.match(/class="system"/g)).toHaveLength(1)
+  })
+
+  it('sets the staves of the notes chart two spaces apart, so its notes climb evenly', () => {
+    const svg = renderSnippet(tk, staffChartMei('both', ['C4']))
+    const tops = [
+      ...svg.matchAll(/class="staff"[^>]*>\s*<path d="M[\d.]+ ([\d.]+)/g),
+    ].map((m) => Number(m[1]))
+    // the treble staff's four spaces and two more, 180 units each
+    expect(tops[1]! - tops[0]!).toBe(6 * 180)
   })
 
   it('crops a thumbnail to its staves and a staff space around them', () => {

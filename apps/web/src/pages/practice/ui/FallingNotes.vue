@@ -347,7 +347,7 @@ watch(() => props.mode, readColours)
       >
         <p class="min-w-0 flex-1 text-meta">
           <span class="block font-semibold text-ink"
-            >This piece spans {{ range.octaves }} octaves</span
+            >This score spans {{ range.octaves }} octaves</span
           >
           <span class="block text-ink-2">Turn your phone landscape to see every key</span>
         </p>

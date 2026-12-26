@@ -1,5 +1,4 @@
-// Version of the stored record shapes; bump it with a migration when they
-// change.
+// Version of the stored record shapes.
 export const SCHEMA_VERSION = 1
 
 /** Where the learner is with a piece: on it now, for later, or can play it.

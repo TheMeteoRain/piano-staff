@@ -197,7 +197,7 @@ const failure = computed(() => {
     },
     'not-saved': {
       icon: 'triangle-alert',
-      title: 'The piece couldn’t be saved',
+      title: 'The score couldn’t be saved',
       body: `Something went wrong while saving ${name}. Nothing in your library was changed.`,
       next: 'Try again in a moment.',
       action: 'Try again',

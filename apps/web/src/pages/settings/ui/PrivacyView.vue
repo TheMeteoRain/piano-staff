@@ -45,7 +45,7 @@ const LINK =
 
       <h2>Without an account</h2>
       <p>
-        Your pieces, collections, practice history and settings are kept on this
+        Your scores, collections, practice history and settings are kept on this
         device only. You can delete them in Settings › App.
       </p>
 
@@ -61,7 +61,7 @@ const LINK =
           number they know you by.
         </li>
         <li>
-          <b>What you sync:</b> your pieces, collections, practice results and
+          <b>What you sync:</b> your scores, collections, practice results and
           the name in your profile.
         </li>
         <li>

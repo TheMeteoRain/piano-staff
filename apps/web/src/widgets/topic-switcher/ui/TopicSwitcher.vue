@@ -3,7 +3,7 @@
 // (FEATURES.md › Flash cards › Switching topic or mode). It opens a menu:
 // a Look up | Flash cards | Play Segmented with the current mode selected,
 // then the topics, the current one checked (Play lists only the staff
-// topics). Picking a topic goes straight to it in the chosen mode. A
+// topics, Look up the key signatures once). Picking a topic goes straight to it in the chosen mode. A
 // popover under the button, a bottom sheet on a phone. The
 // default slot is the button's text (the topic's name by default). On touch
 // the button takes taps 44px tall, however small its text.
@@ -20,7 +20,7 @@ import {
   TOPICS,
   drill as findDrill,
   topicModes,
-  topicName,
+  topicSheet,
   type DrillId,
   type ExerciseMode,
 } from '@piano-staff/core'
@@ -42,10 +42,25 @@ watch(open, (o) => {
   if (o) chosen.value = props.mode
 })
 
-const shown = computed(() =>
-  TOPICS.filter((d) => topicModes(d.id).includes(chosen.value as ExerciseMode)),
+// Look up lists the key signatures once, as they share a sheet; the current
+// key signature topic stands for it
+const shown = computed<{ id: DrillId; name: string }[]>(() => {
+  const mode = chosen.value as ExerciseMode
+  const topics = TOPICS.filter((d) => topicModes(d.id).includes(mode))
+  if (mode !== 'look') return topics
+  const isKeys = (id: DrillId) => topicSheet(id) === 'key-signatures'
+  return [
+    ...topics.filter((d) => !isKeys(d.id)),
+    {
+      id: isKeys(props.topic) ? props.topic : 'keys-mixed',
+      name: 'Key signatures',
+    },
+  ]
+})
+const firstKeys = computed(
+  () => shown.value.find((d) => topicSheet(d.id) === 'key-signatures')?.id,
 )
-const name = computed(() => topicName(findDrill(props.topic)!))
+const name = computed(() => findDrill(props.topic)!.name)
 
 function pick(id: DrillId) {
   open.value = false
@@ -95,7 +110,7 @@ function pick(id: DrillId) {
           <li
             v-for="d in shown"
             :key="d.id"
-            :class="d.id === 'keys-sharps' && 'mt-1 border-t border-hair pt-1'"
+            :class="d.id === firstKeys && 'mt-1 border-t border-hair pt-1'"
           >
             <button
               type="button"
@@ -113,7 +128,7 @@ function pick(id: DrillId) {
                 :size="16"
                 :class="['shrink-0 text-accent', d.id !== topic && 'invisible']"
               />
-              {{ topicName(d) }}
+              {{ d.name }}
             </button>
           </li>
         </ul>
@@ -132,7 +147,7 @@ function pick(id: DrillId) {
       <li
         v-for="d in shown"
         :key="d.id"
-        :class="d.id === 'keys-sharps' && 'mt-1 border-t border-hair pt-1'"
+        :class="d.id === firstKeys && 'mt-1 border-t border-hair pt-1'"
       >
         <button
           type="button"
@@ -148,7 +163,7 @@ function pick(id: DrillId) {
             :size="18"
             :class="['shrink-0 text-accent', d.id !== topic && 'invisible']"
           />
-          {{ topicName(d) }}
+          {{ d.name }}
         </button>
       </li>
     </ul>

@@ -162,10 +162,10 @@ export function backupContract(name: string, make: () => LearnerData) {
 
       const backup = await openBackup(await fileBytes(made.file))
       expect(backupLine(backup)).toBe(
-        'Backup from 23 December 2026 · 2 pieces · 1 collection',
+        'Backup from 23 December 2026 · 2 scores · 1 collection',
       )
       const restored = await restoreBackup(backup, to)
-      expect(restoredLine(restored)).toBe('2 pieces added')
+      expect(restoredLine(restored)).toBe('2 scores added')
       expect(await everything(to)).toEqual(await everything(from))
 
       expect(restoredLine(await restoreBackup(backup, to))).toBe(
@@ -199,8 +199,8 @@ export function backupContract(name: string, make: () => LearnerData) {
       await one.scores.update(a.id, { title: 'A from one' })
       await two.scores.update(b.id, { title: 'B from two', patch: patch('b') })
       const [fromOne, fromTwo] = [await backupOf(one), await backupOf(two)]
-      expect(restoredLine(await restoreBackup(fromOne, two))).toBe('1 piece updated')
-      expect(restoredLine(await restoreBackup(fromTwo, one))).toBe('1 piece updated')
+      expect(restoredLine(await restoreBackup(fromOne, two))).toBe('1 score updated')
+      expect(restoredLine(await restoreBackup(fromTwo, one))).toBe('1 score updated')
       for (const device of [one, two]) {
         expect((await device.scores.get(a.id))!.title).toBe('A from one')
         expect((await device.scores.get(b.id))!.title).toBe('B from two')

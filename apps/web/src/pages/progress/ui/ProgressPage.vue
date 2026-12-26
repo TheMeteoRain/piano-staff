@@ -93,7 +93,7 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
             id="pieces-title"
             class="flex flex-wrap items-baseline gap-x-2.5 text-section"
           >
-            Pieces
+            Scores
             <span class="text-meta font-medium text-ink-2"
               >in your library</span
             >
@@ -137,7 +137,7 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
               </li>
             </ul>
             <p v-else class="py-4 text-body text-ink-2">
-              No pieces yet.
+              No scores yet.
               <RouterLink
                 to="/"
                 class="relative font-semibold text-accent pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3.5"

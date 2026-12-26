@@ -4,7 +4,8 @@
 // 62px wider. Rows sit in a SettingsGroup, which draws the inset dividers.
 // A row with an `id` takes its text from the settings list and shows only
 // when the page's search finds it, its first match on the indigo wash; on
-// phone its description then shows when the match is there. A row without
+// phone its description then shows when the match is there, or always where
+// the place showing the rows says so. A row without
 // one (a connected keyboard) shows only while nobody searches. A `line`
 // slot replaces the description with a line that shows at every width; a
 // `tag` slot follows the label. A `dim` row is inactive: faded and
@@ -12,7 +13,7 @@
 // page of the app.
 import { computed, inject } from 'vue'
 import { RouterLink } from 'vue-router'
-import { settingsView } from '../model/settings'
+import { settingsView } from './view'
 
 const props = defineProps<{
   id?: string
@@ -74,7 +75,7 @@ const highlight = (part: 'label' | 'help', text: string) => {
         v-else-if="row.help"
         :class="[
           'mt-[3px] text-meta text-ink-2 @rail/shell:block',
-          row.highlight?.in !== 'help' && 'hidden',
+          !view.described && row.highlight?.in !== 'help' && 'hidden',
         ]"
       >
         <template v-for="(part, i) in highlight('help', row.help)" :key="i"

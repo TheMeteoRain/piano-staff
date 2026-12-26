@@ -34,9 +34,9 @@ test.describe('off a phone', () => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/exercises')
       const staves = page
-        .getByRole('list', { name: 'Note reading' })
+        .getByRole('list', { name: 'Reading music' })
         .filter({ visible: true })
-      for (const name of ['Treble clef', 'Bass clef', 'Grand staff, mixed']) {
+      for (const name of ['Treble clef', 'Bass clef', 'Grand staff']) {
         await staves.getByRole('button', { name, exact: true }).click()
         await expect(choices(page)).toHaveText([
           /^\s*Play/,
@@ -48,10 +48,10 @@ test.describe('off a phone', () => {
       }
 
       const keys = page
-        .getByRole('list', { name: 'Key signatures' })
+        .getByRole('list', { name: 'Keys and scales' })
         .filter({ visible: true })
-      await expect(keys.getByRole('listitem')).toHaveCount(3)
-      for (const name of ['Sharps', 'Flats', 'Mixed']) {
+      await expect(keys.getByRole('listitem')).toHaveCount(5)
+      for (const name of ['Sharps', 'Flats', 'All keys']) {
         await keys.getByRole('button', { name, exact: true }).click()
         // no Play for the key topics for now
         await expect(choices(page)).toHaveText([
@@ -207,18 +207,37 @@ test('the switcher changes topic and mode', async ({ page }) => {
   await expect(page).toHaveURL(/\/exercises\/keys-sharps\/cards$/)
   await switcher.click()
   await menu.getByRole('radio', { name: 'Look up' }).click()
-  await menu.getByRole('button', { name: 'Key signatures: mixed' }).click()
+  // the key signatures share a sheet, so Look up lists them once
+  await expect(menu.getByRole('button')).toHaveText([
+    'Treble clef',
+    'Bass clef',
+    'Grand staff',
+    'Key signatures',
+  ])
+  await menu.getByRole('button', { name: 'Key signatures' }).click()
   await expect(page).toHaveURL(
-    /\/exercises\/cheat-sheets\/key-signatures\?topic=keys-mixed$/,
+    /\/exercises\/cheat-sheets\/key-signatures\?topic=keys-sharps$/,
   )
   await expect(switcher).toHaveText('Key signatures')
+
+  // each staff opens as itself, also from the sheet they share
+  const staff = page.getByRole('radiogroup', { name: 'Staff' })
+  for (const [topic, chosen] of [
+    ['Bass clef', 'Bass'],
+    ['Grand staff', 'Grand staff'],
+    ['Treble clef', 'Treble'],
+  ] as const) {
+    await switcher.click()
+    await menu.getByRole('button', { name: topic }).click()
+    await expect(staff.getByRole('radio', { name: chosen })).toBeChecked()
+  }
 })
 
 test('the switcher is a bottom sheet on phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/exercises/keys-mixed/cards')
   await expect(page.getByTestId('topic-switcher')).toContainText(
-    'Key signatures · Mixed · Flash cards',
+    'Key signatures · All keys · Flash cards',
   )
   await page.getByTestId('topic-switcher').click()
   const sheet = page.getByRole('dialog', { name: 'Switch topic or mode' })

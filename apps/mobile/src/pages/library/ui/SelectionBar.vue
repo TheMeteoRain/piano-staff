@@ -30,7 +30,7 @@ const countLine = computed(() =>
   <GridLayout
     columns="*, auto, auto, auto, auto"
     class="selection-bar"
-    accessibilityLabel="Chosen pieces"
+    accessibilityLabel="Chosen scores"
   >
     <Label
       col="0"

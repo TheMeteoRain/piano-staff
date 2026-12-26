@@ -88,8 +88,8 @@ async function submit() {
         {{ error }}
       </p>
       <p v-if="!adding" class="mt-3 text-meta text-ink-2">
-        A piece can be in several collections. Deleting a collection keeps its
-        pieces.
+        A score can be in several collections. Deleting a collection doesn’t delete its
+        scores.
       </p>
       <Button
         :label="adding ? 'Create and add' : 'Create'"
@@ -123,8 +123,8 @@ async function submit() {
       <p class="mt-4 text-meta text-ink-2">
         {{
           adding
-            ? `${adding.into}. A piece can be in several collections.`
-            : 'A piece can be in several collections. Deleting a collection keeps its pieces.'
+            ? `${adding.into}. A score can be in several collections.`
+            : 'A score can be in several collections. Deleting a collection doesn’t delete its scores.'
         }}
       </p>
     </form>

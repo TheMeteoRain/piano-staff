@@ -440,7 +440,7 @@ const secondsText = (n: number) => `${n} s`
           <Label text="EmptyState" class="kit-h" />
           <EmptyState
             icon="search-x"
-            title="No pieces match “Rachmaninoff”"
+            title="No scores match “Rachmaninoff”"
             body="Check the spelling, or search by composer or key."
             action="Clear search"
           />
@@ -454,7 +454,7 @@ const secondsText = (n: number) => `${n} s`
             />
             <Button kind="ghost" label="Open sheet" @press="sheetOpen = true" />
           </WrapLayout>
-          <Dialog v-model:open="dialogOpen" title="Import a piece">
+          <Dialog v-model:open="dialogOpen" title="Import a score">
             <Label
               text="Choose a MusicXML file exported from a notation app."
               textWrap="true"

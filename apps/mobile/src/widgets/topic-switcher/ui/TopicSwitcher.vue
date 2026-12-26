@@ -10,7 +10,6 @@ import {
   EXERCISE_MODES,
   TOPICS,
   topicModes,
-  topicName,
   type DrillId,
   type ExerciseMode,
 } from '@piano-staff/core'
@@ -72,7 +71,7 @@ function pick(id: DrillId) {
           ]"
           accessible="true"
           accessibilityRole="button"
-          :accessibilityLabel="topicName(d)"
+          :accessibilityLabel="d.name"
           :accessibilityState="d.id === topic ? 'selected' : undefined"
           @tap="pick(d.id)"
         >
@@ -83,7 +82,7 @@ function pick(id: DrillId) {
             :size="18"
             class="switcher-check"
           />
-          <Label col="1" :text="topicName(d)" class="switcher-name" />
+          <Label col="1" :text="d.name" class="switcher-name" />
         </GridLayout>
       </StackLayout>
     </BottomSheet>

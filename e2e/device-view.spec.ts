@@ -128,8 +128,8 @@ test('nothing scrolls sideways in a 360px window', async ({ page }) => {
   await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Select' }).click()
   await page.getByRole('button', { name: 'Select all' }).click()
-  const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
-  await expect(bar).toContainText('3 pieces selected')
+  const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
+  await expect(bar).toContainText('3 scores selected')
   // once it has popped in
   await expect(async () => {
     const rows = new Set<number>()
@@ -172,7 +172,6 @@ test('Practice opens its tools and More as popovers', async ({ page }) => {
   const more = page.getByRole('dialog', { name: 'More' })
   await more.getByRole('button', { name: /^Move to/ }).click()
   // the menu's keys choose; they don't change the tempo
-  await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(more.getByRole('button', { name: /^Move to\s*Backlog/ })).toBeVisible()

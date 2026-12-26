@@ -74,7 +74,7 @@ const layouts = computed(() =>
   props.twoPages
     ? LAYOUTS.map((l) =>
         l.value === 'two-pages' && props.onePage
-          ? { ...l, disabled: true, hint: 'This piece fits on one page' }
+          ? { ...l, disabled: true, hint: 'This score fits on one page' }
           : l,
       )
     : LAYOUTS.filter((l) => l.value !== 'two-pages'),
@@ -130,7 +130,7 @@ const percent = (z: number) => `${z}%`
         <!-- takes the whole block, the measure line too -->
         <button
           type="button"
-          title="About this piece"
+          title="About this score"
           class="group inline-flex max-w-full items-center gap-1.5 rounded-xs align-top after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']"
           @click="emit('about')"
         >
@@ -153,8 +153,8 @@ const percent = (z: number) => `${z}%`
       v-if="mode !== 'phone' && stage"
       kind="icon-plain"
       icon="pencil"
-      label="Edit this piece"
-      title="Edit this piece · E"
+      label="Edit this score"
+      title="Edit this score · E"
       @press="emit('edit')"
     />
     <ChoiceMenu

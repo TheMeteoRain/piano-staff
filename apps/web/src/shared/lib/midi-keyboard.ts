@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { MidiNoteEvent } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { tried } from './tried'
 
 /**
  * The MIDI keyboard, through the MidiInput port: its notes
@@ -20,6 +21,7 @@ export function useMidiKeyboard(onNote: (event: MidiNoteEvent) => void) {
   function check() {
     connected.value = midi.devices().length > 0
     seen ||= connected.value
+    if (seen) tried.add('midi')
     disconnected.value = seen && !connected.value
   }
 

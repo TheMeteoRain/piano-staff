@@ -17,7 +17,7 @@ const text = computed(() => {
   if (!j || open.value || j.pieces.length < 2) return undefined
   if (j.status === 'exporting')
     return {
-      title: `Exporting ${j.pieces.length} pieces`,
+      title: `Exporting ${j.pieces.length} scores`,
       meta: j.current
         ? `${j.current.piece} of ${j.pieces.length} · ${j.current.title} · ${FORMAT_NAMES[j.current.format]}`
         : 'Packing the .zip',
@@ -29,8 +29,8 @@ const text = computed(() => {
   ).length
   return {
     title: j.saved
-      ? `Exported ${whole} of ${j.pieces.length} pieces`
-      : `Couldn’t export ${j.pieces.length} pieces`,
+      ? `Exported ${whole} of ${j.pieces.length} scores`
+      : `Couldn’t export ${j.pieces.length} scores`,
     meta: 'Open to see what couldn’t be exported',
   }
 })

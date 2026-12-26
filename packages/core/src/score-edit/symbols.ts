@@ -253,7 +253,7 @@ const transpose = (
 ): ScoreSymbol => ({
   id: `transpose-${by}-${dir}`,
   name,
-  kind: 'Action · the selection, or the whole piece',
+  kind: 'Action · the selection, or the whole score',
   sections: [],
   sample: { glyph: dir > 0 ? 'arrowBlackUp' : 'arrowBlackDown' },
   applies: 'range',
@@ -465,7 +465,7 @@ export const SYMBOLS: ScoreSymbol[] = [
   ...(
     [
       ['D.C. al Fine', 'Repeat · from the start to Fine', { dacapo: 'yes' }],
-      ['Fine', 'Repeat · where the piece ends', { fine: 'yes' }],
+      ['Fine', 'Repeat · where the score ends', { fine: 'yes' }],
     ] as const
   ).map(
     ([words, kind, sound]): ScoreSymbol => ({

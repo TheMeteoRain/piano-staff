@@ -11,22 +11,14 @@ const settings = { roundLength: 20, noteAnswerSeconds: 5, ownPace: false }
 const item = (id: string) =>
   DECK_TOPICS.flatMap((t) => t.items).find((i) => i.id === id)!
 
-describe('the exercise deck', () => {
-  it('lays the topics out in deck order, key topics by their short name', () => {
-    expect(DECK_TOPICS.map((t) => t.name)).toEqual([
-      'Note reading',
-      'Key signatures',
-      'Theory',
-      'Cheat sheets',
-    ])
-    expect(DECK_TOPICS[1]!.items.map((i) => i.name)).toEqual([
-      'Sharps',
-      'Flats',
-      'Mixed',
-    ])
-    expect(DECK_TOPICS[3]!.items.map((i) => i.id)).toEqual([
-      'circle-of-fifths',
-      'chords-and-scales',
+describe('the exercises', () => {
+  it('has a section for each subject', () => {
+    expect(DECK_TOPICS.map((t) => [t.name, t.items.map((i) => i.name)])).toEqual([
+      ['Reading music', ['Treble clef', 'Bass clef', 'Grand staff', 'Chords']],
+      [
+        'Keys and scales',
+        ['Sharps', 'Flats', 'All keys', 'Circle of fifths', 'Chords and scales'],
+      ],
     ])
   })
 

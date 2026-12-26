@@ -53,7 +53,7 @@ import {
   type PieceStage,
   type SheetLayout,
 } from '@piano-staff/core'
-import { StageToast, stageChoices, useMoveStage } from '@/features/move-stage'
+import { stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
 import { usePreference } from '@/shared/lib/preferences'
 import { RAIL_WIDTH, useShellWidth } from '@/shared/lib/shell'
@@ -707,15 +707,15 @@ const waitPill = computed(
         status === 'missing'
           ? route.name === 'practice-shared'
             ? 'This score isn’t in Shared'
-            : 'This piece isn’t in your library'
+            : 'This score isn’t in your library'
           : 'This score couldn’t be opened'
       "
       :body="
         status === 'missing'
-          ? 'It may have been removed. Your other pieces are in the Library.'
+          ? 'It may have been removed. Your other scores are in the Library.'
           : route.name === 'practice-shared'
             ? 'Check your connection and open it again.'
-            : 'Nothing in your library was changed. Try opening it again, or choose another piece.'
+            : 'Nothing in your library was changed. Try opening it again, or choose another score.'
       "
       :action="route.name === 'practice-shared' ? 'Back' : 'Back to Library'"
       class="mt-24"
@@ -895,7 +895,7 @@ const waitPill = computed(
       <!-- the 2px progress hairline along the bottom edge -->
       <div
         role="progressbar"
-        aria-label="Position in the piece"
+        aria-label="Position in the score"
         :aria-valuemin="1"
         :aria-valuemax="score?.playback.measures.length"
         :aria-valuenow="bar?.index"
@@ -1005,7 +1005,7 @@ const waitPill = computed(
                     <Icon name="pencil" :size="18" />
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block text-body font-semibold">Edit this piece</span>
+                    <span class="block text-body font-semibold">Edit this score</span>
                     <span class="block text-meta text-ink-2"
                       >Opens the editor at measure {{ bar?.label ?? '1' }}</span
                     >
@@ -1082,7 +1082,7 @@ const waitPill = computed(
         role="status"
         data-testid="end-of-piece"
       >
-        <h2 class="text-headline">End of the piece</h2>
+        <h2 class="text-headline">End of the score</h2>
         <p class="mt-2 text-body text-ink-2">
           You played to the last measure.<template v-if="mode !== 'phone'">
             Start again from measure {{ score.playback.measures[0]!.label }}, or
@@ -1143,9 +1143,7 @@ const waitPill = computed(
       >
         <!-- above the bar, rising with it: the follow chip in its own row at
              the trailing edge, 16px from the side; then the quiet MIDI line
-             at the bar's leading edge and the wait mode pill centred; the
-             stage toast centred on top of them all -->
-        <StageToast class="max-w-full self-center" />
+             at the bar's leading edge and the wait mode pill centred -->
         <div
           v-if="shown && followChip"
           :class="['flex justify-end', mode === 'phone' && 'pe-2']"

@@ -5,8 +5,8 @@
 // choices) and a MIDI keyboard (notes and chords); Escape closes the drill.
 // With Note sounds on, an answer strikes the note or chord asked. When the
 // round is over its result is stored and the results screen replaces this
-// one.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+// one. The cog in the bar opens the drill's settings and pauses the round.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   drill as findDrill,
@@ -19,8 +19,10 @@ import {
   seededRandom,
   type Drill,
 } from '@piano-staff/core'
+import { DrillSettings } from '@/features/drill-settings'
 import { useAdapters } from '@/shared/adapters'
 import { developmentTools } from '@/shared/lib/development-tools'
+import { usePreference } from '@/shared/lib/preferences'
 import { GameBar } from '@/widgets/game-bar'
 import { TopicSwitcher } from '@/widgets/topic-switcher'
 import ChoiceBoard from './ChoiceBoard.vue'
@@ -29,6 +31,7 @@ import NoteBoard from './NoteBoard.vue'
 const route = useRoute()
 const router = useRouter()
 const { drillResults, midi, notation, noteSound, preferences } = useAdapters()
+const useMidi = midi.supported && preferences.get('useMidi')
 const drill = findDrill(String(route.params.drill)) as Drill
 
 // developer builds take a seed and a round length, so tests know the
@@ -41,7 +44,8 @@ const seed = dev('seed')
 const seconds = (
   key: 'noteTravelSeconds' | 'noteWaitSeconds' | 'noteAnswerSeconds',
 ) => preferences.get(key) * 1000
-const motion =
+const speeds = () => ({
+  motion:
   drill.kind === 'notes'
     ? {
         travelMs: seconds('noteTravelSeconds'),
@@ -49,14 +53,17 @@ const motion =
         answerMs: seconds('noteAnswerSeconds'),
         ownPace: preferences.get('ownPace'),
       }
-    : undefined
+    : undefined,
+  // every drill takes Settings › Time to answer
+  answerMs: seconds('noteAnswerSeconds'),
+})
+const ownPace = usePreference('ownPace')
+const sounds = usePreference('noteSounds')
 
 const tick = ref(0)
 const game = playDrill({
   drill,
-  motion,
-  // every drill takes Settings › Time to answer
-  answerMs: seconds('noteAnswerSeconds'),
+  ...speeds(),
   random: seed === undefined ? Math.random : seededRandom(seed),
   weightMisses: preferences.get('weightMisses'),
   // engraving this drill's card staff starts Verovio before the clock does
@@ -99,18 +106,23 @@ const correct = computed(
   () => state.value.answers.filter((a) => a.correct).length,
 )
 
+// the cog: the round waits while its settings are open
+const settings = ref(false)
+watch(settings, (open) => (open ? game.pause() : game.resume(speeds())))
+
 const close = () => void router.push({ name: 'exercises' })
 
-const sounds = preferences.get('noteSounds')
 // every answer goes through here, so each one that counts sounds the item
 // asked
 function answer(given: string, exact = false) {
   const counted = game.answer(given, exact)
-  if (counted && sounds) noteSound.play(itemPitches(drill.id, counted.item))
+  if (counted && sounds.value) noteSound.play(itemPitches(drill.id, counted.item))
 }
 
 // the computer keyboard: letters for notes, 1–4 for choices
 function onKey(e: KeyboardEvent) {
+  // Escape in the settings closes them, not the drill
+  if ((e.target as Element).closest?.('[role=dialog]')) return
   if (e.metaKey || e.ctrlKey || e.altKey) return
   if (e.key === 'Escape') return close()
   const q = state.value.round?.current()
@@ -131,17 +143,20 @@ const keyboard = ref<string>()
 const named = () => {
   keyboard.value = midi.devices()[0]
 }
-onMounted(() => {
-  window.addEventListener('keydown', onKey)
-  if (sounds && drill.kind !== 'keys')
+function loadSounds() {
+  if (sounds.value && drill.kind !== 'keys')
     noteSound
       .load(drillItems(drill.id).map((item) => itemPitches(drill.id, item)))
       .catch((error) => {
         // the drill goes on without sound
         console.warn('Could not load the piano', error)
       })
-  if (drill.kind === 'keys' || !midi.supported || !preferences.get('useMidi'))
-    return
+}
+watch(sounds, loadSounds)
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  loadSounds()
+  if (drill.kind === 'keys' || !useMidi) return
   const listen = midiAnswers(drill.kind, answer)
   midi
     .start((event) => {
@@ -181,8 +196,10 @@ onBeforeUnmount(() => {
               frozen: state.phase !== 'asking',
             }
       "
+      settings
       class="shrink-0"
       @close="close"
+      @settings="settings = true"
     >
       <template v-if="isTopic(drill.id)" #title>
         <TopicSwitcher :topic="drill.id" mode="play">{{
@@ -190,6 +207,8 @@ onBeforeUnmount(() => {
         }}</TopicSwitcher>
       </template>
     </GameBar>
+
+    <DrillSettings v-model:open="settings" :kind="drill.kind" />
 
     <NoteBoard
       v-if="drill.kind === 'notes' && state.round"
@@ -199,9 +218,9 @@ onBeforeUnmount(() => {
       :last="state.last"
       :streak="state.streak"
       :row="game.row"
-      :own-pace="!!motion?.ownPace"
+      :own-pace="ownPace"
       :midi="keyboard"
-      :midi-supported="midi.supported"
+      :midi-used="useMidi"
       class="mt-3 min-h-0 flex-1 @rail/shell:mt-4"
       @answer="answer"
     />

@@ -21,7 +21,6 @@ import {
   workerNotationRenderer,
 } from '@piano-staff/platform-web'
 import type { Adapters } from '@/shared/adapters'
-import { developmentTools, keptUser } from '@/shared/lib/development-tools'
 import { rememberPage } from '@/shared/lib/sign-in-return'
 import { switchedAccount } from './fake-account'
 import { switchedAppUpdates } from './fake-app-updates'
@@ -34,20 +33,11 @@ const notation = workerNotationRenderer()
 const piano = '/piano/splendid-grand-piano'
 const preferences = localStoragePreferences()
 
-// Sign-in isn't offered to everyone yet (docs/backend.md): a release build has
-// it for whoever opens /profile?sign-in, and for those signed in
+// builds without a backend have no accounts
 const accountApi = import.meta.env.VITE_ACCOUNT_API ?? ''
-const signingIn =
-  import.meta.env.DEV ||
-  developmentTools ||
-  !!keptUser() ||
-  /^\?sign(ed)?-in\b/.test(location.search)
 const fakeAccount = switchedAccount()
 const account =
-  fakeAccount ??
-  (signingIn && accountApi
-    ? httpAccount({ api: accountApi })
-    : undefined)
+  fakeAccount ?? (accountApi ? httpAccount({ api: accountApi }) : undefined)
 
 export const adapters: Adapters = {
   scores: indexedDbScoreStore(),

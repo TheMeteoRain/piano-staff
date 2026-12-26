@@ -2,7 +2,11 @@
 // Each note carries its state as its MEI type, which the engraving keeps as
 // a class (`note current`), so the app colours notes with its own tokens.
 import { chordNotes, clefOf, majorKey, type Clef, type DrillId } from './drills'
-import { STAFF_NOTES, sheetClef, type StaffChoice } from './staff-notes'
+import {
+  STAFF_NOTES,
+  sheetClef,
+  type StaffChoice,
+} from './staff-notes'
 
 /** A note's place in the note drill's row: the one asked, the ones answered
  * (right or wrong), and the ones still to come. */
@@ -247,24 +251,32 @@ export function chartStaffMei(notes: string[], scale: boolean): string {
   )
 }
 
-/** The Notes on the staff chart: every note of the staff as a whole note,
- * low to high, the n-th with xml:id "n<n>", landmarks marked; on the grand
- * staff each note on its own clef's staff. The notes are halves drawn with
- * whole noteheads, so the engraving spaces them a key's width apart (4.67
- * staff spaces) rather than a whole note's. */
-export function staffChartMei(staff: StaffChoice, landmarks: string[]): string {
-  const notes = STAFF_NOTES[staff]
+/** How far apart the chart's notes are at each length, in staff spaces. */
+export const NOTE_STEP = { 1: 7.1, 2: 4.67, 4: 3.06, 8: 2.2 }
+
+/** The Notes on the staff chart: `notes` in order, the n-th with xml:id
+ * "n<n>", landmarks marked; on the grand staff each note on its own clef's
+ * staff, the staves two spaces apart, so middle C's line is halfway and the
+ * notes climb without a gap. All are open heads; the app draws filled and
+ * lettered ones in their place. `dur` is how close they are: the engraving
+ * spaces notes by their length (NOTE_STEP). */
+export function staffChartMei(
+  staff: StaffChoice,
+  landmarks: string[],
+  notes = STAFF_NOTES[staff],
+  dur: 1 | 2 | 4 | 8 = 2,
+): string {
   const layer = (clef: Clef) =>
     notes
       .map((n, i) =>
         sheetClef(staff, n) === clef
-          ? `<note xml:id="n${i}" type="${landmarks.includes(n) ? 'landmark' : 'plain'}" dur="2" head.shape="whole" stem.visible="false" ${pitch(n)}/>`
-          : '<space dur="2"/>',
+          ? `<note xml:id="n${i}" type="${landmarks.includes(n) ? 'landmark' : 'plain'}" dur="${dur}" head.shape="whole" stem.visible="false" ${pitch(n)}/>`
+          : `<space dur="${dur}"/>`,
       )
       .join('')
   const staves: Clef[] = staff === 'both' ? ['treble', 'bass'] : [staff]
   return mei(
-    `<staffGrp${staff === 'both' ? ' symbol="brace" bar.thru="true"' : ''}>${staves.map((c, i) => staffDef(i + 1, c)).join('')}</staffGrp>`,
+    `<staffGrp${staff === 'both' ? ' bar.thru="true"' : ''}>${staves.map((c, i) => staffDef(i + 1, c, i ? ' spacing="4vu"' : '')).join('')}</staffGrp>`,
     staves
       .map(
         (c, i) =>

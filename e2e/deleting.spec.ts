@@ -11,13 +11,13 @@ const stage = (page: Page, name: RegExp) =>
   page.getByRole('group', { name: 'Stage' }).getByRole('button', { name })
 const card = (page: Page, title: string) =>
   page
-    .getByRole('list', { name: 'Pieces' })
+    .getByRole('list', { name: 'Scores' })
     .filter({ visible: true })
     .getByRole('button', { name: new RegExp(`^${title}`) })
 const toast = (page: Page) => page.getByTestId('stage-toast').last()
 const undo = (page: Page) =>
   toast(page).getByRole('button', { name: 'Undo' }).click()
-const bar = (page: Page) => page.getByRole('toolbar', { name: 'Chosen pieces' })
+const bar = (page: Page) => page.getByRole('toolbar', { name: 'Chosen scores' })
 async function choose(page: Page, menu: string, item: string) {
   await page
     .getByRole('button', { name: `More for ${menu}` })
@@ -150,7 +150,7 @@ test('several pieces are deleted at once, with one Undo for all', async ({
   for (const { title } of [short, long])
     await page.getByRole('checkbox', { name: new RegExp(`^${title}`) }).click()
   await button.click()
-  await expect(toast(page)).toHaveText('2 pieces were deleted Undo')
+  await expect(toast(page)).toHaveText('2 scores were deleted Undo')
   await expect(bar(page)).toBeHidden()
   await expect(stage(page, /^Learning 1$/)).toBeVisible()
   await undo(page)
@@ -177,7 +177,7 @@ test('a collection’s page deletes its pieces from the library, but not while a
   await expect(page.getByText('2 scores · a collection')).toBeVisible()
   await undo(page)
   await expect(page.getByText('3 scores · a collection')).toBeVisible()
-  await page.getByRole('button', { name: 'Add pieces' }).click()
+  await page.getByRole('button', { name: 'Add scores' }).click()
   await expect(bar(page)).toBeVisible()
   await expect(bar(page).getByRole('button', { name: 'Delete' })).toHaveCount(0)
 })
@@ -195,7 +195,7 @@ test('Undo brings a deleted collection back with its pieces and star', async ({
     .getByRole('main')
     .getByRole('link', { name: /^Recital in May/ })
   const line =
-    'Recital in May was deleted. Its pieces stay in your library. Undo'
+    'Recital in May was deleted. Its scores stay in your library. Undo'
 
   // from its row
   await link.hover()
@@ -282,7 +282,7 @@ test('Delete local data empties the device, whatever other tabs are doing', asyn
   await app.getByRole('button', { name: 'Delete…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete local data?' })
   await expect(dialog).toContainText(
-    'This removes your 3 pieces, 1 collection and settings from this device. It can’t be undone.',
+    'This removes your 3 scores, 1 collection and settings from this device. It can’t be undone.',
   )
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
@@ -291,7 +291,7 @@ test('Delete local data empties the device, whatever other tabs are doing', asyn
   await app.getByRole('button', { name: 'Delete…' }).click()
   await dialog.getByRole('button', { name: 'Delete local data' }).click()
   await expect(page).toHaveURL(/\/$/, { timeout: 20_000 })
-  await expect(page.getByText('No scores yet').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
   await expect(page.locator('html')).not.toHaveAttribute('data-theme')
 
   // the other tabs start again too, at addresses that lead nowhere now
@@ -315,7 +315,7 @@ test('Delete local data empties the device, whatever other tabs are doing', asyn
     await page.evaluate(() => localStorage.getItem('preferences.profileName')),
   ).toBeNull()
   await page.reload()
-  await expect(page.getByText('No scores yet').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
 })
 
 test('Delete local data is found by the settings search', async ({ page }) => {

@@ -67,10 +67,10 @@ export async function cleanUpDeleted(
 export const deletedLine = (pieces: Pick<Piece, 'title'>[]) =>
   pieces.length === 1
     ? `${pieces[0]!.title} was deleted`
-    : `${pieces.length} pieces were deleted`
+    : `${pieces.length} scores were deleted`
 
 export const collectionDeletedLine = (name: string) =>
-  `${name} was deleted. Its pieces stay in your library.`
+  `${name} was deleted. Its scores stay in your library.`
 
 export interface DataCounts {
   pieces: number
@@ -84,7 +84,7 @@ export function deleteAllLine(counts: DataCounts, signedIn = false): string {
   const some = (n: number, one: string) =>
     n ? [`${n} ${one}${n === 1 ? '' : 's'}`] : []
   const what = listed([
-    ...some(counts.pieces, 'piece'),
+    ...some(counts.pieces, 'score'),
     ...some(counts.collections, 'collection'),
     ...(counts.practised ? ['practice history'] : []),
     ...(counts.drills ? ['drill results'] : []),

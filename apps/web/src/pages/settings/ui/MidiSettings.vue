@@ -9,11 +9,11 @@ import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { midiAnswer, spell } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
 import { usePreference } from '@/shared/lib/preferences'
+import { tried } from '@/shared/lib/tried'
 import { Icon } from '@/shared/ui/icon'
 import { Switch } from '@/shared/ui/switch'
-import { settingsView } from '../model/settings'
+import { SettingsRow, settingsView } from '@/shared/ui/settings-row'
 import SettingsGroup from './SettingsGroup.vue'
-import SettingsRow from './SettingsRow.vue'
 
 const { midi } = useAdapters()
 const view = inject(settingsView)!
@@ -26,6 +26,7 @@ const state = ref<'off' | 'starting' | 'ready' | 'refused' | 'unsupported'>(
   midi.supported ? 'off' : 'unsupported',
 )
 const devices = ref<string[]>([])
+watch(devices, (now) => now.length && tried.add('midi'))
 const lastNote = ref('')
 let poll: ReturnType<typeof setInterval> | undefined
 

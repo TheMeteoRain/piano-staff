@@ -26,7 +26,7 @@ test('a ready update: the sidebar row restarts into it, then goes', async ({ pag
   const [a, b] = await Promise.all([row(page).boundingBox(), settings.boundingBox()])
   expect([a!.x, a!.width, a!.height]).toEqual([b!.x, b!.width, b!.height])
   await row(page).click()
-  await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
   await expect(row(page)).toBeHidden()
 })
 

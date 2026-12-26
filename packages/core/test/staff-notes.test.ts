@@ -6,9 +6,11 @@ import {
   landmarkCaption,
   landmarks,
   landmarksLine,
+  notesWithin,
   resetSettings,
   setLandmarks,
   staffChartMei,
+  staffStep,
   stringPreferences,
 } from '../src'
 
@@ -23,24 +25,45 @@ const store = () => {
 }
 
 describe('the notes on each staff', () => {
-  it('has the drills’ ranges, the treble staff from A3', () => {
-    expect(STAFF_NOTES.treble).toHaveLength(17)
-    expect(STAFF_NOTES.treble[0]).toBe('A3')
+  it('has two octaves on each staff, sharing middle C', () => {
+    expect(STAFF_NOTES.treble).toHaveLength(15)
+    expect(STAFF_NOTES.treble[0]).toBe('C4')
     expect(STAFF_NOTES.treble.at(-1)).toBe('C6')
-    expect(STAFF_NOTES.bass[0]).toBe('E2')
+    expect(STAFF_NOTES.bass[0]).toBe('C2')
     expect(STAFF_NOTES.bass.at(-1)).toBe('C4')
     // middle C once on the grand staff
-    expect(STAFF_NOTES.both).toHaveLength(27)
+    expect(STAFF_NOTES.both).toHaveLength(29)
+    expect(STAFF_NOTES.both[0]).toBe('C2')
     expect(STAFF_NOTES.both.filter((n) => n === 'C4')).toHaveLength(1)
   })
 
   it('engraves landmarks in their own mark, each note on its clef', () => {
     const mei = staffChartMei('both', ['C4'])
     expect(mei.match(/type="landmark"/g)).toHaveLength(1)
-    expect(mei).toContain('xml:id="n12" type="landmark"')
-    // treble staff: E2–B3 are spaces, middle C and up are notes
+    expect(mei).toContain('xml:id="n14" type="landmark"')
+    // treble staff: C2–B3 are spaces, middle C and up are notes
     const treble = mei.match(/<staff n="1">(.*?)<\/staff>/)![1]!
     expect(treble.match(/<note /g)).toHaveLength(15)
+  })
+})
+
+describe('how the notes are drawn', () => {
+  it('places each note on its staff', () => {
+    expect(staffStep('treble', 'C4')).toBe(-2)
+    expect(staffStep('bass', 'C4')).toBe(10)
+    expect(staffStep('both', 'C4')).toBe(-2)
+  })
+
+  it('numbers the notes in the order given', () => {
+    const mei = staffChartMei('bass', [], ['C4', 'B3'])
+    expect(mei).toMatch(/xml:id="n0"[^>]*pname="c"[^]*xml:id="n1"[^>]*pname="b"/)
+  })
+
+  it('narrows a staff towards middle C', () => {
+    const ends = (notes: string[]) => [notes[0], notes.at(-1), notes.length]
+    expect(ends(notesWithin('both', 7))).toEqual(['C3', 'C5', 15])
+    expect(ends(notesWithin('treble', 7))).toEqual(['C4', 'C5', 8])
+    expect(ends(notesWithin('bass', 7))).toEqual(['C3', 'C4', 8])
   })
 })
 
@@ -80,7 +103,7 @@ describe('landmarks', () => {
 
   it('on both are the treble staff’s above and the bass staff’s below', () => {
     const { stored, prefs } = store()
-    setLandmarks(prefs, 'treble', ['B3', 'C4', 'E5'])
+    setLandmarks(prefs, 'treble', ['C4', 'E5'])
     setLandmarks(prefs, 'bass', ['A2', 'C4'])
     // middle C is drawn on the treble staff: the treble set says
     expect(landmarks(prefs, 'both')).toEqual(['A2', 'C4', 'E5'])
@@ -88,17 +111,17 @@ describe('landmarks', () => {
     expect(landmarks(prefs, 'both')).toEqual(['A2', 'C4', 'E5'])
 
     // choosing on both changes the set of the staff the note is drawn on,
-    // and keeps what both doesn't show (treble B3, bass middle C)
+    // and keeps what both doesn't show (bass middle C)
     setLandmarks(prefs, 'bass', ['A2', 'C4'])
     setLandmarks(prefs, 'both', ['G2', 'D5'])
-    expect(stored['preferences.landmarksTreble']).toBe('B3,D5')
+    expect(stored['preferences.landmarksTreble']).toBe('D5')
     expect(stored['preferences.landmarksBass']).toBe('G2,C4')
     expect(landmarks(prefs, 'both')).toEqual(['G2', 'D5'])
 
     // resetting both resets what it shows
     setLandmarks(prefs, 'both', defaultLandmarks('both'))
     expect(landmarks(prefs, 'both')).toEqual(['F3', 'C4', 'G4'])
-    expect(landmarks(prefs, 'treble')).toEqual(['B3', 'C4', 'G4'])
+    expect(landmarks(prefs, 'treble')).toEqual(['C4', 'G4'])
     expect(landmarks(prefs, 'bass')).toEqual(['F3', 'C4'])
   })
 

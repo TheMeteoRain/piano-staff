@@ -87,7 +87,7 @@ test('a backup lands in Downloads whole, and restores after deleting everything'
 
   await settings()
   await press('Save backup…')
-  await says(/Saved Musical Sight backup .*\.zip · 1 piece/)
+  await says(/Saved Musical Sight backup .*\.zip · 1 score/)
   const backup = await downloaded(/^Musical Sight backup \d{4}-\d\d-\d\d\.zip$/)
   // nothing half written is left beside it
   assert.deepEqual(
@@ -100,12 +100,12 @@ test('a backup lands in Downloads whole, and restores after deleting everything'
 
   await press('Delete…')
   await press('Delete everything')
-  await says(/No scores yet/)
+  await says(/Start building your library/)
   await settings()
   await choose('backup-input', 'backup.zip', backup)
-  await says(/Backup from .* · 1 piece/)
+  await says(/Backup from .* · 1 score/)
   await press('Restore')
-  await says(/1 piece added/)
+  await says(/1 score added/)
   await press('Done')
   await browser.execute(() => (window.location.href = '/?stage=all'))
   await says(/Scheiden und Meiden/)

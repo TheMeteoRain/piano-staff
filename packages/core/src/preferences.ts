@@ -1,7 +1,7 @@
 import { ROUND_LENGTH } from './drill-round'
 import type { PageImageType } from './export'
 import type { PreferenceKey, Preferences } from './ports/preferences'
-import type { StaffChoice } from './staff-notes'
+import type { NamedNotes, NamePlace, NoteLook, StaffChoice } from './staff-notes'
 
 export type Theme = 'system' | 'light' | 'dark'
 export type BarNumbers = 'lines' | 'every'
@@ -46,8 +46,8 @@ export interface PreferenceValues {
   /** drills: play the asked note (or chord) on the piano when it is
    * answered */
   noteSounds: boolean
-  /** listen to a connected MIDI keyboard; off, the app never asks for MIDI
-   * access */
+  /** listen to a connected MIDI keyboard; off until the learner turns it on,
+   * and the app never asks for MIDI access while it is off */
   useMidi: boolean
   /** practice: the app plays the piece; off, the learner hears only their
    * own keyboard (the metronome keeps its own switch) */
@@ -66,8 +66,18 @@ export interface PreferenceValues {
   tipsAndGuides: boolean
   /** the helper guides already dismissed, comma-separated ids */
   seenGuides: string
+  /** the first steps are shown on Profile, not folded to their heading */
+  firstSteps: boolean
+  /** the first steps done, comma-separated ids; they stay done */
+  firstStepsDone: string
   /** the Notes on the staff sheet: the staff it showed last */
   notesSheetStaff: StaffChoice
+  /** the same sheet: how it draws the notes, which it names and where */
+  notesSheetLook: NoteLook
+  notesSheetNames: NamedNotes
+  notesSheetPlace: NamePlace
+  /** how many notes it goes from middle C, up and down */
+  notesSheetReach: number
   /** the learner's landmark notes on the treble and the bass staff,
    * comma-separated ("C4,G4"); empty when they chose none. The grand staff
    * shares them (staff-notes.ts) */
@@ -94,7 +104,7 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   noteAnswerSeconds: 5,
   roundLength: ROUND_LENGTH,
   noteSounds: true,
-  useMidi: true,
+  useMidi: false,
   appSound: true,
   sheetLayout: 'page',
   pageBreaks: false,
@@ -102,7 +112,13 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   exportImage: 'png',
   tipsAndGuides: true,
   seenGuides: '',
+  firstSteps: true,
+  firstStepsDone: '',
   notesSheetStaff: 'treble',
+  notesSheetLook: 'quarter',
+  notesSheetNames: 'all',
+  notesSheetPlace: 'inside',
+  notesSheetReach: 14,
   landmarksTreble: 'C4,G4',
   landmarksBass: 'F3,C4',
   browseLook: 'lines',
@@ -113,7 +129,8 @@ type NumberKey = {
   [K in PreferenceKey]: PreferenceValues[K] extends number ? K : never
 }[PreferenceKey]
 
-/** The values a number setting may take: whole seconds or questions. */
+/** The values a number setting may take: whole seconds, questions
+ * or notes. */
 export const PREFERENCE_RANGES: Record<
   NumberKey,
   { min: number; max: number }
@@ -122,6 +139,8 @@ export const PREFERENCE_RANGES: Record<
   noteWaitSeconds: { min: 0, max: 10 },
   noteAnswerSeconds: { min: 1, max: 10 },
   roundLength: { min: 5, max: 50 },
+  // from F3 to G4, the first landmarks, out to C2 and C6
+  notesSheetReach: { min: 4, max: 14 },
 }
 
 // the values a stored string may take; anything else reads as the default
@@ -131,6 +150,9 @@ const CHOICES: Partial<Record<PreferenceKey, readonly string[]>> = {
   sheetLayout: ['page', 'two-pages', 'continuous'],
   exportImage: ['png', 'svg'],
   notesSheetStaff: ['treble', 'bass', 'both'],
+  notesSheetLook: ['quarter', 'whole'],
+  notesSheetNames: ['all', 'landmarks', 'none'],
+  notesSheetPlace: ['inside', 'under'],
   browseLook: ['lines', 'pages', 'names'],
 }
 
@@ -206,7 +228,13 @@ export function stringPreferences(storage: StringStorage): Preferences {
 const NOT_SETTINGS: PreferenceKey[] = [
   'profileName',
   'profileNameAt',
+  'firstSteps',
+  'firstStepsDone',
   'notesSheetStaff',
+  'notesSheetLook',
+  'notesSheetNames',
+  'notesSheetPlace',
+  'notesSheetReach',
   'landmarksTreble',
   'landmarksBass',
   'browseLook',

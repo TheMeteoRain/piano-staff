@@ -7,12 +7,12 @@ import { PIECES, storedPieces, newPieceBy } from './pieces'
 test.use({ guides: true })
 
 const FIXTURES = 'packages/engine/test/fixtures'
-const GUIDE = 'Bring in a piece to practise'
+const GUIDE = 'Bring in a score to practise'
 const HEADS_UP = 'Photos and PDFs work too'
 
 async function newPiece(page: Page) {
   await page.goto('/')
-  await expect(page.getByText('No scores yet')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
   await newPieceBy(page, 'write')
 }
 
@@ -54,16 +54,16 @@ test('New piece with an empty Library steers to Import, once', async ({
   await newPiece(page)
   const guide = page.getByRole('dialog', { name: GUIDE })
   await expect(guide).toContainText(
-    'New piece is for writing music from scratch in the editor.',
+    'New score is for writing music from scratch in the editor.',
   )
-  await guide.getByRole('button', { name: 'Import a piece' }).click()
+  await guide.getByRole('button', { name: 'Import a score' }).click()
   await expect(guide).toBeHidden()
   await expect(page.getByRole('dialog', { name: /Import/ })).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
 
   // shown once: New piece now goes straight to the editor
   await newPiece(page)
-  await expect(page.getByRole('dialog', { name: 'New piece' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'New score' })).toBeVisible()
   await expect(page.getByRole('dialog', { name: GUIDE })).toHaveCount(0)
 })
 
@@ -73,30 +73,28 @@ test('Write a new piece anyway, or Escape, opens the New piece dialog', async ({
   await newPiece(page)
   await page
     .getByRole('dialog', { name: GUIDE })
-    .getByRole('button', { name: 'Write a new piece anyway' })
+    .getByRole('button', { name: 'Write a new score anyway' })
     .click()
-  await expect(page.getByRole('dialog', { name: 'New piece' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'New score' })).toBeVisible()
 
   // Escape means the same, once Show tips again brought the guide back
   await page.goto('/settings')
   await page.getByRole('button', { name: 'Show again' }).click()
   await expect(page.getByRole('button', { name: 'Show again' })).toBeDisabled()
-  // the empty Library's own Write a new piece row asks the same
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Write a new piece' }).click()
+  await newPiece(page)
   await expect(page.getByRole('dialog', { name: GUIDE })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog', { name: 'New piece' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'New score' })).toBeVisible()
 })
 
-test('the first MusicXML import shows the photos heads-up; Show me opens Import on photos', async ({
+test('the first MusicXML import shows the photos heads-up; Show me opens Import', async ({
   page,
 }) => {
   await page.goto('/')
   await importFixture(page, BRAHMS)
   const headsUp = page.getByRole('status').filter({ hasText: HEADS_UP })
   await expect(headsUp).toContainText(
-    'Maestro can transcribe printed music from photos, screenshots or a PDF into a piece you can practise.',
+    'Maestro can transcribe printed music from photos, screenshots or a PDF into a score you can practise.',
   )
   await headsUp.getByRole('button', { name: 'Show me' }).click()
   await expect(headsUp).toBeHidden()
@@ -136,7 +134,7 @@ test('Tips and guides off hides them; Settings search finds both rows', async ({
   await expect(tips).not.toBeChecked()
 
   await newPiece(page)
-  await expect(page.getByRole('dialog', { name: 'New piece' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'New score' })).toBeVisible()
   await expect(page.getByRole('dialog', { name: GUIDE })).toHaveCount(0)
 
   await page.goto('/')

@@ -43,7 +43,7 @@ const OPEN =
   >
     <div
       role="toolbar"
-      aria-label="Chosen pieces"
+      aria-label="Chosen scores"
       :class="
         phone
           ? 'h-14 gap-1.5'
@@ -68,8 +68,8 @@ const OPEN =
         >
         <template v-else>{{
           count === 0
-            ? 'Choose pieces'
-            : `${count} ${count === 1 ? 'piece' : 'pieces'} selected`
+            ? 'Choose scores'
+            : `${count} ${count === 1 ? 'score' : 'scores'} selected`
         }}</template>
       </p>
       <span

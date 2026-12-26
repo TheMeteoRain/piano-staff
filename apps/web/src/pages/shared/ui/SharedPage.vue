@@ -15,7 +15,6 @@ import {
   type SharedPiece,
   type SharedSort,
 } from '@piano-staff/core'
-import { StageToast } from '@/features/move-stage'
 import {
   BrowseSkeleton,
   BrowseView,
@@ -80,9 +79,8 @@ const summary = computed(() => {
   if (status.value !== 'ready') return 'Free scores to add to your library'
   const narrowed = search.value.trim() || Object.keys(facets.value).length
   if (!front.value && narrowed)
-    return `${shown.value.length.toLocaleString('en')} of ${total.value} pieces`
-  const scores = pieces.value.reduce((n, p) => n + p.versions.length, 0)
-  return `${scores.toLocaleString('en')} free scores of ${total.value} pieces`
+    return `${shown.value.length.toLocaleString('en')} of ${total.value} scores`
+  return `${total.value} free scores`
 })
 
 const go = (query: LocationQueryRaw) => void router.push({ query })
@@ -126,7 +124,7 @@ function clear() {
       v-if="status === 'failed'"
       icon="wifi-off"
       title="Shared couldn’t be loaded"
-      body="Check your connection and try again. Your own pieces work without it."
+      body="Check your connection and try again. Your own scores work without it."
       action="Try again"
       class="mt-16"
       @action="shared.load()"
@@ -152,7 +150,7 @@ function clear() {
       <template #empty>
         <EmptyState
           icon="search"
-          title="No pieces match"
+          title="No scores match"
           body="Try fewer filters or another word."
           action="Clear search"
           class="py-14"
@@ -167,8 +165,5 @@ function clear() {
       </template>
     </BrowseView>
     <BrowseSkeleton v-else-if="waiting" />
-    <StageToast
-      class="fixed inset-x-4 bottom-[calc(24px+var(--player-bar)+var(--tab-bar)+env(safe-area-inset-bottom))] z-30 mx-auto w-fit max-w-[calc(100%-32px)]"
-    />
   </div>
 </template>

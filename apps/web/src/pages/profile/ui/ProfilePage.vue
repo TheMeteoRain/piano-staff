@@ -2,7 +2,7 @@
 // Profile: the learner's profile (a name and its initials, or the generic
 // person avatar; the name syncs with an account) through the Preferences port, practice over
 // the last 14 days from drill results and pieces' practice records (time,
-// days, the current streak and drill rounds), the sync account where there
+// days, the current streak and drill rounds), the first steps, the sync account where there
 // is one, and Settings. On phone this
 // is also where Settings is reached, under a back link to the Library.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -26,6 +26,7 @@ import { Dialog } from '@/shared/ui/dialog'
 import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
 import AccountSection from './AccountSection.vue'
+import FirstSteps from './FirstSteps.vue'
 
 const { account, drillResults, practice, preferences } = useAdapters()
 const user = ref<AccountUser | null>(account?.user() ?? null)
@@ -70,6 +71,7 @@ const stats = computed(() => {
   ]
 })
 
+const accountSection = ref<InstanceType<typeof AccountSection>>()
 const editing = ref(false)
 const draft = ref('')
 function edit() {
@@ -98,8 +100,8 @@ function save() {
       <Avatar :initials="initials(name) || undefined" size="L" />
       <div class="min-w-0 flex-1">
         <h1 class="text-display wrap-anywhere">{{ name || 'Profile' }}</h1>
-        <p class="mt-2 text-body wrap-anywhere text-ink-2">
-          {{ user?.email ?? 'Profile on this device' }}
+        <p v-if="user" class="mt-2 text-body wrap-anywhere text-ink-2">
+          {{ user.email }}
         </p>
       </div>
       <Button
@@ -146,11 +148,12 @@ function save() {
       </Panel>
     </section>
 
-    <AccountSection v-if="account" :account="account" :user="user" />
+    <FirstSteps @sign-in="accountSection?.signIn()" />
 
-    <section aria-labelledby="device-title" class="mt-[26px]">
-      <h2 id="device-title" class="text-section">On this device</h2>
-      <Panel class="mt-3 px-0 py-0">
+    <AccountSection v-if="account" ref="accountSection" :account="account" :user="user" />
+
+    <section class="mt-[26px]">
+      <Panel class="px-0 py-0">
         <RouterLink
           to="/settings"
           class="flex min-h-16 items-center gap-3 rounded-card px-[18px] py-3 pointer-fine:hover:bg-card-hover"
@@ -182,9 +185,6 @@ function save() {
           class="mt-1.5 h-10 w-full pointer-coarse:h-11 rounded-control border border-hair-strong bg-card px-3 text-body font-medium text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
         <p class="mt-2 text-meta text-ink-2">
-          {{
-            user ? 'Synced to your other devices.' : 'Kept on this device only.'
-          }}
           Your initials show as your avatar.
         </p>
       </form>

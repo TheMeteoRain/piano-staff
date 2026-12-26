@@ -8,15 +8,26 @@ import { DEFAULT_PREFERENCES } from './preferences'
 
 /** The sheet's staves: treble, bass, or both as the grand staff. */
 export type StaffChoice = 'treble' | 'bass' | 'both'
+/** How the sheet draws its notes: open ovals, or filled heads with stems. */
+export type NoteLook = 'whole' | 'quarter'
+/** Which notes the sheet names. */
+export type NamedNotes = 'all' | 'landmarks' | 'none'
+/** Where it writes the names: a row under them, or a letter in
+ * each head. */
+export type NamePlace = 'under' | 'inside'
 
-/** The notes on the sheet, low to high: the drill's range and, on the
- * treble staff, the two notes under middle C. Middle C is shared on the
- * grand staff. */
+/** The notes on the sheet, low to high: two octaves on each staff,
+ * from middle C out to the second ledger line. The grand staff shares middle
+ * C. */
 export const STAFF_NOTES: Record<StaffChoice, string[]> = {
-  treble: noteRange('A3', 'C6'),
-  bass: noteRange('E2', 'C4'),
-  both: noteRange('E2', 'C6'),
+  treble: noteRange('C4', 'C6'),
+  bass: noteRange('C2', 'C4'),
+  both: noteRange('C2', 'C6'),
 }
+
+/** A staff's notes at most `reach` notes from middle C. */
+export const notesWithin = (staff: StaffChoice, reach: number) =>
+  STAFF_NOTES[staff].filter((n) => Math.abs(step(n) - step('C4')) <= reach)
 
 /** The staff a note drill reads (its sheet and its landmarks); none for
  * other drills or anything else. */
@@ -33,6 +44,11 @@ export function sheetClef(staff: StaffChoice, note: string): Clef {
   if (staff !== 'both') return staff
   return step(note) >= step('C4') ? 'treble' : 'bass'
 }
+
+/** A note's place on its staff, in steps up from the bottom line: 4 is the
+ * middle line. */
+export const staffStep = (staff: StaffChoice, note: string) =>
+  step(note) - step(sheetClef(staff, note) === 'treble' ? 'E4' : 'G2')
 
 /** The letters on the lines and in the spaces, bottom to top. */
 export const LINES_AND_SPACES: Record<Clef, { lines: string; spaces: string }> =

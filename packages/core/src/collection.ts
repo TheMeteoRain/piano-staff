@@ -1,12 +1,11 @@
 import type { Piece } from './piece'
 
-// Version of the stored collection shape; bump it with a migration when it
-// changes.
+// Version of the stored collection shape.
 export const COLLECTION_SCHEMA_VERSION = 1
 
 /** A named set of pieces in the learner's library (FEATURES.md ›
  * Organising the Library › Collections). A piece can be in any number of
- * collections; deleting a collection keeps its pieces. Records are never
+ * collections; deleting a collection doesn't delete its pieces. Records are never
  * hard-deleted, so a sync layer can later replay deletions. */
 export interface Collection {
   id: string
@@ -95,12 +94,12 @@ export const withPieces = (
 /** "1 score", "4 scores": a collection's row on the Collections screen. */
 export const scoreCount = (n: number) => `${n} ${n === 1 ? 'score' : 'scores'}`
 
-/** The line under the Collections screen's title: "3 collections · a piece
- * can be in several", or "Keep pieces together" with none. */
+/** The line under the Collections screen's title: "3 collections · a score
+ * can be in several", or "Keep scores together" with none. */
 export const collectionsSummary = (count: number) =>
   count === 0
-    ? 'Keep pieces together'
-    : `${count} ${count === 1 ? 'collection' : 'collections'} · a piece can be in several`
+    ? 'Keep scores together'
+    : `${count} ${count === 1 ? 'collection' : 'collections'} · a score can be in several`
 
 /** The line under a collection's title: "3 scores · a collection", "No
  * scores yet · a collection". */
@@ -111,7 +110,7 @@ export const collectionSummary = (count: number) =>
  * it ("Clair de lune goes into it", "3 pieces go into it"), and its
  * footer note ("Adds Clair de lune", "Adds 3 pieces"). */
 export function addingLines(titles: string[]): { into: string; adds: string } {
-  const what = titles.length === 1 ? titles[0]! : `${titles.length} pieces`
+  const what = titles.length === 1 ? titles[0]! : `${titles.length} scores`
   return {
     into: `${what} ${titles.length === 1 ? 'goes' : 'go'} into it`,
     adds: `Adds ${what}`,

@@ -135,7 +135,7 @@ const active = computed(() => (props.facet ? !!facets.value[props.facet] : chose
       />
       <Button
         size="touch"
-        :label="`Show ${count.toLocaleString('en')} ${count === 1 ? 'piece' : 'pieces'}`"
+        :label="`Show ${count.toLocaleString('en')} ${count === 1 ? 'score' : 'scores'}`"
         @press="open = false"
       />
     </div>

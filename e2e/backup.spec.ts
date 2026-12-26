@@ -31,7 +31,7 @@ async function backUp(page: Page) {
   expect(download.suggestedFilename().replaceAll('_', ' ')).toMatch(
     /^Musical Sight backup \d{4}-\d\d-\d\d\.zip$/,
   )
-  await expect(page.getByText(/^Saved Musical Sight backup .* · \d+ pieces?$/)).toBeVisible()
+  await expect(page.getByText(/^Saved Musical Sight backup .* · \d+ scores?$/)).toBeVisible()
   return readFile(await download.path())
 }
 
@@ -118,7 +118,7 @@ async function fill(page: Page) {
 /** What the learner sees of all that. */
 async function seen(page: Page) {
   await page.goto('/?stage=all')
-  const list = page.getByRole('list', { name: 'Pieces' })
+  const list = page.getByRole('list', { name: 'Scores' })
   await expect(list).toContainText(brahms.title)
   await tile(page, 'Short waltz').getByRole('button', { name: /^Short waltz/ }).click()
   await expect(player(page)).toContainText('G major', { timeout: 30_000 })
@@ -133,7 +133,7 @@ async function seen(page: Page) {
   const accuracy = page.getByRole('region', { name: 'Drill accuracy' })
   await expect(accuracy.getByText('75%', { exact: true })).toBeVisible()
   const progress = (await page.getByRole('main').innerText()).replace(/\s+/g, ' ')
-  await page.goto('/practice')
+  await page.goto('/')
   await openFromLibrary(page, 'Short waltz')
   await expect(page.getByTestId('bar-readout')).toContainText('Measure 5 of 8', { timeout: 60_000 })
   // the corrected key: a sharp on each staff
@@ -161,15 +161,15 @@ test('a backup brings the library, edits, collection, progress and place to an e
   await settings(other)
   await chooseBackup(other, backup)
   await expect(dialog(other)).toContainText(
-    /Backup from \d{1,2} \w+ \d{4} · 3 pieces · 1 collection/,
+    /Backup from \d{1,2} \w+ \d{4} · 3 scores · 1 collection/,
   )
   // nothing changes before Restore
   await expect(other.getByTestId('stored')).toContainText(/^(None|0)/)
   await dialog(other).getByRole('button', { name: 'Restore' }).click()
   const done = dialog(other, 'Restore finished')
-  await expect(done).toContainText('3 pieces added')
+  await expect(done).toContainText('3 scores added')
   await done.getByRole('button', { name: 'Done' }).click()
-  await expect(other.getByTestId('stored')).toContainText('3 pieces')
+  await expect(other.getByTestId('stored')).toContainText('3 scores')
   expect(await seen(other)).toEqual(before)
 
   // once is enough
@@ -190,15 +190,15 @@ test('saves a backup from Delete local data, deletes, and brings everything back
     page.waitForEvent('download'),
     asks.getByRole('button', { name: 'Save backup…' }).click(),
   ])
-  await expect(asks).toContainText(/Saved Musical Sight backup .* · 3 pieces/)
+  await expect(asks).toContainText(/Saved Musical Sight backup .* · 3 scores/)
   const backup = await readFile(await download.path())
   await asks.getByRole('button', { name: 'Delete local data' }).click()
-  await expect(page.getByText('No scores yet').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible({ timeout: 20_000 })
 
   await settings(page)
   await chooseBackup(page, backup)
   await dialog(page).getByRole('button', { name: 'Restore' }).click()
-  await expect(dialog(page, 'Restore finished')).toContainText('3 pieces added')
+  await expect(dialog(page, 'Restore finished')).toContainText('3 scores added')
   expect(await seen(page)).toEqual(before)
 })
 
@@ -216,7 +216,7 @@ test('a file that is no whole backup says why and changes nothing', async ({ pag
     await refused.getByRole('button', { name: 'Close' }).last().click()
     await expect(refused).toBeHidden()
   }
-  await expect(page.getByTestId('stored')).toContainText('3 pieces')
+  await expect(page.getByTestId('stored')).toContainText('3 scores')
 })
 
 test('settings of one’s own are replaced only when ticked, and search finds both rows', async ({
@@ -279,7 +279,7 @@ test('where the browser can ask, the backup goes to the chosen place; cancelling
 
   await page.evaluate(() => Object.assign(window, { cancel: false }))
   await save.click()
-  await expect(page.getByText(/^Saved Before the holidays\.zip · 3 pieces$/)).toBeVisible()
+  await expect(page.getByText(/^Saved Before the holidays\.zip · 3 scores$/)).toBeVisible()
   expect(await written()).toEqual({ more: false, start: 'PK' })
   expect(await page.evaluate(() => (window as unknown as { offered: string }).offered)).toMatch(
     /^Musical Sight backup \d{4}-\d\d-\d\d\.zip$/,

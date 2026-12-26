@@ -207,3 +207,91 @@ describe('moving notes', () => {
     expect(stored[0]).toMatchObject({ asked: 2, correct: 1 })
   })
 })
+
+describe('paused', () => {
+  const speeds: NoteMotion = {
+    travelMs: 1000,
+    waitMs: 500,
+    answerMs: 4000,
+    ownPace: false,
+  }
+  function start(motion?: NoteMotion) {
+    const stored: DrillResult[] = []
+    const game = playDrill({
+      drill: drill('notes-treble')!,
+      length: 2,
+      motion,
+      answerMs: 4000,
+      random: seededRandom(1),
+      weightMisses: false,
+      results: { add: async (r) => void stored.push(r), list: async () => [] },
+      onChange: () => {},
+      onFinished: () => {},
+    })
+    return { game, stored }
+  }
+
+  it('a question keeps the time it had left and takes no answers', async () => {
+    const { game, stored } = start()
+    await vi.advanceTimersByTimeAsync(1000)
+    game.pause()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(game.phase).toBe('asking')
+    expect(game.answer('C')).toBeUndefined()
+    game.resume({ answerMs: 4000 })
+    await vi.advanceTimersByTimeAsync(2900)
+    expect(game.round!.answers).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(game.round!.answers).toHaveLength(1)
+    // the minute paused is not time practised
+    await vi.advanceTimersByTimeAsync(20_000)
+    const [result] = stored
+    expect(
+      Date.parse(result!.finishedAt) - Date.parse(result!.startedAt),
+    ).toBeLessThan(15_000)
+  })
+
+  it('a moving note stands still, then goes on at the speed set meanwhile', async () => {
+    const { game } = start(speeds)
+    await vi.advanceTimersByTimeAsync(START_DELAY_MS + 500)
+    game.pause()
+    const at = game.row(3)[0]!.slot
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(game.row(3)[0]!.slot).toBe(at)
+    game.resume({ motion: { ...speeds, travelMs: 4000 } })
+    expect(game.row(3)[0]!.slot).toBeCloseTo(at)
+    await vi.advanceTimersByTimeAsync(1900)
+    expect(game.phase).toBe('moving')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(game.phase).toBe('asking')
+  })
+
+  it('while a round loads or an answer shows, it waits too', async () => {
+    const { game } = start()
+    game.pause()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(game.secondsLeft).toBe(4)
+    game.resume({ answerMs: 4000 })
+    game.answer('C')
+    game.pause()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(game.phase).toBe('answered')
+    game.resume({ answerMs: 4000 })
+    await vi.advanceTimersByTimeAsync(HOLD_WRONG_MS)
+    expect(game.phase).toBe('asking')
+  })
+
+  it('own pace switched on takes the time limit away, and off gives it back', async () => {
+    const { game } = start(speeds)
+    await vi.advanceTimersByTimeAsync(START_DELAY_MS + 1500)
+    game.pause()
+    game.resume({ motion: { ...speeds, ownPace: true } })
+    expect(game.seconds).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(game.round!.answers).toHaveLength(0)
+    game.pause()
+    game.resume({ motion: speeds })
+    await vi.advanceTimersByTimeAsync(4100)
+    expect(game.round!.answers).toHaveLength(1)
+  })
+})

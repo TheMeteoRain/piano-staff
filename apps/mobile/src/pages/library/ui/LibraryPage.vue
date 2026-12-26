@@ -14,9 +14,9 @@
 // exports or deletes them. A deletion shows a toast with Undo.
 // A collection (`collectionId`, opened in the Collections tab) is the same
 // page over its pieces: "‹ Collections" beside the header buttons and its
-// name on a row of its own, a ⋯ sheet (Rename, Add pieces, Select, Delete
+// name on a row of its own, a ⋯ sheet (Rename, Add scores, Select, Delete
 // collection), the stages counted inside it (opening on All), no featured
-// piece, and a card when it is empty. Add pieces chooses from the whole
+// piece, and a card when it is empty. Add scores chooses from the whole
 // Library (the pieces already in it show checked and can't be changed).
 // A collection is renamed in the platform's own prompt; Export… opens the app's
 // export sheet, and choosing ends once the chosen pieces' export starts.
@@ -305,7 +305,7 @@ function onImported(piece: Piece) {
 // choosing pieces: the chosen ones by id
 const choosing = ref(false)
 const chosen = ref(new Set<string>())
-// Add pieces: choosing from the whole Library on the collection's page, on
+// Add scores: choosing from the whole Library on the collection's page, on
 // All; the pieces already in it can't be chosen
 const adding = ref<Collection>()
 const held = (piece: Piece) =>
@@ -323,7 +323,7 @@ watch(exportJob, (job) => {
   if (job?.status === 'exporting' && choosing.value) endChoosing()
 })
 const choosingTitle = computed(() =>
-  adding.value ? `Add to ${adding.value.name}` : 'Choose pieces',
+  adding.value ? `Add to ${adding.value.name}` : 'Choose scores',
 )
 function toggle(piece: Piece) {
   if (held(piece)) return
@@ -358,7 +358,7 @@ const selectHint = computed(() =>
   pieces.value.length === 0
     ? 'Nothing to select yet'
     : onShow.value.length === 0
-      ? 'No pieces here yet'
+      ? 'No scores here yet'
       : undefined,
 )
 // the header's ⋯ in the Library: Select
@@ -367,7 +367,7 @@ const moreItems = computed(() => [
   {
     icon: 'list-checks' as const,
     label: 'Select',
-    hint: selectHint.value ?? 'Move or collect several pieces',
+    hint: selectHint.value ?? 'Move or collect several scores',
     disabled: !!selectHint.value,
     run: startChoosing,
   },
@@ -409,7 +409,7 @@ async function addChosen() {
   endChoosing()
   const key = Date.now()
   toast.value = {
-    message: `${added.length === 1 ? added[0]!.title : `${added.length} pieces`} added to ${c.name}`,
+    message: `${added.length === 1 ? added[0]!.title : `${added.length} scores`} added to ${c.name}`,
     icon: 'bookmark',
     key,
     undo: async () => {
@@ -439,7 +439,7 @@ const stageSheet = ref(false)
 const collectSheet = ref(false)
 const chosenLine = computed(
   () =>
-    `${chosenPieces.value.length} ${chosenPieces.value.length === 1 ? 'piece' : 'pieces'}`,
+    `${chosenPieces.value.length} ${chosenPieces.value.length === 1 ? 'score' : 'scores'}`,
 )
 
 /** the piece whose actions sheet is open, as stored now */
@@ -657,7 +657,7 @@ const choose = () => importer.value?.choose()
             heads-up
             icon="image"
             title="Photos and PDFs work too"
-            body="Maestro can transcribe printed music from photos, screenshots or a PDF into a piece you can practise."
+            body="Maestro can transcribe printed music from photos, screenshots or a PDF into a score you can practise."
             action="Show me"
             dismissible
             class="library-heads-up"
@@ -738,13 +738,13 @@ const choose = () => importer.value?.choose()
                 class="library-collection-empty-title"
               />
               <Label
-                text="Add pieces from your library. A piece can be in several collections."
+                text="Add scores from your library. A score can be in several collections."
                 textWrap="true"
                 class="library-collection-empty-body"
               />
               <Button
                 icon="plus"
-                label="Add pieces"
+                label="Add scores"
                 class="library-collection-empty-action"
                 @press="startAdding"
               />
@@ -752,8 +752,8 @@ const choose = () => importer.value?.choose()
             <EmptyState
               v-else-if="shown.length === 0 && search.trim()"
               icon="search"
-              :title="`No pieces match “${search.trim()}”`"
-              body="Search looks at titles and composers. Check the spelling, or import the piece."
+              :title="`No scores match “${search.trim()}”`"
+              body="Search looks at titles and composers. Check the spelling, or import the score."
               action="Clear search"
               class="library-empty"
               @action="search = ''"
@@ -761,9 +761,9 @@ const choose = () => importer.value?.choose()
             <EmptyState
               v-else-if="shown.length === 0"
               icon="library-big"
-              :title="`No pieces in ${stage === 'all' ? 'your library' : stageLabel(stage)}`"
+              :title="`No scores in ${stage === 'all' ? 'your library' : stageLabel(stage)}`"
               body="Pick another stage to see the rest of your library."
-              action="Show all pieces"
+              action="Show all scores"
               class="library-empty"
               @action="stage = 'all'"
             />
@@ -773,7 +773,7 @@ const choose = () => importer.value?.choose()
             <Panel
               v-if="listed.length > 0"
               :class="['library-list', { 'library-list-headed': withHeading }]"
-              accessibilityLabel="Pieces"
+              accessibilityLabel="Scores"
             >
               <StackLayout
                 v-for="(piece, i) in rows"

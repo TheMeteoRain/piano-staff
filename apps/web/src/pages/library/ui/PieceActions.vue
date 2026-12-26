@@ -37,7 +37,7 @@ const sub = () => props.items.find((i) => i.label === choosing.value)
     <p v-if="piece" class="mb-2 text-meta text-ink-2">
       {{ pieceMeta(piece) }}
     </p>
-    <ul aria-label="Piece actions">
+    <ul aria-label="Score actions">
       <li v-for="item in items" :key="item.label">
         <button
           type="button"

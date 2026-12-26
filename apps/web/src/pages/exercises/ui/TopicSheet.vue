@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A topic's modes as a bottom sheet (the phone's deck): the name over its line, Play as
+// A topic's modes as a bottom sheet (a phone's Exercises): the name over its line, Play as
 // the full-width primary button with the last score, then Flash cards and
 // Look up as rows. A topic without Play starts the rows with Flash cards.
 import { computed } from 'vue'

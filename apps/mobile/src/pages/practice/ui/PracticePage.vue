@@ -371,13 +371,13 @@ onBeforeUnmount(leave)
         :icon="status === 'missing' ? 'search-x' : 'triangle-alert'"
         :title="
           status === 'missing'
-            ? 'This piece isn’t in your library'
+            ? 'This score isn’t in your library'
             : 'This score couldn’t be opened'
         "
         :body="
           status === 'missing'
-            ? 'It may have been removed. Your other pieces are in the Library.'
-            : 'Nothing in your library was changed. Try opening it again, or choose another piece.'
+            ? 'It may have been removed. Your other scores are in the Library.'
+            : 'Nothing in your library was changed. Try opening it again, or choose another score.'
         "
         action="Back to Library"
         class="practice-empty"
@@ -422,7 +422,7 @@ onBeforeUnmount(leave)
         class="practice-end"
         verticalAlignment="top"
       >
-        <Label text="End of the piece" class="practice-end-title" />
+        <Label text="End of the score" class="practice-end-title" />
         <Label
           text="You played to the last measure."
           class="practice-end-body"

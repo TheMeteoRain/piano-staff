@@ -17,9 +17,6 @@ test('makes an account in Profile, signs out and in again', async ({ page }) => 
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Maija' })).toBeVisible()
   await expect(page.getByText('maija@example.com')).toBeVisible()
-  await page.getByRole('button', { name: 'Edit profile' }).click()
-  await expect(page.getByText('Synced to your other devices.')).toBeVisible()
-  await page.getByRole('button', { name: 'Cancel' }).click()
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.getByRole('button', { name: 'Create account' }).click()

@@ -10,7 +10,7 @@ test.describe.configure({ timeout: 90_000 })
 const keyCards = (page: Page) =>
   page.getByRole('button', { name: /Press to hear the chords\.$/ })
 
-// the page's lists, not the phone's deck (exercise-deck.spec.ts)
+// a menu for a card's modes, not a phone's sheet (exercises-phone.spec.ts)
 test.use({ deviceView: 'auto' })
 
 for (const width of [1180, 390]) {
@@ -19,14 +19,14 @@ for (const width of [1180, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/exercises')
-    // the sheets to look up are in Theory, after its drill; Key signatures is
-    // the key topics' Look up, not a sheet of its own here
-    await expect(page.getByRole('list', { name: 'Theory' }).getByRole('link')).toHaveText(
-      [/Chords/, /Circle of fifths/, /Chords and scales/],
+    // the sheets follow the key topics; Key signatures is those topics' Look
+    // up, not a card of its own here
+    await expect(page.getByRole('list', { name: 'Keys and scales' }).getByRole('link')).toHaveText(
+      [/Circle of fifths/, /Chords and scales/],
     )
     // the topic's Look up: its card's menu, or its row's sheet on phone
     await page
-      .getByRole('list', { name: 'Key signatures' })
+      .getByRole('list', { name: 'Keys and scales' })
       .filter({ visible: true })
       .getByRole('button', { name: 'Flats', exact: true })
       .click()
@@ -178,10 +178,10 @@ for (const width of [1180, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/exercises')
     const open = page
-      .getByRole('list', { name: 'Theory' })
+      .getByRole('list', { name: 'Keys and scales' })
       .filter({ visible: true })
       .getByRole('link', { name: 'Open Circle of fifths' })
-    await expect(open).toContainText('Keys, relatives and chords')
+    await expect(open).toContainText('How the keys relate, and their chords')
     await open.click()
     await expect(page).toHaveURL(/\/exercises\/cheat-sheets\/circle-of-fifths$/)
     await expect(
@@ -343,7 +343,7 @@ for (const width of [1180, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/exercises')
     const open = page
-      .getByRole('list', { name: 'Theory' })
+      .getByRole('list', { name: 'Keys and scales' })
       .filter({ visible: true })
       .getByRole('link', { name: 'Open Chords and scales' })
     await expect(open).toContainText('Any key, with fingering')

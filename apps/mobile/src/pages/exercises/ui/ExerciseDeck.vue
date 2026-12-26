@@ -304,11 +304,11 @@ function pickTopic(t: number) {
         class="deck-side"
         accessible="true"
         accessibilityRole="button"
-        :accessibilityLabel="`Previous: ${prev.short}`"
+        :accessibilityLabel="`Previous: ${prev.name}`"
         @tap="go(-1)"
       >
         <Icon col="0" name="chevron-left" :size="16" class="deck-side-icon" />
-        <Label col="1" :text="prev.short" class="deck-side-name" />
+        <Label col="1" :text="prev.name" class="deck-side-name" />
       </GridLayout>
       <StackLayout
         v-if="count > 1"
@@ -331,12 +331,12 @@ function pickTopic(t: number) {
         class="deck-side"
         accessible="true"
         accessibilityRole="button"
-        :accessibilityLabel="`Next: ${next.short}`"
+        :accessibilityLabel="`Next: ${next.name}`"
         @tap="go(1)"
       >
         <Label
           col="0"
-          :text="next.short"
+          :text="next.name"
           class="deck-side-name deck-side-end"
         />
         <Icon col="1" name="chevron-right" :size="16" class="deck-side-icon" />

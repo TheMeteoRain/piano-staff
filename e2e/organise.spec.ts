@@ -11,7 +11,7 @@ const stage = (page: Page, name: RegExp) =>
   page.getByRole('group', { name: 'Stage' }).getByRole('button', { name })
 const card = (page: Page, title: string) =>
   page
-    .getByRole('list', { name: 'Pieces' })
+    .getByRole('list', { name: 'Scores' })
     .first()
     .getByRole('button', { name: new RegExp(`^${title}`) })
 // the newest toast (the one before may still be fading out)
@@ -23,7 +23,7 @@ async function pieceMenu(page: Page, title: string) {
 /** the titles on show, in the list's order */
 const titles = (page: Page) =>
   page
-    .getByRole('list', { name: 'Pieces', exact: true })
+    .getByRole('list', { name: 'Scores', exact: true })
     .getByRole('listitem')
     .evaluateAll((all) =>
       all
@@ -50,11 +50,15 @@ test.describe('desktop', () => {
     await page.setViewportSize({ width: 1180, height: 820 })
   })
 
-  test('the Library opens on Learning; the piece menu moves a piece, and Undo puts it back', async ({
+  test('the Library opens on All; the piece menu moves a piece, and Undo puts it back', async ({
     page,
   }) => {
     await page.goto('/')
-    await expect(stage(page, /^Learning 3$/)).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('group', { name: 'Stage' }).getByRole('button')).toHaveText([
+      /^\s*All\s*3/, /^\s*Backlog\s*0/, /^\s*Learning\s*3/, /^\s*Done\s*0/,
+    ])
+    await expect(stage(page, /^All 3$/)).toHaveAttribute('aria-pressed', 'true')
+    await stage(page, /^Learning 3$/).click()
     await expect(stage(page, /^Backlog 0$/)).toBeVisible()
     await expect(page.getByText('3 scores · 3 learning', { exact: true })).toBeVisible()
 
@@ -78,7 +82,7 @@ test.describe('desktop', () => {
   test('Backlog: newest first, the day it was added, and Start learning', async ({
     page,
   }) => {
-    await page.goto('/')
+    await page.goto('/?stage=learning')
     for (const title of [short.title, long.title]) {
       await pieceMenu(page, title)
       await page.getByRole('menuitem', { name: /^Move to/ }).click()
@@ -103,7 +107,7 @@ test.describe('desktop', () => {
   })
 
   test('dragging a card onto the stage switch moves it', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?stage=learning')
     await card(page, short.title).dragTo(stage(page, /^Done/))
     await expect(toast(page)).toContainText(`${short.title} moved to Done`)
     await expect(card(page, short.title)).toBeHidden()
@@ -112,7 +116,7 @@ test.describe('desktop', () => {
   })
 
   test('pieces are dragged into an order of the learner’s own, which stays; Undo gives the sort back', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?stage=learning')
     const before = await loadedTitles(page)
     await dragOnto(page, before[2]!, before[0]!)
     const after = [before[2], before[0], before[1]]
@@ -141,7 +145,7 @@ test.describe('desktop', () => {
   })
 
   test('a piece held over a stage opens it, and is dropped at a place in its list', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?stage=learning')
     const [first, second, third] = (await loadedTitles(page)) as [string, string, string]
     for (const title of [first, second]) {
       await card(page, title).dragTo(stage(page, /^Backlog/))
@@ -174,11 +178,11 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: 'Select', exact: true }).click()
     await page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) }).click()
     await page.getByRole('checkbox', { name: new RegExp(`^${long.title}`) }).click()
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
-    await expect(bar).toContainText('2 pieces selected')
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
+    await expect(bar).toContainText('2 scores selected')
     await bar.getByRole('button', { name: 'Move' }).click()
     await page.getByRole('menuitemcheckbox', { name: 'Done' }).click()
-    await expect(toast(page)).toContainText('2 pieces moved to Done')
+    await expect(toast(page)).toContainText('2 scores moved to Done')
     await expect(stage(page, /^Done 2$/)).toBeVisible()
   })
 
@@ -186,24 +190,24 @@ test.describe('desktop', () => {
     page,
   }) => {
     await page.goto('/')
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
     const box = (title: string) => page.getByRole('checkbox', { name: new RegExp(`^${title}`) })
     const select = page.getByRole('button', { name: 'Select', exact: true })
 
     // Select starts with none selected, and stays
     await select.click()
-    await expect(bar).toContainText('Choose pieces')
+    await expect(bar).toContainText('Choose scores')
     await box(short.title).click()
     await box(long.title).click()
     await box(short.title).click()
-    await expect(bar).toContainText('1 piece selected')
+    await expect(bar).toContainText('1 score selected')
     await box(long.title).click()
     await expect(bar).toHaveCount(0)
     await expect(select).toBeVisible()
 
     await pieceMenu(page, short.title)
     await page.getByRole('menuitem', { name: 'Select' }).click()
-    await expect(bar).toContainText('1 piece selected')
+    await expect(bar).toContainText('1 score selected')
     await box(short.title).click()
     await expect(bar).toHaveCount(0)
 
@@ -217,7 +221,7 @@ test.describe('desktop', () => {
   test('the choosing bar floats over the list, which goes on around it and scrolls clear of it', async ({
     page,
   }) => {
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
     for (const size of [
       { width: 1180, height: 820 },
       { width: 1180, height: 520 },
@@ -240,7 +244,7 @@ test.describe('desktop', () => {
       await page.getByRole('main').evaluate((main) => (main.scrollTop = main.scrollHeight))
       await bar.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
       const barBox = (await bar.boundingBox())!
-      const list = page.getByRole('list', { name: 'Pieces', exact: true }).locator('..')
+      const list = page.getByRole('list', { name: 'Scores', exact: true }).locator('..')
       const inList = (x: number, y: number) =>
         list.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)), [x, y])
       const under = barBox.y + barBox.height + 10
@@ -263,12 +267,6 @@ test.describe('desktop', () => {
       await expect(bar).toHaveCount(0)
       await expect(player(page)).toContainText(short.title)
     }
-  })
-
-  test('/practice opens the Library on Learning', async ({ page }) => {
-    await page.goto('/practice')
-    await expect(page).toHaveURL(/\/$/)
-    await expect(stage(page, /^Learning/)).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
@@ -306,13 +304,15 @@ const collectionsItem = (page: Page) =>
   nav(page)
     .getByRole('link', { name: /^Collections/ })
     .or(nav(page).getByRole('button', { name: 'Collections' }))
-/** On phone: the Collections tab's sheet, then All collections. */
+/** On phone: the Collections tab's sheet, then All collections; with no
+ * collections the tab goes straight to the screen. */
 async function phoneCollectionsScreen(page: Page) {
   await collectionsItem(page).click()
-  await page
-    .getByRole('dialog', { name: 'Collections' })
-    .getByRole('link', { name: /^All collections/ })
-    .click()
+  const sheet = page.getByRole('dialog', { name: 'Collections' })
+  const screen = page.getByRole('heading', { level: 1, name: 'Collections' })
+  await expect(sheet.or(screen)).toBeVisible()
+  if (await sheet.isVisible())
+    await sheet.getByRole('link', { name: /^All collections/ }).click()
 }
 const rows = (page: Page) => page.getByRole('list', { name: 'Collections' })
 const row = (page: Page, name: string) => rows(page).getByRole('listitem').filter({
@@ -333,7 +333,7 @@ test.describe('collections on desktop', () => {
     await page.setViewportSize({ width: 1180, height: 820 })
   })
 
-  test('the Collections screen: empty, then a collection made on its own opens, and Add pieces fills it', async ({
+  test('the Collections screen: empty, then a collection made on its own opens, and Add scores fills it', async ({
     page,
   }) => {
     await page.goto('/')
@@ -341,7 +341,7 @@ test.describe('collections on desktop', () => {
     await expect(page).toHaveURL(/\/collections$/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Collections')
     await expect(collectionsItem(page)).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByText('Keep pieces together', { exact: true })).toBeVisible()
+    await expect(page.getByText('Keep scores together', { exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'No collections yet' })).toBeVisible()
     // the empty nav item shows no count
     await expect(collectionsItem(page)).not.toContainText(/\d/)
@@ -365,19 +365,19 @@ test.describe('collections on desktop', () => {
       nav(page).getByRole('link', { name: /^Library/ }),
     ).not.toHaveAttribute('aria-current', 'page')
 
-    // Add pieces chooses from the whole Library on the collection's page
+    // Add scores chooses from the whole Library on the collection's page
     const url = page.url()
-    await page.getByRole('button', { name: 'Add pieces' }).click()
+    await page.getByRole('button', { name: 'Add scores' }).click()
     await expect(page).toHaveURL(url)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Duets')
     await expect(page.locator('header').getByText('Add to Duets', { exact: true })).toBeVisible()
     await expect(stage(page, /^All 3$/)).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) }).click()
     await page.getByRole('checkbox', { name: new RegExp(`^${long.title}`) }).click()
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
-    await expect(bar).toContainText('2 pieces selected')
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
+    await expect(bar).toContainText('2 scores selected')
     await bar.getByRole('button', { name: 'Add to Duets' }).click()
-    await expect(toast(page)).toContainText('2 pieces added to Duets')
+    await expect(toast(page)).toContainText('2 scores added to Duets')
     await expect(bar).toBeHidden()
     await expect(page).toHaveURL(url)
     await expect(page.getByText('2 scores · a collection')).toBeVisible()
@@ -385,32 +385,32 @@ test.describe('collections on desktop', () => {
     await expect(stage(page, /^All 2$/)).toBeVisible()
 
     // the pieces already in it show checked and can't be changed
-    await page.getByRole('button', { name: 'Add pieces' }).click()
+    await page.getByRole('button', { name: 'Add scores' }).click()
     const held = page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) })
     await expect(held).toHaveAttribute('aria-checked', 'true')
     await expect(held).toHaveAttribute('aria-disabled', 'true')
     await held.click({ force: true })
     await expect(held).toHaveAttribute('aria-checked', 'true')
-    await expect(bar).toContainText('Choose pieces')
+    await expect(bar).toContainText('Choose scores')
     await page.getByRole('button', { name: 'Select all 1' }).click()
-    await expect(bar).toContainText('1 piece selected')
+    await expect(bar).toContainText('1 score selected')
     await page.getByRole('button', { name: 'Cancel' }).click()
 
     // ‹ Collections goes back to the screen, whose row counts the scores
     await page.getByRole('link', { name: 'Collections', exact: true }).first().click()
     await expect(page).toHaveURL(/\/collections$/)
-    await expect(page.getByText('1 collection · a piece can be in several')).toBeVisible()
+    await expect(page.getByText('1 collection · a score can be in several')).toBeVisible()
     await expect(row(page, 'Duets')).toContainText('2 scores')
     await row(page, 'Duets').getByRole('link').click()
     await expect(page).toHaveURL(url)
   })
 
   test('a row’s menu opens, renames in place and deletes a collection', async ({ page }) => {
-    await makeCollection(page, 'Exam pieces')
+    await makeCollection(page, 'Exam scores')
     await makeCollection(page, 'Recital in May')
     await collectionsItem(page).click()
     await expect(rows(page).getByRole('listitem')).toHaveCount(2)
-    await expect(page.getByText('2 collections · a piece can be in several')).toBeVisible()
+    await expect(page.getByText('2 collections · a score can be in several')).toBeVisible()
     await expect(collectionsItem(page)).toContainText('2')
 
     const more = page.getByRole('button', { name: 'More for Recital in May' })
@@ -430,8 +430,8 @@ test.describe('collections on desktop', () => {
     await row(page, 'Recital in May').hover()
     await more.click()
     await page.getByRole('menuitem', { name: 'Rename' }).click()
-    await field.fill('exam PIECES')
-    await expect(page.getByText("There's already a collection called exam PIECES")).toBeVisible()
+    await field.fill('exam SCORES')
+    await expect(page.getByText("There's already a collection called exam SCORES")).toBeVisible()
     await field.press('Enter')
     await expect(field).toBeVisible()
     await field.fill('Grade 5')
@@ -442,7 +442,7 @@ test.describe('collections on desktop', () => {
     await page.getByRole('button', { name: 'More for Grade 5' }).click()
     await page.getByRole('menuitem', { name: 'Delete collection' }).click()
     await expect(rows(page).getByRole('listitem')).toHaveCount(1)
-    await expect(page.getByText('1 collection · a piece can be in several')).toBeVisible()
+    await expect(page.getByText('1 collection · a score can be in several')).toBeVisible()
   })
 
   test('Cancel, Escape and the sidebar end adding pieces with nothing added', async ({
@@ -450,11 +450,11 @@ test.describe('collections on desktop', () => {
   }) => {
     await makeCollection(page, 'Duets')
     await expect(page.getByRole('heading', { name: 'Duets is empty' })).toBeVisible()
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
     const start = async () => {
-      await page.getByRole('button', { name: 'Add pieces' }).click()
+      await page.getByRole('button', { name: 'Add scores' }).click()
       await page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) }).click()
-      await expect(bar).toContainText('1 piece selected')
+      await expect(bar).toContainText('1 score selected')
     }
 
     await start()
@@ -480,11 +480,11 @@ test.describe('collections on desktop', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Select', exact: true }).click()
     await page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) }).click()
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
     await expect(bar).toBeVisible()
     // the stage switch keeps choosing; leaving the page doesn't
-    await stage(page, /^All/).click()
-    await expect(bar).toContainText('1 piece selected')
+    await stage(page, /^Learning/).click()
+    await expect(bar).toContainText('1 score selected')
     await nav(page).getByRole('link', { name: /^Library/ }).click()
     await expect(bar).toBeHidden()
   })
@@ -501,7 +501,7 @@ test.describe('collections on desktop', () => {
     await page.getByRole('menuitem', { name: 'New collection…' }).click()
     const dialog = page.getByRole('dialog', { name: 'New collection' })
     await expect(dialog).toContainText(
-      `${short.title} goes into it. A piece can be in several collections.`,
+      `${short.title} goes into it. A score can be in several collections.`,
     )
     await expect(dialog).toContainText(`Adds ${short.title}`)
     await dialog.getByRole('textbox', { name: 'Name' }).fill('Recital in May')
@@ -535,7 +535,7 @@ test.describe('collections on desktop', () => {
     await page.getByRole('menuitem', { name: /^Add to collection/ }).click()
     await page.getByRole('menuitem', { name: 'New collection…' }).click()
     const dialog = page.getByRole('dialog', { name: 'New collection' })
-    await dialog.getByRole('textbox', { name: 'Name' }).fill('Exam pieces')
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('Exam scores')
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(dialog).toBeHidden()
     // the mark beside its title counts its collections; hovering it adds nothing, only screen
@@ -543,13 +543,13 @@ test.describe('collections on desktop', () => {
     const mark = tile(page, short.title).getByTestId('collection-mark')
     await expect(mark.getByText('1', { exact: true })).toBeVisible()
     await mark.hover()
-    await expect(mark).toHaveText('1, In 1 collection: Exam pieces')
+    await expect(mark).toHaveText('1, In 1 collection: Exam scores')
     await expect(mark).not.toHaveAttribute('title')
     await expect(tile(page, long.title).getByTestId('collection-mark')).toHaveCount(0)
-    await expect(card(page, short.title)).toHaveAttribute('aria-description', /In 1 collection: Exam pieces/)
+    await expect(card(page, short.title)).toHaveAttribute('aria-description', /In 1 collection: Exam scores/)
     await page.getByRole('searchbox', { name: 'Search yours and shared' }).fill('exam')
     await expect(tile(page, long.title)).toHaveCount(0)
-    await expect(tile(page, short.title)).toContainText('Exam pieces')
+    await expect(tile(page, short.title)).toContainText('Exam scores')
   })
 
   test('a collection opens in its own order, which is dragged into another', async ({ page }) => {
@@ -591,7 +591,7 @@ test.describe('collections on desktop', () => {
     page,
   }) => {
     await page.goto('/')
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
     const choose = async (...titles: string[]) => {
       await page.getByRole('button', { name: 'Select', exact: true }).click()
       for (const title of titles)
@@ -601,7 +601,7 @@ test.describe('collections on desktop', () => {
     await bar.getByRole('button', { name: 'Add to collection' }).click()
     await page.getByRole('menuitem', { name: 'New collection…' }).click()
     const dialog = page.getByRole('dialog', { name: 'New collection' })
-    await expect(dialog).toContainText('Adds 2 pieces')
+    await expect(dialog).toContainText('Adds 2 scores')
     await dialog.getByRole('textbox', { name: 'Name' }).fill('Warm-ups')
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(dialog).toBeHidden()
@@ -611,7 +611,7 @@ test.describe('collections on desktop', () => {
     await pieceMenu(page, short.title)
     await page.getByRole('menuitem', { name: 'Select' }).click()
     await page.getByRole('checkbox', { name: new RegExp(`^${PIECES.brahms.title}`) }).click()
-    await expect(bar).toContainText('2 pieces selected')
+    await expect(bar).toContainText('2 scores selected')
     await bar.getByRole('button', { name: 'Add to collection' }).click()
     const warmUps = page.getByRole('menuitemcheckbox', { name: 'Warm-ups' })
     await expect(warmUps).toHaveAttribute('aria-checked', 'mixed')
@@ -625,15 +625,15 @@ test.describe('collections on desktop', () => {
   test('a collection is renamed in place and deleted from its page, keeping its pieces', async ({
     page,
   }) => {
-    await makeCollection(page, 'Exam pieces')
+    await makeCollection(page, 'Exam scores')
 
-    const more = page.getByRole('button', { name: 'More for Exam pieces' })
+    const more = page.getByRole('button', { name: 'More for Exam scores' })
     await more.click()
     await page.getByRole('menuitem', { name: 'Rename' }).click()
     const field = page.getByRole('textbox', { name: 'Collection name' })
     await field.fill('Grade 5')
     await field.press('Escape')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Exam pieces')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Exam scores')
     await more.click()
     await page.getByRole('menuitem', { name: 'Rename' }).click()
     await field.fill('Grade 5')
@@ -659,24 +659,24 @@ test.describe('collections on desktop', () => {
   test('starring lists a collection under Collections, in the order starred; an open starred one takes the pill', async ({
     page,
   }) => {
-    for (const name of ['Exam pieces', 'Recital in May', 'Sight-reading'])
+    for (const name of ['Exam scores', 'Recital in May', 'Sight-reading'])
       await makeCollection(page, name)
     await collectionsItem(page).click()
     const star = (name: string) => page.getByRole('button', { name: `Star ${name}` })
-    await expect(star('Exam pieces')).toHaveAttribute('aria-pressed', 'false')
+    await expect(star('Exam scores')).toHaveAttribute('aria-pressed', 'false')
     await star('Sight-reading').click()
-    await star('Exam pieces').click()
-    await expect(star('Exam pieces')).toHaveAttribute('aria-pressed', 'true')
+    await star('Exam scores').click()
+    await expect(star('Exam scores')).toHaveAttribute('aria-pressed', 'true')
 
     const links = nav(page).getByRole('link')
     await expect(links).toHaveCount(6)
     await expect(links.nth(3)).toHaveAccessibleName(/^Collections/)
     await expect(links.nth(4)).toHaveAccessibleName(/^Sight-reading/)
-    await expect(links.nth(5)).toHaveAccessibleName(/^Exam pieces/)
+    await expect(links.nth(5)).toHaveAccessibleName(/^Exam scores/)
 
     // an open starred collection takes the pill; Collections steps back
     await links.nth(5).click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Exam pieces')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Exam scores')
     await expect(links.nth(5)).toHaveAttribute('aria-current', 'page')
     await expect(collectionsItem(page)).not.toHaveAttribute('aria-current', 'page')
     // a collection not starred keeps Collections active
@@ -698,12 +698,12 @@ test.describe('collections on desktop', () => {
     await star('Sight-reading').click()
     await expect(star('Sight-reading')).toHaveAttribute('aria-pressed', 'false')
     await expect(links).toHaveCount(5)
-    await expect(links.nth(4)).toHaveAccessibleName(/^Exam pieces/)
+    await expect(links.nth(4)).toHaveAccessibleName(/^Exam scores/)
   })
 
   test('a long starred name wraps to two lines, then an ellipsis', async ({ page }) => {
     const name =
-      'Pieces for the spring recital with the trio and the long duet arrangements'
+      'Scores for the spring recital with the trio and the long duet arrangements'
     await makeCollection(page, 'Duets')
     await makeCollection(page, name)
     await collectionsItem(page).click()
@@ -763,9 +763,9 @@ test.describe('collections on phone', () => {
     // starring is on the Collections screen from the rail up
     await page.setViewportSize({ width: 1180, height: 820 })
     await makeCollection(page, 'Recital in May')
-    await makeCollection(page, 'Exam pieces')
+    await makeCollection(page, 'Exam scores')
     await collectionsItem(page).click()
-    for (const name of ['Exam pieces', 'Recital in May']) {
+    for (const name of ['Exam scores', 'Recital in May']) {
       const star = page.getByRole('button', { name: `Star ${name}` })
       await star.click()
       await expect(star).toHaveAttribute('aria-pressed', 'true')
@@ -786,7 +786,7 @@ test.describe('collections on phone', () => {
     await expect(sheet.getByText('Starred', { exact: true })).toBeVisible()
     // in the order starred, each with its score count
     await expect(sheet.getByRole('listitem')).toHaveText([
-      /Exam pieces\s*0 scores/,
+      /Exam scores\s*0 scores/,
       /Recital in May\s*0 scores/,
     ])
     await expect(sheet.getByRole('link', { name: /^All collections/ })).toContainText('2')
@@ -807,14 +807,23 @@ test.describe('collections on phone', () => {
     await expect(page.getByRole('dialog', { name: 'New collection' })).toBeVisible()
   })
 
-  test('the Collections sheet with none starred says how to keep one there', async ({ page }) => {
+  test('with no collections the tab opens the Collections screen; with none starred its sheet says how to keep one there', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await collectionsItem(page).click()
+    await expect(page.getByRole('heading', { name: 'No collections yet' })).toBeVisible()
+    await expect(page).toHaveURL(/\/collections$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(collectionsItem(page)).toHaveAttribute('aria-current', 'page')
+    await makeCollection(page, 'Duets')
     await page.goto('/')
     await collectionsItem(page).click()
     const sheet = page.getByRole('dialog', { name: 'Collections' })
     await expect(sheet.getByText('Star a collection to keep it here')).toBeVisible()
     await expect(sheet.getByText('Starred', { exact: true })).toHaveCount(0)
     await expect(sheet.getByRole('listitem')).toHaveCount(0)
-    await expect(sheet.getByRole('link', { name: /^All collections/ })).toContainText('0')
+    await expect(sheet.getByRole('link', { name: /^All collections/ })).toContainText('1')
     await expect(sheet.getByRole('button', { name: 'New collection…' })).toBeVisible()
     await expect(page).toHaveURL(/\/$/)
   })
@@ -858,8 +867,8 @@ test.describe('collections on phone', () => {
     await page.getByRole('menuitem', { name: /^Select/ }).click()
     await page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) }).click()
     await page.getByRole('checkbox', { name: new RegExp(`^${long.title}`) }).click()
-    await page.getByRole('toolbar', { name: 'Chosen pieces' }).getByRole('button', { name: 'Add to…' }).click()
-    await expect(list).toContainText('2 pieces')
+    await page.getByRole('toolbar', { name: 'Chosen scores' }).getByRole('button', { name: 'Add to…' }).click()
+    await expect(list).toContainText('2 scores')
     await expect(list.getByRole('checkbox', { name: 'Duets' })).toHaveAttribute(
       'aria-checked',
       'mixed',
@@ -871,11 +880,11 @@ test.describe('collections on phone', () => {
     )
     // Escape closes the sheet and ends choosing
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('toolbar', { name: 'Chosen pieces' })).toBeHidden()
+    await expect(page.getByRole('toolbar', { name: 'Chosen scores' })).toBeHidden()
 
     // the screen: a star but no ⋯ on phone
     await phoneCollectionsScreen(page)
-    await expect(page.getByText('2 collections · a piece can be in several')).toBeVisible()
+    await expect(page.getByText('2 collections · a score can be in several')).toBeVisible()
     await expect(row(page, 'Duets')).toContainText('2 scores')
     await expect(row(page, 'Recital')).toContainText('1 score')
     await expect(page.getByRole('button', { name: /^More for / })).toHaveCount(0)
@@ -891,20 +900,20 @@ test.describe('collections on phone', () => {
     await page.getByRole('button', { name: 'More for Duets' }).click()
     const acts = page.getByRole('dialog', { name: 'Duets' })
     await expect(acts).toContainText('2 scores · a collection')
-    await expect(acts).toContainText('Deleting a collection keeps its pieces.')
+    await expect(acts).toContainText('Deleting a collection doesn’t delete its scores.')
     await expect(acts.getByRole('button')).toHaveText([
       'Rename',
-      'Add pieces',
+      'Add scores',
       'Select',
       'Delete collection',
     ])
     // Select chooses among the collection's pieces only
     await acts.getByRole('button', { name: 'Select' }).click()
     await expect(acts).toBeHidden()
-    await expect(page.getByText('Choose pieces ·')).toBeVisible()
+    await expect(page.getByText('Choose scores ·')).toBeVisible()
     await expect(page.getByRole('checkbox')).toHaveCount(2)
     await page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) }).click()
-    await expect(page.getByRole('toolbar', { name: 'Chosen pieces' })).toContainText(
+    await expect(page.getByRole('toolbar', { name: 'Chosen scores' })).toContainText(
       '1 selected',
     )
     await page.getByRole('button', { name: 'Cancel' }).click()
@@ -925,14 +934,14 @@ test.describe('collections on phone', () => {
     await expect(acts.getByRole('button', { name: 'Select' })).toBeDisabled()
     await expect(acts.getByRole('button', { name: 'Select' })).toHaveAttribute(
       'title',
-      'No pieces here yet',
+      'No scores here yet',
     )
     await page.keyboard.press('Escape')
     await expect(acts).toBeHidden()
-    await page.getByRole('button', { name: 'Add pieces' }).click()
+    await page.getByRole('button', { name: 'Add scores' }).click()
     await expect(page.getByText('Add to Duets ·')).toBeVisible()
     await page.getByRole('checkbox', { name: new RegExp(`^${short.title}`) }).click()
-    const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+    const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
     await expect(bar).toContainText('1 selected')
     await nav(page).getByRole('link', { name: 'Library' }).click()
     await expect(bar).toBeHidden()
@@ -969,7 +978,7 @@ test.describe('collections on phone', () => {
 test('Select starts choosing on desktop and phone, with Move, Add to collection, Export… and Delete', async ({
   page,
 }) => {
-  const bar = page.getByRole('toolbar', { name: 'Chosen pieces' })
+  const bar = page.getByRole('toolbar', { name: 'Chosen scores' })
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Select', exact: true }).click()
@@ -980,7 +989,7 @@ test('Select starts choosing on desktop and phone, with Move, Add to collection,
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'More', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: /^Select/ })).toContainText(
-    'Move, collect or export several pieces',
+    'Move, collect or export several scores',
   )
   await page.getByRole('menuitem', { name: /^Select/ }).click()
   // the phone's bar names collections with the shorter Add to…

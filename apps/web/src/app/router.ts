@@ -65,8 +65,6 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
-  // the Library holds the practised pieces; old links land there
-  { path: '/practice', redirect: '/' },
   {
     path: '/practice/:piece',
     name: 'practice-piece',

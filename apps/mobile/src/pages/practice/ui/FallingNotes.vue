@@ -411,7 +411,7 @@ onUnmounted(() => {
     >
       <StackLayout col="0" verticalAlignment="center">
         <Label
-          :text="`This piece spans ${range.octaves} octaves`"
+          :text="`This score spans ${range.octaves} octaves`"
           class="falling-turn-title"
         />
         <Label text="Turn your phone to see every key" class="falling-turn-text" />

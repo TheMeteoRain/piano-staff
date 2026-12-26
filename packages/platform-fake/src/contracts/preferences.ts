@@ -31,7 +31,7 @@ export function preferencesContract(
       prefs.set('noteAnswerSeconds', 8)
       prefs.set('roundLength', 35)
       prefs.set('noteSounds', false)
-      prefs.set('useMidi', false)
+      prefs.set('useMidi', true)
       const again = open()
       expect(again.get('theme')).toBe('dark')
       expect(again.get('whitePaper')).toBe(false)
@@ -44,7 +44,7 @@ export function preferencesContract(
       expect(again.get('noteAnswerSeconds')).toBe(8)
       expect(again.get('roundLength')).toBe(35)
       expect(again.get('noteSounds')).toBe(false)
-      expect(again.get('useMidi')).toBe(false)
+      expect(again.get('useMidi')).toBe(true)
     })
 
     it('forgets every value, telling watchers, also ones another window set', () => {

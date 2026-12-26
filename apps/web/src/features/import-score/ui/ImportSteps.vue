@@ -13,7 +13,7 @@ const label = (step: ImportStep) =>
   ({
     reading: `Reading ${props.fileName}`,
     checking: 'Laying out the score',
-    saving: 'Saving to this device',
+    saving: 'Saving',
   })[step]
 </script>
 

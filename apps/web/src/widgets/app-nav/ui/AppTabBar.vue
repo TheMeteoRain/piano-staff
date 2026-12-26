@@ -4,9 +4,11 @@
 // (or wait to be opened), a dot on the Library icon, away from the
 // Library itself (its pending card shows the reading there). Collections
 // opens its sheet over the page (the starred collections, All collections,
-// New collection…) and looks current while a collection route is open.
+// New collection…) and looks current while a collection route is open; while
+// there are no collections it goes to the Collections screen.
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useCollections } from '@/features/collections'
 import { usePhotoJob } from '@/features/import-score'
 import { MAIN_ITEMS } from '../model/items'
 import CollectionsSheet from './CollectionsSheet.vue'
@@ -17,6 +19,8 @@ const COLLECTIONS = MAIN_ITEMS.find((i) => i.to === '/collections')!
 const route = useRoute()
 const inCollections = computed(() => route.path.startsWith('/collections'))
 const sheet = ref(false)
+const { list: collections, loaded } = useCollections()
+const none = computed(() => loaded.value && !collections.value.length)
 const TAB =
   'flex min-h-11 flex-1 flex-col items-center justify-center gap-[3px] text-tab font-medium text-ink-2 transition-[color,background-color] duration-150 pointer-fine:not-aria-[current=page]:hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-accent'
 </script>
@@ -57,13 +61,15 @@ const TAB =
         >
       </a>
     </RouterLink>
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      :aria-expanded="sheet"
+    <component
+      :is="none ? RouterLink : 'button'"
+      :to="none ? COLLECTIONS.to : undefined"
+      :type="none ? undefined : 'button'"
+      :aria-haspopup="none ? undefined : 'dialog'"
+      :aria-expanded="none ? undefined : sheet"
       :aria-current="inCollections ? 'page' : undefined"
       :class="TAB"
-      @click="sheet = true"
+      @click="sheet = !none"
     >
       <component
         :is="COLLECTIONS.icon"
@@ -72,7 +78,7 @@ const TAB =
         aria-hidden="true"
       />
       {{ COLLECTIONS.label }}
-    </button>
+    </component>
     <CollectionsSheet v-model:open="sheet" />
   </nav>
 </template>

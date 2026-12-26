@@ -140,7 +140,7 @@ const size = computed(() =>
                 Export…
               </span>
               <span class="ps-6 text-meta text-ink-2"
-                >The piece as last saved</span
+                >The score as last saved</span
               >
             </DropdownMenuItem>
           </DropdownMenuContent>

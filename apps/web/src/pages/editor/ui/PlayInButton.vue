@@ -36,7 +36,7 @@ const keyName = (midi: number) => `${NAMES[midi % 12]}${Math.floor(midi / 12) - 
 const tempoText = (f: number) =>
   props.bpm ? String(Math.round(props.bpm * f)) : `${Math.round(f * 100)}%`
 const tempoLine = computed(() =>
-  tempo.value >= 1 ? 'The piece’s own' : `${Math.round(tempo.value * 100)}% of the piece’s`,
+  tempo.value >= 1 ? 'The score’s own' : `${Math.round(tempo.value * 100)}% of the score’s`,
 )
 
 function press() {

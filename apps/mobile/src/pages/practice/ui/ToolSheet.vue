@@ -84,7 +84,7 @@ const wait = computed({
 })
 const caption = computed(() => {
   if (!props.hasHands)
-    return 'This piece has one staff, so there are no hands to choose'
+    return 'This score has one staff, so there are no hands to choose'
   if (!props.state.wait) return undefined
   const other = props.state.hands === 'rh' ? 'left' : 'right'
   if (props.state.hands === 'both')
