@@ -1,0 +1,73 @@
+# The score editor in the phone app: a score opens in it, an edit asks before
+# leaving with Android's back, and a saved one is kept.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+- extendedWaitUntil:
+    visible: 'Import'
+    timeout: 60000
+- tapOn: 'Import'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden, .*'
+    timeout: 30000
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Edit'
+- extendedWaitUntil:
+    visible: 'Editing · no changes yet'
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: 'Engraving the score…'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: editor-open
+
+# a note written at the caret with the piano on the screen
+# (the pencil, Write notes: Android gives a toggle in a page no name)
+- tapOn:
+    point: '9%,15%'
+- tapOn: 'E4'
+- extendedWaitUntil:
+    visible: 'Editing · unsaved changes'
+    timeout: 10000
+- takeScreenshot: editor-changed
+- back
+- extendedWaitUntil:
+    visible: 'Save changes to Scheiden und Meiden.*'
+    timeout: 10000
+- takeScreenshot: editor-leave
+
+# kept editing, then saved: back in the Library, and the edit is there
+- tapOn: 'Keep editing'
+- waitForAnimationToEnd
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'More for Scheiden und Meiden'
+    timeout: 20000
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Edit'
+- extendedWaitUntil:
+    visible: 'Editing · no changes yet'
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: 'Engraving the score…'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: editor-saved
+- back
+- extendedWaitUntil:
+    visible: 'More for Scheiden und Meiden'
+    timeout: 20000

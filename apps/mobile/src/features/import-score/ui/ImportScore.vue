@@ -32,7 +32,12 @@ import { Icon, type IconName } from '@/shared/ui/icon'
 import { StaffThumbnail } from '@/shared/ui/staff-thumbnail'
 import ImportPhotos from './ImportPhotos.vue'
 
+defineProps<{
+  /** offers Write from scratch too */
+  write?: boolean
+}>()
 const emit = defineEmits<{
+  write: []
   imported: [piece: Piece]
   /** the piece read from photos was added, to open */
   open: [piece: Piece]
@@ -405,7 +410,9 @@ defineExpose({
   <ImportPhotos
     v-if="adapters.photoReader.maestros.length"
     ref="photos"
+    :write="write"
     @score="importFile"
+    @write="emit('write')"
     @imported="(piece: Piece) => emit('imported', piece)"
     @open="(piece: Piece) => emit('open', piece)"
   />

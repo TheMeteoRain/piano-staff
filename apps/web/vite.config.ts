@@ -66,7 +66,7 @@ export default defineConfig(({ mode, command }) => {
       srcDir: 'src/app',
       filename: 'service-worker.ts',
       // the desktop app bundles every file itself and needs no service worker
-      disable: mode === 'tauri',
+      disable: mode === 'tauri' || mode === 'phone',
       manifest,
       injectManifest: {
         // the app shell, the notation worker and its WebAssembly (Verovio,
@@ -165,11 +165,17 @@ export default defineConfig(({ mode, command }) => {
     },
   })
 
+  // the score editor in the phone app (src/app/phone.ts): files beside each
+  // other in the app, with nothing from public/
+  const phone = mode === 'phone'
   return {
+    ...(phone && { base: './', publicDir: false as const }),
     // DEVELOPMENT_TOOLS=true shows the developer pages to everyone
     envPrefix: ['VITE_', 'DEVELOPMENT_TOOLS'],
     plugins,
-    worker: { plugins: () => [openSource.worker, verovioWasm()] },
+    // a WebView can't fetch a file beside the page, so on the phone Verovio's
+    // WebAssembly stays inside the worker's script
+    worker: { plugins: () => [openSource.worker, !phone && verovioWasm()] },
     // pre-bundled at dev-server start: found on first use instead, they would
     // reload the page in the middle of an import
     optimizeDeps: {
@@ -255,9 +261,10 @@ export default defineConfig(({ mode, command }) => {
       ],
     },
     build: {
-      sourcemap: true,
+      sourcemap: !phone,
       // the desktop build gets its own folder so it never mixes with the PWA build
-      outDir: mode === 'tauri' ? 'dist-tauri' : 'dist',
+      outDir: mode === 'tauri' ? 'dist-tauri' : phone ? '../mobile/src/assets/editor-webview' : 'dist',
+      ...(phone && { emptyOutDir: true, rollupOptions: { input: 'phone.html' } }),
     },
   }
 })

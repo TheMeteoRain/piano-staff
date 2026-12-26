@@ -1,9 +1,10 @@
 // The phone's side of keeping the device and the account the same (core's
 // keepSynced): the app in front of the learner, and the network coming back.
-import { shallowRef } from 'nativescript-vue'
+import { shallowRef, watch } from 'nativescript-vue'
 import { Application, Connectivity } from '@nativescript/core'
 import { keepSynced, type SyncStatus } from '@piano-staff/core'
 import type { Adapters } from '@/shared/adapters'
+import { editing } from '@/shared/lib/editing'
 import { libraryChanges } from '@/shared/lib/library-changes'
 
 const status = shallowRef<SyncStatus>({ is: 'off' })
@@ -39,5 +40,6 @@ export function startSync(adapters: Pick<Adapters, 'account' | 'sync'>) {
   Connectivity.startMonitoring((type) => {
     if (type !== Connectivity.connectionType.none) kept.online()
   })
+  watch(editing, kept.hold)
   kept.start()
 }

@@ -24,6 +24,7 @@ import { ExercisesPage } from '@/pages/exercises'
 import { FlashCardsPage } from '@/pages/flash-cards'
 import { GamePage } from '@/pages/game'
 import { LibraryPage } from '@/pages/library'
+import { EditorPage } from '@/pages/editor'
 import { PracticePage } from '@/pages/practice'
 import { ProfilePage } from '@/pages/profile'
 import { ProgressPage } from '@/pages/progress'
@@ -48,6 +49,7 @@ registerPages({
   settings: SettingsPage,
   licences: LicencesPage,
   practice: PracticePage,
+  editor: EditorPage,
   collection: LibraryPage,
   shared: SharedPage,
   game: GamePage,

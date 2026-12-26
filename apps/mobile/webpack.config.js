@@ -53,6 +53,12 @@ const buildScoreWebView = () =>
       { recursive: true },
     )
     await buildAtWorkWebView(build)
+    // the score editor, the web's own (apps/web/src/app/phone.ts)
+    require('child_process').execFileSync(
+      'pnpm',
+      ['--filter', 'web', 'exec', 'vite', 'build', '--mode', 'phone', '--logLevel', 'warn'],
+      { cwd: __dirname, stdio: 'inherit' },
+    )
   })())
 
 // Maestro at work's WebView page (platform-native, at-work-webview): the
@@ -119,6 +125,16 @@ class Licences {
             JSON.parse(fs.readFileSync(partsFile, 'utf8')),
             path.dirname(partsFile),
           )
+          // and those the editor's own build lists
+          const editor = path.resolve(
+            __dirname,
+            'src/assets/editor-webview/licences.json',
+          )
+          const named = ({ name, version }) => `${name} ${version}`
+          const listed = new Set(parts.map(named))
+          for (const part of JSON.parse(fs.readFileSync(editor, 'utf8')))
+            if (!listed.has(named(part))) parts.push(part)
+          parts.sort((a, b) => a.name.localeCompare(b.name))
           compilation.emitAsset(
             'licences.json',
             new compiler.webpack.sources.RawSource(JSON.stringify(parts)),

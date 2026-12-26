@@ -1,0 +1,46 @@
+# Write from scratch: a new score is named, written, heard and saved, and is
+# in the Library.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+- extendedWaitUntil:
+    visible: 'Import'
+    timeout: 60000
+- tapOn: 'Import'
+- waitForAnimationToEnd
+- tapOn: 'Write from scratch.*'
+- extendedWaitUntil:
+    visible: 'Create'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: new-dialog
+- tapOn: 'Title'
+- inputText: 'Etude'
+- hideKeyboard
+- tapOn: 'Create'
+- waitForAnimationToEnd
+- tapOn:
+    point: '9%,15%'
+- tapOn: 'E4'
+- tapOn: 'G4'
+- tapOn: 'C5'
+- waitForAnimationToEnd
+- takeScreenshot: new-written
+# the ⋯ menu's Listen
+- tapOn:
+    point: '76%,8%'
+- waitForAnimationToEnd
+- tapOn: 'Listen'
+- takeScreenshot: new-listening
+- waitForAnimationToEnd
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Etude.*'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'More for Etude'
+    timeout: 20000
+- takeScreenshot: new-library

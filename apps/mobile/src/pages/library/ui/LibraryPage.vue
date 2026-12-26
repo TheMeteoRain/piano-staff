@@ -598,6 +598,7 @@ function act(piece: Piece) {
 }
 const pieceMenu = (piece: Piece): PieceAction[] => [
   { icon: 'play', label: 'Practice', run: () => practise(piece) },
+  { icon: 'pencil', label: 'Edit', run: () => edit(piece.id) },
   ...(piece.stage === 'backlog'
     ? [
         {
@@ -655,6 +656,12 @@ const press = (piece: Piece) =>
 function practise(piece: Piece) {
   openPage('practice', props.frame, {
     props: { pieceId: piece.id, frame: props.frame },
+  })
+}
+/** Opens a score, or `new`, in the editor. */
+function edit(pieceId: string) {
+  openPage('editor', props.frame, {
+    props: { pieceId, frame: props.frame },
   })
 }
 // the piece whose details are open; kept while the dialog closes
@@ -1058,7 +1065,13 @@ const choose = () => importer.value?.choose()
       </StackLayout>
 
       <!-- a Page holds one view, so the sheets' anchors sit here -->
-      <ImportScore ref="importer" @imported="onImported" @open="practise" />
+      <ImportScore
+        ref="importer"
+        :write="!collectionId"
+        @imported="onImported"
+        @open="(piece: Piece) => edit(piece.id)"
+        @write="edit('new')"
+      />
       <ChoiceSheet v-model:open="moreOpen" :items="moreItems" />
       <ChoiceSheet v-model:open="sortOpen" title="Sort by" :items="sortItems" />
       <FilterSheet

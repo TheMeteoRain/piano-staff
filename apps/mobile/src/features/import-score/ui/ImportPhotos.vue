@@ -56,7 +56,13 @@ import {
   type PdfFile,
 } from '../model/photos'
 
+defineProps<{
+  /** offers Write from scratch too */
+  write?: boolean
+}>()
 const emit = defineEmits<{
+  /** Write from scratch: a new score in the editor */
+  write: []
   /** a score file was chosen */
   score: [file: ChosenFile]
   imported: [piece: Piece]
@@ -734,6 +740,15 @@ const OPTIONS: {
     run: () => void withReader('choose'),
   },
 ]
+const WRITE: (typeof OPTIONS)[number] = {
+  icon: 'pencil',
+  label: 'Write from scratch',
+  help: 'Start with empty measures in the editor',
+  run() {
+    close()
+    emit('write')
+  },
+}
 
 defineExpose({
   entry,
@@ -1196,7 +1211,7 @@ defineExpose({
       />
       <StackLayout v-if="state.kind === 'entry'" class="entry-rows">
         <GridLayout
-          v-for="option in OPTIONS"
+          v-for="option in write ? [...OPTIONS, WRITE] : OPTIONS"
           :key="option.label"
           columns="36, *, auto"
           class="entry-row"
