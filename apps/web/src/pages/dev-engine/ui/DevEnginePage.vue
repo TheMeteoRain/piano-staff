@@ -171,7 +171,7 @@ function toggleMute(part: Part) {
         </button>
         <button
           data-testid="metronome"
-          @click="player.setMetronome((metronome = !metronome))"
+          @click="player.setMetronome((metronome = !metronome) ? 'beat' : 'off')"
         >
           Metronome {{ metronome ? 'on' : 'off' }}
         </button>

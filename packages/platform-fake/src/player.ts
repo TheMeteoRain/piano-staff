@@ -1,10 +1,10 @@
-import type { LoopRange, Part, PlaybackScore, Player } from '@piano-staff/core'
+import type { LoopRange, Metronome, Part, PlaybackScore, Player } from '@piano-staff/core'
 
 export interface FakePlayer extends Player {
   /** Moves the clock forward by `ms` of real time while playing. */
   advance(ms: number): void
   readonly muted: ReadonlySet<Part>
-  readonly metronome: boolean
+  readonly metronome: Metronome
   readonly tempo: number
   readonly appSound: boolean
   /** the last count-in asked for, dropped by play, pause, stop and seek */
@@ -19,7 +19,7 @@ export function fakePlayer(): FakePlayer {
   let isPlaying = false
   let loop: LoopRange | null = null
   let tempo = 1
-  let metronome = false
+  let metronome: Metronome = 'off'
   let appSound = true
   let counting: { beats: number; beatMs: number } | undefined
   const muted = new Set<Part>()
@@ -52,7 +52,7 @@ export function fakePlayer(): FakePlayer {
     setTempo: (factor) => void (tempo = factor),
     setLoop: (range) => void (loop = range),
     setMuted: (part, on) => void (on ? muted.add(part) : muted.delete(part)),
-    setMetronome: (on) => void (metronome = on),
+    setMetronome: (clicks) => void (metronome = clicks),
     setAppSound: (on) => void (appSound = on),
     position: () => at,
     playing: () => isPlaying,

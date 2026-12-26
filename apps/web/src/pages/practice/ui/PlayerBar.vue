@@ -4,8 +4,7 @@
 // the tools. Tablet: the timeline across the top, transport and tools under
 // it, Sound last. Narrow (`phone`): timeline, transport with a round play button, then a 5-up
 // grid of tool tiles. One tool opens at a time: a 300px popover above its
-// button, or a bottom sheet on a phone (useOnPhone). The metronome needs no panel: its
-// button turns it on and off. Sound is an icon-only toggle (speaker or
+// button, or a bottom sheet on a phone (useOnPhone). Sound is an icon-only toggle (speaker or
 // speaker-off) that mutes everything the app plays from the piece. The
 // control a shortcut acts on (`pressed`) shows the press a click would.
 import { computed } from 'vue'
@@ -21,11 +20,12 @@ import { useOnPhone } from '@/shared/lib/on-phone'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
+import { CLICKS } from './clicks'
 import PracticeTimeline from './PracticeTimeline.vue'
 import ToolPanel from './ToolPanel.vue'
 import ToolPopover from './ToolPopover.vue'
 
-export type Tool = 'loop' | 'tempo' | 'hands'
+export type Tool = 'loop' | 'tempo' | 'hands' | 'metronome'
 /** The controls the practice shortcuts act on. */
 export type Control =
   'play' | 'sound' | 'previous' | 'next' | 'restart' | 'tempo' | 'loop'
@@ -89,7 +89,7 @@ const tools = computed(() => {
       id: 'metronome' as const,
       icon: 'metronome' as const,
       label: 'Metronome',
-      value: metronome ? 'On' : 'Off',
+      value: CLICKS.find((c) => c.value === metronome)!.label,
       active: false,
     },
   ]
@@ -103,9 +103,8 @@ const mark = (id: Control) => ({
 const DIP =
   'enabled:active:scale-[.92] data-pressed:scale-[.92]'
 
-function press(id: Tool | 'metronome') {
-  if (id === 'metronome') props.session.setMetronome(!props.state.metronome)
-  else open.value = open.value === id ? null : id
+function press(id: Tool) {
+  open.value = open.value === id ? null : id
 }
 
 // what every tool panel takes

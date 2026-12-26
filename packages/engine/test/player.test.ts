@@ -174,12 +174,12 @@ describe('smplrPlayer', () => {
   it('clicks once a beat however often the metronome and tempo change', async () => {
     const player = smplrPlayer('/samples', answer)
     await player.load(long)
-    player.setMetronome(true)
+    player.setMetronome('beat')
     player.play(0)
     for (let i = 0; i < 20; i++) {
       vi.advanceTimersByTime(130)
-      player.setMetronome(false)
-      player.setMetronome(true)
+      player.setMetronome('off')
+      player.setMetronome('beat')
       if (i % 5 === 0) player.setTempo(i % 10 ? 1 : 0.5)
     }
     expect(clicks.length).toBeGreaterThan(1)
@@ -192,14 +192,46 @@ describe('smplrPlayer', () => {
   it('stops clicking when the metronome is off and leaves the notes', async () => {
     const player = smplrPlayer('/samples', answer)
     await player.load(long)
-    player.setMetronome(true)
+    player.setMetronome('beat')
     player.play(0)
     vi.advanceTimersByTime(1500)
-    player.setMetronome(false)
+    player.setMetronome('off')
     const [clicked, notes] = [clicks.length, struck.length]
     vi.advanceTimersByTime(2000)
     expect(clicks.length).toBe(clicked)
     expect(struck.length).toBeGreaterThan(notes)
+  })
+
+  it.each([
+    ['measure', 4],
+    ['two', 2],
+    ['beat', 1],
+    ['half', 0.5],
+  ] as const)('clicks on each %s', async (on, apart) => {
+    const player = smplrPlayer('/samples', answer)
+    await player.load(long)
+    player.setMetronome(on)
+    player.play(0)
+    vi.advanceTimersByTime(8500)
+    const times = [...clicks].sort((a, b) => a - b)
+    expect(times.length).toBeGreaterThan(1)
+    for (const [i, t] of times.slice(1).entries())
+      expect(t - times[i]!).toBeCloseTo(apart, 1)
+  })
+
+  it('clicks steadily every 2 beats in measures of three', async () => {
+    const player = smplrPlayer('/samples', answer)
+    await player.load({
+      ...long,
+      beats: long.beats.map((b, i) => ({ ...b, downbeat: i % 3 === 0 })),
+    })
+    player.setMetronome('two')
+    player.play(0)
+    vi.advanceTimersByTime(8500)
+    const times = [...clicks].sort((a, b) => a - b)
+    expect(times.length).toBeGreaterThan(3)
+    for (const [i, t] of times.slice(1).entries())
+      expect(t - times[i]!).toBeCloseTo(2, 1)
   })
 
   it('keeps six sample requests in flight at a time', async () => {

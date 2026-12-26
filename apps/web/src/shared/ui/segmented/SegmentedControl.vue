@@ -46,7 +46,9 @@ const model = defineModel<string>({ required: true })
           ? wide
             ? 'w-10 pointer-coarse:w-11'
             : 'w-8 pointer-coarse:w-11'
-          : 'px-3',
+          : fill
+            ? 'px-1'
+            : 'px-3',
         'disabled:opacity-40',
         'data-[state=checked]:bg-accent-soft-solid data-[state=checked]:text-accent',
         'enabled:data-[state=unchecked]:pointer-fine:hover:bg-thumb enabled:data-[state=unchecked]:active:bg-thumb',

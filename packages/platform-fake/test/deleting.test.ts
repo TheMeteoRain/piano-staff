@@ -84,7 +84,7 @@ it('says what was deleted, and what deleting everything removes', () => {
     'Scheiden und Meiden was deleted',
   )
   expect(deletedLine([{ title: 'A' }, { title: 'B' }])).toBe(
-    '2 pieces were deleted',
+    '2 scores were deleted',
   )
   const line = (...n: [number, number, number, number]) =>
     deleteAllLine({
@@ -94,10 +94,10 @@ it('says what was deleted, and what deleting everything removes', () => {
       drills: n[3],
     })
   expect(line(3, 1, 2, 5)).toBe(
-    'This removes your 3 pieces, 1 collection, practice history, drill results and settings from this device. It can’t be undone.',
+    'This removes your 3 scores, 1 collection, practice history, drill results and settings from this device. It can’t be undone.',
   )
   expect(line(1, 0, 0, 0)).toBe(
-    'This removes your 1 piece and settings from this device. It can’t be undone.',
+    'This removes your 1 score and settings from this device. It can’t be undone.',
   )
   expect(line(0, 0, 0, 0)).toBe(
     'This removes your settings from this device. It can’t be undone.',

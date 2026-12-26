@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs'
+import type { Locator } from '@playwright/test'
 import { expect, test, type Page } from './test'
 import { countSounds } from './fake-midi'
 import {
@@ -1435,12 +1436,65 @@ test('the hands are worded by what the learner does', async ({ page }) => {
   )
 })
 
+/** Desktop and tablet: opens the top bar's ⋯ menu. */
+async function openMore(page: Page) {
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  return page.getByRole('menu')
+}
+/** Moves the mouse to a submenu's item as a hand does, and clicks it: the
+ * submenu closes under a pointer that jumps there. */
+async function clickAcross(page: Page, item: Locator) {
+  await settled(async () => (await item.boundingBox())?.x ?? 0)
+  const box = (await item.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 })
+  await item.click()
+}
+const breaksRow = async (page: Page) =>
+  (await openMore(page)).getByRole('menuitemcheckbox', { name: /^Page breaks/ })
+
+/** Sets what the metronome clicks on. */
+async function clickOn(page: Page, on: string) {
+  await page.getByTestId('tool-metronome').click()
+  await page.getByRole('radio', { name: on, exact: true }).click()
+  await page.getByTestId('tool-metronome').click()
+}
+
+test('the metronome clicks on measures, beats or half beats', async ({ page }) => {
+  await openPieceToPlay(page)
+  const tool = page.getByTestId('tool-metronome')
+  await expect(tool).toContainText('Off')
+  await tool.click()
+  const caption = page.getByTestId('metronome-caption')
+  const perMinute = async () => parseInt((await caption.textContent())!)
+  await page.getByRole('radio', { name: 'Beat', exact: true }).click()
+  await expect(tool).toContainText('Beat')
+  await expect(caption).toHaveText(/^\d+ clicks a minute$/)
+  const beats = await perMinute()
+  await page.getByRole('radio', { name: '½ beat' }).click()
+  expect(Math.abs((await perMinute()) - beats * 2)).toBeLessThan(2)
+  await page.getByRole('radio', { name: '2 beats' }).click()
+  expect(Math.abs((await perMinute()) * 2 - beats)).toBeLessThan(2)
+  await page.getByRole('radio', { name: 'Measure' }).click()
+  await expect(caption).toHaveText('Clicks on the first beat of each measure')
+  await page.getByRole('radio', { name: 'Off' }).click()
+  await expect(tool).toContainText('Off')
+})
+
+test('the cross beside the loop’s label removes the loop', async ({ page }) => {
+  await openPieceToPlay(page)
+  await page.keyboard.press('l')
+  await expect(page.getByTestId('loop-label')).toBeVisible()
+  await page.getByRole('button', { name: 'Remove the loop' }).click()
+  await expect(page.getByTestId('loop-label')).toHaveCount(0)
+  await expect(page.getByTestId('tool-loop')).toContainText('Off')
+})
+
 test('the Sound tool mutes the app and leaves the metronome', async ({
   page,
 }) => {
   const sounds = await countSounds(page)
   await openPieceToPlay(page)
-  await page.getByTestId('tool-metronome').click()
+  await clickOn(page, 'Beat')
   const sound = page.getByRole('button', { name: 'App sound' })
   await expect(sound).toHaveAttribute('aria-pressed', 'true')
   await expect(sound).toHaveAttribute(
@@ -1457,7 +1511,7 @@ test('the Sound tool mutes the app and leaves the metronome', async ({
     'true',
     { timeout: 60_000 },
   )
-  await page.getByTestId('tool-metronome').click()
+  await clickOn(page, 'Beat')
   const before = await sounds()
   await page.getByTestId('play').click()
   await expect
@@ -1500,13 +1554,13 @@ test('changing the layout keeps the playhead where it was on screen', async ({
   const head = page.getByTestId('playhead')
   const y = async () => (await head.boundingBox())!.y
   const before = await settled(y)
-  await page.getByTestId('page-breaks').click()
+  await (await breaksRow(page)).click()
   await expect(page.getByTestId('page-number').first()).toBeVisible({
     timeout: 60_000,
   })
   await laidOut(page)
   expect(Math.abs((await settled(y)) - before)).toBeLessThan(24)
-  await page.getByTestId('page-breaks').click()
+  await (await breaksRow(page)).click()
   await expect(page.getByTestId('page-number')).toHaveCount(0)
   await laidOut(page)
   expect(Math.abs((await settled(y)) - before)).toBeLessThan(24)
@@ -1607,17 +1661,15 @@ test('page breaks show the printed pages in Page layout, and are remembered', as
     async () =>
       (await page.locator('.score-page svg').first().boundingBox())!.width,
   )
-  const breaks = page.getByTestId('page-breaks')
-  await expect(breaks).toHaveAttribute('aria-pressed', 'false')
-  await expect(breaks).toHaveAttribute('title', 'Show page breaks · as printed')
+  let breaks = await breaksRow(page)
+  await expect(breaks).toHaveAttribute('aria-checked', 'false')
+  await page.keyboard.press('Escape')
   await expect(page.getByTestId('page-number')).toHaveCount(0)
   const head = page.locator('.score-page g.notehead').first()
   // the pages are being drawn again: there may be no note yet
   await expect.poll(async () => (await head.boundingBox())?.width ?? 0).toBeGreaterThan(0)
   const size = (await head.boundingBox())!.width
-  await breaks.click()
-  await expect(breaks).toHaveAttribute('aria-pressed', 'true')
-  await expect(breaks).toHaveAttribute('title', 'Hide page breaks')
+  await (await breaksRow(page)).click()
   // the music stays as large as without the breaks
   await expect(page.getByTestId('page-number').first()).toBeVisible()
   expect((await head.boundingBox())!.width).toBeCloseTo(size, 0)
@@ -1643,23 +1695,30 @@ test('page breaks show the printed pages in Page layout, and are remembered', as
   // the playhead is on the music
   await expect(page.getByTestId('playhead')).toBeVisible()
 
+  // the breaks are remembered, the layout isn't: a score opens as Page
+  await page.getByRole('radio', { name: 'Continuous' }).click()
   await page.reload()
-  await expect(page.getByTestId('page-number').first()).toBeVisible({
+  await expect(page.locator('.score-page svg').first()).toBeVisible({
     timeout: 60_000,
   })
-  await expect(breaks).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.getByRole('radio', { name: 'Page', exact: true }),
+  ).toBeChecked()
+  breaks = await breaksRow(page)
+  await expect(breaks).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
 
   // Continuous has no pages; Two pages always has them
   await page.getByRole('radio', { name: 'Continuous' }).click()
+  await breaksRow(page)
   await expect(breaks).toBeDisabled()
-  await expect(breaks).toHaveAttribute(
-    'title',
-    'Page breaks show in Page layout',
-  )
+  await expect(breaks).toContainText('Show in Page layout')
+  await page.keyboard.press('Escape')
   await expect(page.getByTestId('page-number')).toHaveCount(0)
   await page.getByRole('radio', { name: 'Two pages' }).click()
+  await breaksRow(page)
   await expect(breaks).toBeDisabled()
-  await expect(breaks).toHaveAttribute('aria-pressed', 'true')
+  await expect(breaks).toHaveAttribute('aria-checked', 'true')
 })
 
 test('phone: More holds zoom, the layout and a Page breaks switch, off in Continuous', async ({
@@ -1700,22 +1759,16 @@ test('Two pages is offered only where the sheet has room, else Page with breaks'
   await expect(
     page.getByRole('radio', { name: 'Page', exact: true }),
   ).toBeChecked()
-  await expect(page.getByTestId('page-breaks')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(await breaksRow(page)).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
   await expect(label.first()).toHaveText(/^Page 1 of \d+$/)
 
-  // room again: Two pages comes back, and stays chosen after a reload
+  // room again: Two pages comes back
   await page.setViewportSize({ width: 1180, height: 820 })
   await expect(page.getByRole('radio', { name: 'Two pages' })).toBeChecked()
-  await page.reload()
-  await expect(page.getByRole('radio', { name: 'Two pages' })).toBeChecked({
-    timeout: 60_000,
-  })
 })
 
-test('a piece on one page can’t use Two pages, and a saved Two pages shows its page', async ({
+test('a piece on one page can’t use Two pages, and opens as Page after a score that did', async ({
   page,
 }) => {
   await openPiece(page, 'long')
@@ -1729,12 +1782,8 @@ test('a piece on one page can’t use Two pages, and a saved Two pages shows its
   await expect(
     page.getByRole('radio', { name: 'Page', exact: true }),
   ).toBeChecked()
-  await expect(page.getByTestId('page-number')).toHaveText(['Page 1 of 1'])
+  await expect(page.getByTestId('page-number')).toHaveCount(0)
   await expect(page.getByTestId('spread')).toHaveCount(0)
-  // the Two pages choice is kept for longer pieces
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).toContain(
-    'two-pages',
-  )
 })
 
 test('Two pages turns with the playhead, and by hand with PageDown and the wheel', async ({
@@ -1908,27 +1957,56 @@ test('the end of the piece offers Mark as done; reaching it alone moves nothing'
   await expect(player(page)).toContainText(/Measure \d+ of 8/)
 })
 
-test('desktop: the stage button moves the piece', async ({ page }) => {
+test('desktop: Move to in the ⋯ menu moves the score', async ({ page }) => {
   await openPiece(page, 'short')
   await page.getByTestId('score').click()
-  await page.getByRole('button', { name: 'Move to: Learning' }).click()
-  const menu = page.getByRole('menu')
-  await expect(menu).toContainText('Move to')
+  const move = (await openMore(page)).getByRole('menuitem', { name: /^Move to/ })
+  await expect(move).toContainText('Learning')
+  await move.click()
   await expect(
-    menu.getByRole('menuitemcheckbox', { name: 'Learning' }),
+    page.getByRole('menuitemcheckbox', { name: 'Learning' }),
   ).toHaveAttribute('aria-checked', 'true')
-  await menu.getByRole('menuitemcheckbox', { name: 'Backlog' }).click()
-  await expect(page.getByTestId('stage-toast')).toContainText(
-    'short moved to Backlog',
-  )
-  await page
-    .getByTestId('stage-toast')
-    .getByRole('button', { name: 'Undo' })
-    .click()
-  await expect(
-    page.getByRole('button', { name: 'Move to: Learning' }),
-  ).toBeVisible()
+  await clickAcross(page, page.getByRole('menuitemcheckbox', { name: 'Backlog' }))
+  const toast = page.getByTestId('stage-toast')
+  await expect(toast).toContainText('short moved to Backlog')
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await openMore(page)
+  await expect(move).toContainText('Learning')
 })
+
+for (const [name, width] of [
+  ['desktop', 1180],
+  ['phone', 390],
+] as const)
+  test(`${name}: Add to collection in the ⋯ menu puts the score in a new collection, and takes it out`, async ({
+    page,
+  }) => {
+    await openPiece(page, 'short')
+    await page.setViewportSize({ width, height: 844 })
+    await page.getByTestId('score').click()
+    const open = async () => {
+      await page.getByRole('button', { name: 'More', exact: true }).click()
+      await page
+        .getByRole(name === 'phone' ? 'button' : 'menuitem', { name: /^Add to collection/ })
+        .click()
+    }
+    await open()
+    await clickAcross(
+      page,
+      page.getByRole(name === 'phone' ? 'button' : 'menuitem', { name: 'New collection…' }),
+    )
+    const dialog = page.getByRole('dialog', { name: 'New collection' })
+    await dialog.getByRole('textbox').fill('Recital')
+    await dialog.getByRole('button', { name: /^Create/ }).click()
+    await expect(dialog).toBeHidden()
+    await open()
+    const row = page.getByRole(name === 'phone' ? 'checkbox' : 'menuitemcheckbox', {
+      name: 'Recital',
+    })
+    await expect(row).toHaveAttribute('aria-checked', 'true')
+    await clickAcross(page, row)
+    await expect(row).toHaveAttribute('aria-checked', 'false')
+  })
 
 test('phone: More’s Move to row opens the Move to sheet', async ({ page }) => {
   await openPiece(page, 'short')
@@ -1976,7 +2054,7 @@ for (const [name, width, height] of [
       while (await increase.isEnabled()) await increase.click()
       await more.getByRole('button', { name: 'Done' }).click()
     } else {
-      await page.getByTestId('page-breaks').click()
+      await (await breaksRow(page)).click()
       const increase = page
         .getByRole('group', { name: 'Zoom' })
         .getByRole('button', { name: 'Increase' })

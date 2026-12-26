@@ -7,6 +7,8 @@ import {
   type SmplrPreset,
 } from 'smplr'
 import type {
+  Beat,
+  Metronome,
   LoopRange,
   NoteSound,
   Part,
@@ -39,6 +41,41 @@ function clickNoise(context: BaseAudioContext) {
 
 /** A short unpitched tick of filtered noise, so it sits under the music
  * instead of sounding like a note; the downbeat is brighter and louder. */
+const CLICKS: string[] & Exclude<Metronome, 'off'>[] = [
+  'measure',
+  'two',
+  'beat',
+  'half',
+]
+
+/** When each metronome choice clicks, and on what. */
+function clicksOf(beats: Beat[]) {
+  const click = (b: Beat) => ({
+    note: b.downbeat ? 'downbeat' : 'beat',
+    ms: b.timeMs,
+  })
+  // every other beat, from the first of a measure with an even number of
+  // them; measures of three go on alternating, so the clicks stay steady
+  let k = 0
+  const two = beats.filter((b, i) => {
+    if (b.downbeat) {
+      const next = beats.findIndex((other, j) => j > i && other.downbeat)
+      if (((next < 0 ? beats.length : next) - i) % 2 === 0) k = 0
+    }
+    return k++ % 2 === 0
+  })
+  const halves = beats.slice(1).map((b, i) => ({
+    note: 'half',
+    ms: (beats[i]!.timeMs + b.timeMs) / 2,
+  }))
+  return {
+    measure: beats.filter((b) => b.downbeat).map(click),
+    two: two.map(click),
+    beat: beats.map(click),
+    half: [...beats.map(click), ...halves].sort((a, b) => a.ms - b.ms),
+  }
+}
+
 function clickInstrument(
   context: AudioContext,
   destination: AudioNode = context.destination,
@@ -58,7 +95,7 @@ function clickInstrument(
       band.type = 'bandpass'
       band.frequency.value = accent ? 3200 : 2200
       const gain = context.createGain()
-      gain.gain.setValueAtTime(accent ? 1.6 : 1, time)
+      gain.gain.setValueAtTime(accent ? 1.6 : note === 'half' ? 0.4 : 1, time)
       gain.gain.exponentialRampToValueAtTime(0.0001, time + CLICK_S)
       source.connect(band).connect(gain).connect(destination)
       source.start(time)
@@ -304,7 +341,7 @@ export function smplrPlayer(
   let pieceEnd = 0
   // the loop the sequencer goes back at, when playback started before its end
   let looping: LoopRange | null = null
-  let metronome = false
+  let metronome: Metronome = 'off'
   let appSound = true
   // the smoothed clock (see smoothMs)
   let anchorMs = 0
@@ -427,9 +464,10 @@ export function smplrPlayer(
     if (seq) armLoop(seq.state === 'playing' ? smoothMs() : pausedAt)
   }
   const applyMutes = () => {
-    for (const id of [...PARTS, 'metronome']) {
-      const off = id === 'metronome' ? !metronome : !appSound || muted.has(id)
-      if (off) seq?.muteTrack(id)
+    const off = (id: string) =>
+      CLICKS.includes(id) ? id !== metronome : !appSound || muted.has(id)
+    for (const id of [...PARTS, ...CLICKS]) {
+      if (off(id)) seq?.muteTrack(id)
       else seq?.unmuteTrack(id)
     }
   }
@@ -468,11 +506,13 @@ export function smplrPlayer(
             }))
           s.addTrack(track(instrument), notes, { id: part })
         }
-        const clicks = score.beats.map((b) => ({
-          note: b.downbeat ? 'downbeat' : 'beat',
-          at: toTicks(b.timeMs),
-        }))
-        s.addTrack(track(clickInstrument(ctx)), clicks, { id: 'metronome' })
+        const clicks = clicksOf(score.beats)
+        for (const id of CLICKS)
+          s.addTrack(
+            track(clickInstrument(ctx)),
+            clicks[id].map(({ note, ms }) => ({ note, at: toTicks(ms) })),
+            { id },
+          )
         pieceEnd = s.loopEnd
         s.on('end', () => {
           if (seq === s) pausedAt = 0
@@ -537,17 +577,17 @@ export function smplrPlayer(
       else muted.delete(part)
       applyMutes()
     },
-    setMetronome(on: boolean) {
-      metronome = on
+    setMetronome(clicks: Metronome) {
+      metronome = clicks
       applyMutes()
-      if (counting) counting.gain.value = on ? 1 : 0
+      if (counting) counting.gain.value = clicks === 'off' ? 0 : 1
     },
     countIn(beats: number, beatMs: number) {
       if (!context) return
       void context.resume()
       dropCountIn()
       counting = context.createGain()
-      counting.gain.value = metronome ? 1 : 0
+      counting.gain.value = metronome === 'off' ? 0 : 1
       counting.connect(context.destination)
       const click = clickInstrument(context, counting)
       for (let i = 0; i < beats; i++)

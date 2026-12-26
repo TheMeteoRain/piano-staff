@@ -27,6 +27,8 @@ export interface MenuItem {
   icon: IconName
   label: string
   disabled?: boolean
+  /** a setting, on (a check at the end) or off */
+  checked?: boolean
   /** a divider goes before it */
   group?: boolean
   warn?: boolean
@@ -51,6 +53,8 @@ const props = defineProps<{
   items: MenuItem[]
   /** the phone header's 44px button, opening a 260px menu */
   large?: boolean
+  /** a bar's 40px button (44px on touch) */
+  bar?: boolean
   /** a borderless 36px button beside a title */
   plain?: boolean
   /** the menu's width in place of 210px (a collection row's is 220px) */
@@ -58,7 +62,7 @@ const props = defineProps<{
   /** no button: it opens through `openAt` */
   pointer?: boolean
 }>()
-const open = ref(false)
+const open = defineModel<boolean>('open', { default: false })
 
 const place = shallowRef<{ getBoundingClientRect: () => DOMRect }>()
 /** draws the menu anew, with the focus in it, when it moves while open */
@@ -110,12 +114,14 @@ function choose(e: Event, choice: Choice) {
         'grid shrink-0 place-items-center rounded-control border border-hair bg-card text-ink transition-colors duration-150 pointer-fine:hover:border-hair-strong pointer-fine:hover:bg-card-hover data-[state=open]:border-hair-strong data-[state=open]:bg-thumb',
         large
           ? 'size-11'
+          : bar
+            ? 'size-10 pointer-coarse:size-11'
           : plain
             ? 'size-9 border-transparent bg-transparent text-ink-2 pointer-coarse:size-11 data-[state=open]:border-transparent data-[state=open]:bg-accent-soft pointer-fine:hover:border-transparent pointer-fine:hover:bg-accent-soft'
             : 'size-8 shadow-rest pointer-coarse:size-11',
       ]"
     >
-      <Icon name="ellipsis" :size="large ? 18 : 16" />
+      <Icon name="ellipsis" :size="large || bar ? 18 : 16" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
@@ -174,6 +180,8 @@ function choose(e: Event, choice: Choice) {
           </DropdownMenuSub>
           <DropdownMenuItem
             v-else
+            :role="item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
+            :aria-checked="item.checked"
             :disabled="item.disabled"
             :class="[
               'group flex cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-control font-medium outline-none data-disabled:cursor-default data-disabled:opacity-40',
@@ -195,6 +203,7 @@ function choose(e: Event, choice: Choice) {
                 item.hint
               }}</span>
             </span>
+            <Icon v-if="item.checked" name="check" :size="16" class="text-accent" />
             <kbd
               v-if="item.key"
               class="inline-flex h-5 items-center rounded-xs border border-hair-strong bg-thumb px-[5px] font-sans text-tab font-semibold text-ink-2 pointer-coarse:hidden"

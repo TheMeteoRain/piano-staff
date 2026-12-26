@@ -168,7 +168,7 @@ export function useRecording(session: {
     if (phase.value !== 'counting') return
     player.setLoop(null)
     player.setTempo(tempo.value)
-    player.setMetronome(true)
+    player.setMetronome('beat')
     player.setAppSound(false)
     fromMs = startMs(s, caret, playback)
     player.seek(fromMs)
@@ -236,7 +236,7 @@ export function useRecording(session: {
     cancelAnimationFrame(frame)
     player.stop()
     player.setAppSound(true)
-    player.setMetronome(false)
+    player.setMetronome('off')
     player.setTempo(1)
   }
 

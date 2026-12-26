@@ -1,18 +1,19 @@
 <script setup lang="ts">
 // The floating top bar (DESIGN.md, Practice is immersive): back, the title
-// with "Measure n of N", Edit (opens the editor at that measure), the stage
-// button (a flag opening the Move to menu), the centred Sheet | Falling notes toggle, zoom,
-// the layout (Page, Two pages where there is room, Continuous; icons only
-// when it has three), the page breaks toggle and pin. Tablet keeps it in one
-// row with an icon back button and an icon-only layout; narrow (`phone`) it shows
-// back, the title, the icon-only toggle and More (the `more` slot), which holds zoom, the
-// layout, page breaks and Edit this piece. A score of Shared that isn't in the
-// Library (no `stage`) has Add to library in place of Edit and the stage button.
+// with "Measure n of N", the centred Sheet | Falling notes toggle, zoom, the
+// layout (Page, Two pages where there is room, Continuous; icons only when it
+// has three), the pin and More at the end: Edit (opens the editor at that
+// measure), Move to, Add to collection and Page breaks. Tablet keeps it in one row
+// with an icon back button and an icon-only layout; narrow (`phone`) it shows
+// back, the title, the icon-only toggle and its own More (the `more` slot),
+// which holds zoom and the layout too. A score of Shared that isn't in the
+// Library (no `stage`) has Add to library, and no Edit or Move to.
 import { computed } from 'vue'
 import type { SheetLayout } from '@piano-staff/core'
 import { Button } from '@/shared/ui/button'
-import { ChoiceMenu, type Choice } from '@/shared/ui/choice'
+import type { Choice } from '@/shared/ui/choice'
 import { Icon } from '@/shared/ui/icon'
+import { MoreMenu, type MenuItem } from '@/shared/ui/more-menu'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { Stepper } from '@/shared/ui/stepper'
 
@@ -33,6 +34,8 @@ const props = defineProps<{
   /** the piece's stage, and the stages to move it to */
   stage?: string
   stages: Choice[]
+  /** the Add to collection checklist */
+  collections: Choice[]
   adding?: boolean
   addFailed?: boolean
 }>()
@@ -48,6 +51,7 @@ const view = defineModel<PracticeView>('view', { required: true })
 const zoom = defineModel<number>('zoom', { required: true })
 const layout = defineModel<SheetLayout>('layout', { required: true })
 const pinned = defineModel<boolean>('pinned', { required: true })
+const menuOpen = defineModel<boolean>('menuOpen', { required: true })
 
 const VIEWS = [
   { value: 'sheet', label: 'Sheet', icon: 'music' as const },
@@ -79,6 +83,41 @@ const layouts = computed(() =>
       )
     : LAYOUTS.filter((l) => l.value !== 'two-pages'),
 )
+const menu = computed<MenuItem[]>(() => [
+  ...(props.stage
+    ? [
+        { icon: 'pencil' as const, label: 'Edit', key: 'E', run: () => emit('edit') },
+        { icon: 'folder-input' as const, label: 'Move to', value: props.stage, sub: props.stages },
+        {
+          icon: 'bookmark' as const,
+          label: 'Add to collection',
+          sub: props.collections,
+          subWidth: 250,
+          checklist: true,
+        },
+      ]
+    : []),
+  // the page breaks belong to Page: on for good with Two pages, off with
+  // Continuous
+  ...(view.value === 'sheet'
+    ? [
+        {
+          icon: 'square-split-vertical' as const,
+          label: 'Page breaks',
+          group: !!props.stage,
+          checked: props.pageBreaks,
+          disabled: layout.value !== 'page',
+          hint:
+            layout.value === 'continuous'
+              ? 'Show in Page layout'
+              : layout.value === 'two-pages'
+                ? 'Always shown with Two pages'
+                : undefined,
+          run: () => emit('pageBreaks'),
+        },
+      ]
+    : []),
+])
 const percent = (z: number) => `${z}%`
 </script>
 
@@ -149,28 +188,6 @@ const percent = (z: number) => `${z}%`
       class="shrink-0"
       @press="emit('add')"
     />
-    <Button
-      v-if="mode !== 'phone' && stage"
-      kind="icon-plain"
-      icon="pencil"
-      label="Edit this score"
-      title="Edit this score · E"
-      @press="emit('edit')"
-    />
-    <ChoiceMenu
-      v-if="mode !== 'phone' && stage"
-      :items="stages"
-      title="Move to"
-      align="start"
-    >
-      <Button
-        kind="icon"
-        icon="folder-input"
-        :label="`Move to: ${stage}`"
-        :title="`Move to: ${stage}`"
-        class="data-[state=open]:border-accent data-[state=open]:bg-accent-soft data-[state=open]:text-accent"
-      />
-    </ChoiceMenu>
     <SegmentedControl
       v-model="viewModel"
       :items="VIEWS"
@@ -200,40 +217,13 @@ const percent = (z: number) => `${z}%`
         :wide="twoPages"
         aria-label="Layout"
       />
-      <!-- the page breaks belong to Page: on for good with Two pages, off
-           with Continuous -->
-      <button
-        v-if="view === 'sheet'"
-        type="button"
-        :aria-pressed="pageBreaks"
-        aria-label="Page breaks"
-        :disabled="layout !== 'page'"
-        :title="
-          layout === 'continuous'
-            ? 'Page breaks show in Page layout'
-            : layout === 'two-pages'
-              ? 'Two pages always shows the page breaks'
-              : pageBreaks
-                ? 'Hide page breaks'
-                : 'Show page breaks · as printed'
-        "
-        :class="[
-          'grid size-10 shrink-0 place-items-center rounded-control border transition-colors duration-150 disabled:opacity-40 pointer-coarse:size-11',
-          pageBreaks
-            ? 'border-accent bg-accent-soft-solid text-accent'
-            : 'border-hair bg-card text-ink enabled:pointer-fine:hover:border-hair-strong enabled:pointer-fine:hover:bg-card-hover',
-        ]"
-        data-testid="page-breaks"
-        @click="emit('pageBreaks')"
-      >
-        <Icon name="square-split-vertical" :size="18" />
-      </button>
       <button
         type="button"
         :aria-pressed="pinned"
         aria-label="Keep the controls shown"
+        title="Keep the controls shown"
         :class="[
-          'grid size-10 shrink-0 place-items-center rounded-control border transition-colors duration-150',
+          'grid size-10 shrink-0 place-items-center rounded-control border transition-colors duration-150 pointer-coarse:size-11',
           pinned
             ? 'border-accent bg-accent-soft-solid text-accent'
             : 'border-hair bg-card text-ink pointer-fine:hover:border-hair-strong pointer-fine:hover:bg-card-hover',
@@ -242,6 +232,15 @@ const percent = (z: number) => `${z}%`
       >
         <Icon name="pin" :size="18" />
       </button>
+      <!-- nothing is in it for a score of Shared in the falling view -->
+      <MoreMenu
+        v-if="menu.length"
+        v-model:open="menuOpen"
+        bar
+        label="More"
+        :width="250"
+        :items="menu"
+      />
     </template>
   </header>
 </template>

@@ -16,6 +16,7 @@ import {
   PAPER_VIEW,
   type LoadedScore,
   type LoopRange,
+  type Metronome,
   type Part,
   type PlaybackScore,
   type SurfaceMarks,
@@ -450,7 +451,7 @@ export function practiceSheet(engrave: Promise<Engraver>) {
     setTempo: (factor: number) => player.setTempo(factor),
     setLoop: (range: LoopRange | null) => player.setLoop(range),
     setMuted: (part: Part, muted: boolean) => player.setMuted(part, muted),
-    setMetronome: (on: boolean) => player.setMetronome(on),
+    setMetronome: (clicks: Metronome) => player.setMetronome(clicks),
     setAppSound: (on: boolean) => player.setAppSound(on),
     countIn: (beats: number, beatMs: number) => player.countIn(beats, beatMs),
     /** Where the playhead is and whether it plays, for the app's clock. */

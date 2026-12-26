@@ -346,7 +346,11 @@ test('a piece of Shared is practised without adding it; adding it there keeps th
   await expect(page.locator('.score-page svg').first()).toBeVisible({ timeout: 60_000 })
   const add = page.getByRole('button', { name: 'Add to library' })
   await expect(add).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Edit this score' })).toHaveCount(0)
+  const more = page.getByRole('button', { name: 'More', exact: true })
+  await more.click()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Page breaks' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /^(Edit|Move to)/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   // what is known of it can be read, not edited
   await page.getByTitle('About this score').click()
   const about = page.getByRole('dialog', { name: 'About this score' })
@@ -360,7 +364,8 @@ test('a piece of Shared is practised without adding it; adding it there keeps th
   await page.keyboard.press('Space')
   await add.click()
   await expect(page).toHaveURL(/\/practice\/(?!shared)/)
-  await expect(page.getByRole('button', { name: 'Move to: Backlog' })).toBeVisible()
+  await more.click()
+  await expect(page.getByRole('menuitem', { name: /^Move to/ })).toContainText('Backlog')
   // the visit so far is kept with it
   const at = (await measure.textContent())!.match(/Measure (\d+)/)![1]
   const own = page.url()

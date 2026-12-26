@@ -1,4 +1,5 @@
 import type {
+  Metronome,
   LoadedScore,
   LoopRange,
   Part,
@@ -108,7 +109,7 @@ export function webViewScoreSurface(): ScoreSurface & {
       send('setLoop', range)
     },
     setMuted: (part: Part, muted: boolean) => send('setMuted', part, muted),
-    setMetronome: (on: boolean) => send('setMetronome', on),
+    setMetronome: (clicks: Metronome) => send('setMetronome', clicks),
     setAppSound: (on: boolean) => send('setAppSound', on),
     countIn: (beats: number, beatMs: number) => send('countIn', beats, beatMs),
     position() {

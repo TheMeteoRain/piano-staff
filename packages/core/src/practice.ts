@@ -1,4 +1,4 @@
-import type { LoopRange, Player } from './ports/player'
+import type { LoopRange, Metronome, Player } from './ports/player'
 import type { Measure, Part, PlaybackScore } from './score'
 import {
   CHORD_MS,
@@ -192,7 +192,7 @@ export interface PracticeState {
   hands: Hands
   /** the hands the app leaves silent, from `hands` and `wait` */
   muted: Record<Exclude<Part, 'other'>, boolean>
-  metronome: boolean
+  metronome: Metronome
   /** off: the app plays nothing of the piece (the metronome still clicks) */
   appSound: boolean
   /** the view keeps the playhead in sight; scrolling by hand turns it off,
@@ -218,7 +218,7 @@ export const initialPracticeState = (): PracticeState => ({
   tempo: 1,
   hands: 'both',
   muted: { rh: false, lh: false },
-  metronome: false,
+  metronome: 'off',
   appSound: true,
   follow: true,
   wait: false,
@@ -453,9 +453,9 @@ export function practice(
         player.play(state.positionMs)
       }
     },
-    setMetronome(on: boolean) {
-      state.metronome = on
-      player.setMetronome(on)
+    setMetronome(clicks: Metronome) {
+      state.metronome = clicks
+      player.setMetronome(clicks)
     },
     /** Off: the app plays nothing of the piece; the metronome stays. */
     setAppSound(on: boolean) {

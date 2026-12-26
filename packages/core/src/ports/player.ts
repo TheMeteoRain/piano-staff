@@ -1,5 +1,9 @@
 import type { Part, PlaybackScore } from '../score'
 
+/** What the metronome clicks on: each measure's first beat, every other
+ * beat, every beat, or every half beat too. */
+export type Metronome = 'off' | 'measure' | 'two' | 'beat' | 'half'
+
 export interface LoopRange {
   startMs: number
   endMs: number
@@ -16,8 +20,8 @@ export interface Player {
   setTempo(factor: number): void
   setLoop(range: LoopRange | null): void
   setMuted(part: Part, muted: boolean): void
-  /** Clicks every beat, accenting the first beat of each bar. */
-  setMetronome(on: boolean): void
+  /** The first beat of each bar is accented, half beats are softer. */
+  setMetronome(clicks: Metronome): void
   /** Clicks `beats` beats `beatMs` apart in real time from now, the first
    * accented, heard while the metronome is on (the lead-in's count-in);
    * play, pause, stop and seek drop the clicks still to come. */

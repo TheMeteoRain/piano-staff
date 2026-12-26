@@ -52,8 +52,6 @@ export interface PreferenceValues {
   /** practice: the app plays the piece; off, the learner hears only their
    * own keyboard (the metronome keeps its own switch) */
   appSound: boolean
-  /** practice: the sheet's layout */
-  sheetLayout: SheetLayout
   /** practice, Page layout: the music on printed pages, as Ctrl+P prints
    * it */
   pageBreaks: boolean
@@ -106,7 +104,6 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   noteSounds: true,
   useMidi: false,
   appSound: true,
-  sheetLayout: 'page',
   pageBreaks: false,
   exportFormats: 'pdf',
   exportImage: 'png',
@@ -147,7 +144,6 @@ export const PREFERENCE_RANGES: Record<
 const CHOICES: Partial<Record<PreferenceKey, readonly string[]>> = {
   theme: ['system', 'light', 'dark'],
   barNumbers: ['lines', 'every'],
-  sheetLayout: ['page', 'two-pages', 'continuous'],
   exportImage: ['png', 'svg'],
   notesSheetStaff: ['treble', 'bass', 'both'],
   notesSheetLook: ['quarter', 'whole'],

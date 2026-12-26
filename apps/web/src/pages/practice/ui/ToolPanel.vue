@@ -8,11 +8,12 @@ import type {
 } from '@piano-staff/core'
 import HandsTool from './HandsTool.vue'
 import LoopTool from './LoopTool.vue'
+import MetronomeTool from './MetronomeTool.vue'
 import TempoTool from './TempoTool.vue'
 import type { Tool } from './PlayerBar.vue'
 
 defineProps<{
-  tool: Tool | 'metronome'
+  tool: Tool
   session: Practice
   state: PracticeState
   draft: LoopBars
@@ -41,6 +42,14 @@ const emit = defineEmits<{ draft: [bars: LoopBars]; done: [] }>()
     :state="state"
     :marked="marked"
     :class="sheet && 'pb-2'"
+  />
+  <MetronomeTool
+    v-else-if="tool === 'metronome'"
+    :sheet="sheet"
+    :session="session"
+    :state="state"
+    :marked="marked"
+    @done="emit('done')"
   />
   <HandsTool
     v-else-if="tool === 'hands'"

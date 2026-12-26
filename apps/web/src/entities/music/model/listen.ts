@@ -47,7 +47,7 @@ export function useListen(ended: () => void = () => {}) {
       if (mine !== turn) return
       player.setLoop(null)
       player.setTempo(1)
-      player.setMetronome(false)
+      player.setMetronome('off')
       player.setAppSound(true)
       for (const p of PARTS) player.setMuted(p, false)
       player.play(0)

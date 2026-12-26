@@ -51,7 +51,8 @@ const emit = defineEmits<{ press: []; close: [] }>()
         side="top"
         :side-offset="14"
         :collision-padding="16"
-        class="z-40 w-[300px] rounded-card border border-hair bg-card p-4 text-ink shadow-raised outline-none data-[state=open]:animate-pop-in"
+        :class="tool.id === 'metronome' ? 'w-[340px]' : 'w-[300px]'"
+        class="z-40 rounded-card border border-hair bg-card p-4 text-ink shadow-raised outline-none data-[state=open]:animate-pop-in"
       >
         <slot />
         <PopoverArrow class="fill-card stroke-hair" :width="16" :height="8" />

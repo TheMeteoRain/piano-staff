@@ -132,17 +132,17 @@ describe('practice', () => {
   it('plays the chosen hand and sets the metronome on the player', async () => {
     const { player, p } = await session()
     p.setHands('rh')
-    p.setMetronome(true)
+    p.setMetronome('half')
     expect([...player.muted]).toEqual(['lh'])
-    expect(player.metronome).toBe(true)
+    expect(player.metronome).toBe('half')
     expect(p.state.muted).toEqual({ rh: false, lh: true })
   })
 
   it('turns the app sound off, leaving the metronome', async () => {
     const { player, p } = await session()
-    p.setMetronome(true)
+    p.setMetronome('half')
     p.setAppSound(false)
-    expect(player).toMatchObject({ appSound: false, metronome: true })
+    expect(player).toMatchObject({ appSound: false, metronome: 'half' })
     expect(p.state.appSound).toBe(false)
   })
 
@@ -187,7 +187,7 @@ describe('practice', () => {
     const { player, p } = await session()
     Object.assign(p.state, {
       tempo: 0.75,
-      metronome: true,
+      metronome: 'half',
       positionMs: 3000,
       hands: 'lh',
       appSound: false,

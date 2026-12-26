@@ -37,6 +37,7 @@ import {
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  collectionNames,
   barAt,
   loopLabel,
   loopWithin,
@@ -53,6 +54,7 @@ import {
   type PieceStage,
   type SheetLayout,
 } from '@piano-staff/core'
+import { collectionChoices, useCollections } from '@/features/collections'
 import { stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
 import { usePreference } from '@/shared/lib/preferences'
@@ -160,7 +162,8 @@ watch(
 // the phone starts smaller, so a line holds a few bars (staff space about 7px)
 const defaultZoom = shellWidth.value < RAIL_WIDTH ? 75 : 100
 const zoom = ref(defaultZoom)
-const sheetLayout = usePreference('sheetLayout')
+// not remembered: every score opens as Page
+const sheetLayout = ref<SheetLayout>('page')
 const pageBreaks = usePreference('pageBreaks')
 const pinned = ref(false)
 const tool = ref<Tool | null>(null)
@@ -626,10 +629,40 @@ function moveStage(to: PieceStage) {
   if (piece.value) void moveTo([piece.value], to)
 }
 const stages = computed(() => stageChoices(piece.value?.stage, moveStage))
-const stageSheet = ref(false)
-function openStageSheet() {
+const collections = useCollections()
+const collectionItems = computed(() =>
+  piece.value
+    ? collectionChoices(collections.list.value, [piece.value], collections.toggle)
+    : [],
+)
+/** the phone's More rows that open a list of choices */
+const moreRows = computed(() =>
+  piece.value
+    ? [
+        {
+          icon: 'folder-input' as const,
+          title: 'Move to',
+          value: `${stageLabel(piece.value.stage)} · ${STAGES.find((s) => s.value === piece.value!.stage)!.hint}`,
+          items: stages.value,
+          boxes: false,
+        },
+        {
+          icon: 'bookmark' as const,
+          title: 'Add to collection',
+          value:
+            collectionNames(collections.list.value, piece.value.id).join(', ') ||
+            'Not in a collection',
+          items: collectionItems.value,
+          boxes: true,
+        },
+      ]
+    : [],
+)
+/** the row whose sheet is open, by its title */
+const sheet = ref<string>()
+function openSheet(title: string) {
   more.value = false
-  stageSheet.value = true
+  sheet.value = title
 }
 
 function back() {
@@ -755,7 +788,8 @@ const waitPill = computed(
           :aria-busy="resizing || engravingNow"
           :class="[
             mode === 'phone'
-              ? 'pt-[max(48px,env(safe-area-inset-top))]'
+              ? // clear of the top bar, the first line's loop label too
+                'pt-[calc(max(8px,env(safe-area-inset-top))+64px)]'
               : 'pt-12',
             layout === 'page' && (mode === 'phone' ? 'pb-56' : 'pb-24'),
           ]"
@@ -919,10 +953,12 @@ const waitPill = computed(
           v-if="shown && named"
           :stage="piece && stageLabel(piece.stage)"
           :stages="stages"
+          :collections="collectionItems"
           v-model:view="view"
           v-model:zoom="zoom"
           v-model:layout="layoutModel"
           v-model:pinned="pinned"
+          v-model:menu-open="more"
           :title="named.title"
           :composer="named.composer"
           :adding="!!adding"
@@ -1012,31 +1048,35 @@ const waitPill = computed(
                   </span>
                   <Icon name="chevron-right" :size="18" class="text-ink-2" />
                 </button>
-                <component
-                  :is="onPhone ? 'div' : ChoiceMenu"
-                  v-if="piece"
-                  v-bind="onPhone ? { class: 'grid' } : { items: stages, title: 'Move to' }"
-                >
-                  <button
-                    type="button"
-                    class="-mx-1 flex items-center gap-3 rounded-control px-1 py-2.5 text-left active:bg-accent-soft"
-                    @click="onPhone && openStageSheet()"
+                <template v-if="piece">
+                  <component
+                    :is="onPhone ? 'div' : ChoiceMenu"
+                    v-for="row in moreRows"
+                    :key="row.title"
+                    v-bind="
+                      onPhone
+                        ? { class: 'grid' }
+                        : { items: row.items, title: row.title, boxes: row.boxes }
+                    "
                   >
-                    <span
-                      class="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent"
+                    <button
+                      type="button"
+                      class="-mx-1 flex items-center gap-3 rounded-control px-1 py-2.5 text-left active:bg-accent-soft"
+                      @click="onPhone && openSheet(row.title)"
                     >
-                      <Icon name="folder-input" :size="18" />
-                    </span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block text-body font-semibold">Move to</span>
-                      <span class="block text-meta text-ink-2"
-                        >{{ stageLabel(piece.stage) }} ·
-                        {{ STAGES.find((s) => s.value === piece!.stage)!.hint }}</span
+                      <span
+                        class="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent"
                       >
-                    </span>
-                    <Icon name="chevron-right" :size="18" class="text-ink-2" />
-                  </button>
-                </component>
+                        <Icon :name="row.icon" :size="18" />
+                      </span>
+                      <span class="min-w-0 flex-1">
+                        <span class="block text-body font-semibold">{{ row.title }}</span>
+                        <span class="block truncate text-meta text-ink-2">{{ row.value }}</span>
+                      </span>
+                      <Icon name="chevron-right" :size="18" class="text-ink-2" />
+                    </button>
+                  </component>
+                </template>
                 <Button
                   v-if="onPhone"
                   kind="ghost"
@@ -1250,10 +1290,14 @@ const waitPill = computed(
         @editor="editHere"
       />
       <ChoiceSheet
-        v-model:open="stageSheet"
-        title="Move to"
+        v-for="row in moreRows"
+        :key="row.title"
+        :open="sheet === row.title"
+        :title="row.title"
         :subtitle="piece?.title"
-        :items="stages"
+        :items="row.items"
+        :boxes="row.boxes"
+        @update:open="(open: boolean) => !open && (sheet = undefined)"
       />
     </template>
     <PrintScore :pages="printPages" />

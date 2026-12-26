@@ -66,7 +66,7 @@ const tiles = computed(() => {
       id: 'metronome',
       icon: 'metronome',
       label: 'Metronome',
-      value: metronome ? 'On' : 'Off',
+      value: metronome === 'off' ? 'Off' : 'On',
       active: false,
     },
   ] as {
@@ -79,7 +79,8 @@ const tiles = computed(() => {
 })
 
 function press(id: Tool | 'metronome') {
-  if (id === 'metronome') props.session.setMetronome(!props.state.metronome)
+  if (id === 'metronome') 
+    props.session.setMetronome(props.state.metronome === 'off' ? 'beat' : 'off')
   else emit('open', id)
 }
 // one pressed state per tile, the sound tile last

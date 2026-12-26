@@ -114,6 +114,7 @@ import type {
   SheetLineBox,
   SheetRangeBox,
 } from '../model/caret'
+import { Icon } from '@/shared/ui/icon'
 import { boxIn, lineEnds, liftMark, markAt } from './sheet-marks'
 
 // a press becomes a drag past this distance
@@ -1584,11 +1585,11 @@ function nudge(e: KeyboardEvent, handle: 'playhead' | 'from' | 'to') {
     <div
       ref="content"
       :class="[
-        'relative',
+        'relative isolate',
         // pages draw their paper on a layer under the loop and the hovered
         // bar, which sit under the notes
         paper
-          ? 'isolate flex w-max min-w-full flex-col items-center px-6'
+          ? 'flex w-max min-w-full flex-col items-center px-6'
           : layout === 'continuous'
             ? 'h-full w-max'
             : 'mx-auto w-full',
@@ -1877,15 +1878,27 @@ function nudge(e: KeyboardEvent, handle: 'playhead' | 'from' | 'to') {
             v-if="i === 0"
             ref="loopLabel"
             :class="[
-              'absolute whitespace-nowrap text-accent',
+              'absolute flex items-center gap-1 whitespace-nowrap text-accent',
               phone
                 ? '-top-2 bg-card px-1.5 text-[13px] leading-[18px] font-semibold'
                 : '-top-2.5 rounded-sm bg-accent-soft-solid px-2.5 text-label leading-[22px] font-bold',
             ]"
             :style="{ left: `${labelFrom}px` }"
-            data-testid="loop-label"
-            >{{ loop.label }}</span
-          >
+            ><span data-testid="loop-label">{{ loop.label }}</span>
+            <!-- over the loop's end handle, which a short loop brings close -->
+            <button
+              v-if="state.loop"
+              type="button"
+              data-sheet-handle
+              aria-label="Remove the loop"
+              title="Remove the loop"
+              class="relative z-10 -mr-1 grid size-[18px] cursor-pointer place-items-center rounded-xs before:absolute before:-inset-1 pointer-coarse:before:-inset-[13px] pointer-fine:hover:bg-accent pointer-fine:hover:text-on-accent"
+              @pointerdown.stop
+              @click="session?.setLoop(null)"
+            >
+              <Icon name="x" :size="phone ? 14 : 12" />
+            </button>
+          </span>
         </div>
         <!-- the loop's ends: handles over the bracket's end caps -->
         <div

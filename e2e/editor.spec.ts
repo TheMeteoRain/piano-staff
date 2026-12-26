@@ -458,7 +458,8 @@ test('Edit on Practice opens the editor at the playhead’s measure', async ({
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByTestId('bar-readout')).toContainText('Measure 3')
-  await page.getByRole('button', { name: 'Edit this score' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Edit/ }).click()
   await expect(page.getByTestId('caret')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByTestId('status-line')).toContainText('Measure 3 · beat 1')
   // and the E key, from the start

@@ -590,7 +590,7 @@ export function useEditorSession(screen: () => PageView | undefined = () => unde
       // the practice settings never carry over: the whole piece, as written
       player.setLoop(null)
       player.setTempo(1)
-      player.setMetronome(false)
+      player.setMetronome('off')
       player.setAppSound(true)
       for (const part of ['rh', 'lh', 'other'] as const)
         player.setMuted(part, false)

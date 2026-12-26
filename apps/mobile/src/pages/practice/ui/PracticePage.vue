@@ -36,6 +36,7 @@ import {
   type LoopBars,
   type PieceStage,
   type SheetGesture,
+  type SheetLayout,
 } from '@piano-staff/core'
 import { StageToast, stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
@@ -134,7 +135,8 @@ watch(midi.disconnected, (gone) => {
 const DEFAULT_ZOOM = 75
 const zoom = ref(DEFAULT_ZOOM)
 // a phone has no room for Two pages: it shows as pages with their breaks
-const sheetLayout = usePreference('sheetLayout')
+// not remembered: every score opens as Page
+const sheetLayout = ref<SheetLayout>('page')
 const pageBreaks = usePreference('pageBreaks')
 const layout = computed<Layout>({
   get: () => (sheetLayout.value === 'continuous' ? 'continuous' : 'page'),

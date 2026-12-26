@@ -63,7 +63,7 @@ export async function cleanUpDeleted(
   for (const hash of files) await thumbnails?.remove(hash)
 }
 
-/** "Scheiden und Meiden was deleted", "2 pieces were deleted" */
+/** "Scheiden und Meiden was deleted", "2 scores were deleted" */
 export const deletedLine = (pieces: Pick<Piece, 'title'>[]) =>
   pieces.length === 1
     ? `${pieces[0]!.title} was deleted`
