@@ -104,6 +104,26 @@ test('records the time played on Progress', async ({ page }) => {
   await expect(page.getByText(/practised on 1 day/)).toBeVisible()
 })
 
+test('a tool’s button pressed again closes its panel', async ({ page }) => {
+  await openPieceToPlay(page)
+  const panel = page.locator('[data-reka-popper-content-wrapper]')
+  for (const tool of ['loop', 'tempo', 'hands', 'metronome']) {
+    await page.getByTestId(`tool-${tool}`).click()
+    await expect(panel).toBeVisible()
+    await page.getByTestId(`tool-${tool}`).click()
+    // closed, and it stays closed
+    await expect(panel).toHaveCount(0)
+    await page.waitForTimeout(200)
+    await expect(panel).toHaveCount(0)
+  }
+  // from one tool straight to another
+  await page.getByTestId('tool-loop').click()
+  await page.getByTestId('tool-hands').click()
+  await expect(
+    page.getByRole('radiogroup', { name: 'Hear' }).getByRole('radio'),
+  ).toHaveText(['Left', 'Both', 'Right'])
+})
+
 test('loops between measures', async ({ page }) => {
   await openPieceToPlay(page)
   await page.getByTestId('tool-loop').click()
@@ -448,6 +468,51 @@ test('with Get ready after a pause on, a resume counts in one measure', async ({
     Array.from({ length: counted.length }, (_, i) => counted.length - i),
   )
 })
+
+for (const view of ['Sheet', 'Falling notes'])
+  test(`an empty measure comes before every round of a loop: ${view}`, async ({
+    page,
+  }) => {
+    await openPieceToPlay(page)
+    await drag(page, await barPoint(page, 2), await barPoint(page, 3))
+    await page.mouse.up()
+    await page.getByTestId('tool-loop').click()
+    await page.getByRole('switch', { name: 'Empty measure first' }).click()
+    await page.keyboard.press('Escape')
+    await page.getByRole('radio', { name: view }).click()
+    await watchLeadIn(page)
+    await page.getByTestId('play').click()
+    // two for a moment, as the controls come or go
+    const pill = page.getByTestId('lead-in').first()
+    await expect(pill).toContainText('Get ready ·')
+    // two rounds, each counted down to 1 before the loop starts
+    await expect
+      .poll(async () => (await leadInSeen(page)).filter((t) => t === '-').length, {
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(1)
+    const rounds = (await leadInSeen(page)).join('').split('-')
+    expect(rounds[0]).toMatch(/^(4?3)?21$/)
+    expect(rounds[1]).toBe(rounds[0])
+    // paused in the empty measure, it stays there and goes on from there
+    await page.keyboard.press('r')
+    await expect(pill).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('play')).toHaveAccessibleName('Play')
+    await expect(pill).toBeVisible()
+    expect(await bar(page)).toBe(2)
+    // back to the start is the empty measure's start
+    await page.keyboard.press('r')
+    await expect(page.getByTestId('lead-in-beats').first()).toHaveText(rounds[0]![0]!)
+    await page.keyboard.press('Space')
+    await expect(pill).toHaveCount(0, { timeout: 10_000 })
+    // the choice is there next time
+    await page.reload()
+    await page.getByTestId('tool-loop').click()
+    await expect(
+      page.getByRole('switch', { name: 'Empty measure first' }),
+    ).toBeChecked()
+  })
 
 test('a loop going back to the start has no lead-in', async ({ page }) => {
   await openPieceToPlay(page)

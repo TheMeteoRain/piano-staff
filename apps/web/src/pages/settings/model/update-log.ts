@@ -12,6 +12,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
       'Notes on the staff has more to choose: which notes and names show, the range, and a printed sheet.',
       'The metronome can click on every measure, every 2 beats, every beat or every half beat.',
       'Remove a loop with the cross beside its label on the sheet.',
+      'A loop can start with an empty measure each time around, so you can get ready.',
       'An open score has Edit, Move to and Add to collection in its ⋯ menu, and always opens in the Page layout.',
       'The Library starts with all your scores. Messages show at the top left, and you can dismiss them.',
       'Everyone can create an account and sign in.',

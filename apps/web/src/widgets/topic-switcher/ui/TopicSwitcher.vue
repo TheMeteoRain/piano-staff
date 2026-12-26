@@ -7,7 +7,7 @@
 // popover under the button, a bottom sheet on a phone. The
 // default slot is the button's text (the topic's name by default). On touch
 // the button takes taps 44px tall, however small its text.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   PopoverAnchor,
@@ -15,6 +15,7 @@ import {
   PopoverPortal,
   PopoverRoot,
 } from 'reka-ui'
+import { ownPress } from '@/shared/lib/own-press'
 import {
   EXERCISE_MODES,
   TOPICS,
@@ -67,12 +68,15 @@ function pick(id: DrillId) {
   if (id === props.topic && chosen.value === props.mode) return
   void router.push(topicRoute(id, chosen.value as ExerciseMode))
 }
+const button = useTemplateRef('button')
+const onButton = ownPress(() => button.value)
 </script>
 
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverAnchor as-child>
       <button
+        ref="button"
         type="button"
         aria-haspopup="dialog"
         :aria-expanded="open"
@@ -99,6 +103,7 @@ function pick(id: DrillId) {
         :collision-padding="16"
         aria-label="Switch topic or mode"
         class="z-50 w-[300px] rounded-card border border-hair bg-card p-2 text-ink shadow-raised outline-none data-[state=open]:animate-pop-in"
+        @interact-outside="onButton"
       >
         <SegmentedControl
           v-model="chosen"

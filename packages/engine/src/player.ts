@@ -106,14 +106,17 @@ function clickInstrument(
 /** The instrument, starting each note of a sequencer run at most once per
  * pass: smplr's Sequencer, when its tempo changes, times the new tempo from
  * now while it has already scheduled up to 200 ms ahead, and slower it
- * schedules those notes again. A loop going back starts a new pass. */
+ * schedules those notes again. A loop going back starts a new pass. Notes
+ * `past` the playback's end stay silent: the Sequencer looks 200 ms ahead
+ * across it. */
 function oncePerPass(
   instrument: SequencerInstrument,
   started: Set<unknown>,
+  past: (noteId: unknown) => boolean,
 ): SequencerInstrument {
   return {
     start(e) {
-      if (started.has(e.noteId)) return
+      if (started.has(e.noteId) || past(e.noteId)) return
       started.add(e.noteId)
       return instrument.start(e)
     },
@@ -341,6 +344,8 @@ export function smplrPlayer(
   let pieceEnd = 0
   // the loop the sequencer goes back at, when playback started before its end
   let looping: LoopRange | null = null
+  // where, in ticks, playback stops at the end of a loop played once
+  let stopAt = Infinity
   let metronome: Metronome = 'off'
   let appSound = true
   // the smoothed clock (see smoothMs)
@@ -454,14 +459,29 @@ export function smplrPlayer(
   const armLoop = (fromMs: number) => {
     if (!seq) return
     const on = loop !== null && fromMs < loop.endMs
-    looping = on ? loop : null
-    seq.loop = on
+    const once = on && !!loop!.once
+    looping = on && !once ? loop : null
+    stopAt = once ? toTicks(loop!.endMs) : Infinity
+    seq.loop = on && !once
     seq.loopStart = on ? toTicks(loop!.startMs) : 0
     seq.loopEnd = on ? toTicks(loop!.endMs) : pieceEnd
   }
+  // what is scheduled already rings on, as it would after a seamless seek
+  const restartAt = (timeMs: number) => {
+    seq!.pause()
+    fresh()
+    armLoop(timeMs)
+    seq!.start(toTicks(timeMs))
+    reanchor(timeMs)
+  }
   const setLoop = (range: LoopRange | null) => {
     loop = range
-    if (seq) armLoop(seq.state === 'playing' ? smoothMs() : pausedAt)
+    if (!seq) return
+    const playing = seq.state === 'playing'
+    const at = playing ? smoothMs() : pausedAt
+    // near a stop the sequencer has already set the timer that ends its run
+    if (playing && stopAt < Infinity) restartAt(at)
+    else armLoop(at)
   }
   const applyMutes = () => {
     const off = (id: string) =>
@@ -489,14 +509,19 @@ export function smplrPlayer(
       fresh = () => {
         const s = Sequencer(ctx, { bpm: BASE_BPM * tempo, ppq: PPQ })
         const passes: Set<unknown>[] = []
-        const track = (sound: SequencerInstrument) => {
+        // a note without an id goes by its place in its track
+        const track = (sound: SequencerInstrument, notes: { at: number }[]) => {
           const started = new Set<unknown>()
           passes.push(started)
-          return oncePerPass(sound, started)
+          return oncePerPass(
+            sound,
+            started,
+            (id) => notes[id as number]!.at >= stopAt,
+          )
         }
         s.on('loop', () => passes.forEach((started) => started.clear()))
         for (const part of PARTS) {
-          const notes: SequencerNote[] = score.notes
+          const notes: (SequencerNote & { at: number })[] = score.notes
             .filter((n) => n.part === part)
             .map((n) => ({
               note: n.pitch,
@@ -504,15 +529,16 @@ export function smplrPlayer(
               duration: Math.max(1, toTicks(n.durationMs)),
               velocity: n.velocity,
             }))
-          s.addTrack(track(instrument), notes, { id: part })
+          s.addTrack(track(instrument, notes), notes, { id: part })
         }
         const clicks = clicksOf(score.beats)
-        for (const id of CLICKS)
-          s.addTrack(
-            track(clickInstrument(ctx)),
-            clicks[id].map(({ note, ms }) => ({ note, at: toTicks(ms) })),
-            { id },
-          )
+        for (const id of CLICKS) {
+          const notes = clicks[id].map(({ note, ms }) => ({
+            note,
+            at: toTicks(ms),
+          }))
+          s.addTrack(track(clickInstrument(ctx), notes), notes, { id })
+        }
         pieceEnd = s.loopEnd
         s.on('end', () => {
           if (seq === s) pausedAt = 0
@@ -550,16 +576,9 @@ export function smplrPlayer(
     seek(timeMs: number) {
       dropCountIn()
       pausedAt = timeMs
-      if (seq?.state === 'playing') {
-        // notes already scheduled ring on, as they would after a seamless seek
-        seq.pause()
-        fresh()
-        armLoop(timeMs)
-        seq.start(toTicks(timeMs))
-      } else {
-        armLoop(timeMs)
-        if (seq?.state === 'paused') seq.stop()
-      }
+      if (seq?.state === 'playing') return restartAt(timeMs)
+      armLoop(timeMs)
+      if (seq?.state === 'paused') seq.stop()
       reanchor(timeMs)
     },
     setTempo(factor: number) {
@@ -582,7 +601,7 @@ export function smplrPlayer(
       applyMutes()
       if (counting) counting.gain.value = clicks === 'off' ? 0 : 1
     },
-    countIn(beats: number, beatMs: number) {
+    countIn(beats: number, beatMs: number, sinceMs = 0) {
       if (!context) return
       void context.resume()
       dropCountIn()
@@ -591,17 +610,22 @@ export function smplrPlayer(
       counting.connect(context.destination)
       const click = clickInstrument(context, counting)
       for (let i = 0; i < beats; i++)
-        click.start({
-          note: i === 0 ? 'downbeat' : 'beat',
-          time: context.currentTime + (i * beatMs) / 1000,
-        })
+        if (i * beatMs >= sinceMs)
+          click.start({
+            note: i === 0 ? 'downbeat' : 'beat',
+            time: context.currentTime + (i * beatMs - sinceMs) / 1000,
+          })
     },
     setAppSound(on: boolean) {
       appSound = on
       applyMutes()
     },
     position() {
-      return seq?.state === 'playing' ? smoothMs() : pausedAt
+      if (seq?.state !== 'playing') return pausedAt
+      // the clock may run on until the stop at a loop's end is noticed
+      return stopAt < Infinity
+        ? Math.min(smoothMs(), toMs(stopAt) - 1)
+        : smoothMs()
     },
     playing() {
       return seq?.state === 'playing'

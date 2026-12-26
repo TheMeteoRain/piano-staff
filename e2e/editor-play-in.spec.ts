@@ -26,6 +26,10 @@ const notes = (page: Page) => page.locator('.score-page g.note')
  * at 100 is 2.4 s on the page's clock). */
 async function record(page: Page) {
   await page.getByTestId('play-it-in').click()
+  // pressed again it closes, and once more opens it
+  await page.getByTestId('play-it-in').click()
+  await expect(page.getByTestId('play-it-in-popover')).toHaveCount(0)
+  await page.getByTestId('play-it-in').click()
   await page.getByTestId('play-in-start').click()
   await expect(pill(page)).toContainText('Count-in')
   await expect(page.getByTestId('play-it-in')).toHaveAttribute('aria-pressed', 'true')

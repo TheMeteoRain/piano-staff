@@ -9,6 +9,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverAnchor } from 'reka-ui'
 import { maestroName, type Maestro } from '@piano-staff/core'
+import { ownPress } from '@/shared/lib/own-press'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Icon } from '@/shared/ui/icon'
 import MaestroList from './MaestroList.vue'
@@ -22,9 +23,7 @@ const props = defineProps<{
 const chosen = defineModel<number>({ required: true })
 const open = ref(false)
 const field = useTemplateRef('field')
-/** a press on the field is the field's own: it closes the list */
-const onField = (e: CustomEvent<{ originalEvent: Event }>) =>
-  field.value?.contains(e.detail.originalEvent.target as Node) && e.preventDefault()
+const onField = ownPress(() => field.value)
 const current = computed(() => props.maestros.find((m) => m.number === chosen.value))
 
 function pick(n: number) {

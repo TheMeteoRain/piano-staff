@@ -10,7 +10,7 @@
 // correct tint and ring, a pill above the hit line names them, and a wrong
 // key lights in ember while it is held.
 // Playback from the very start (and, with Get ready after a pause on, from
-// anywhere) first plays the lead-in measure (DESIGN.md, Lead-in measure):
+// anywhere, or every round of a loop) first plays the lead-in measure (DESIGN.md, Lead-in measure):
 // the lane runs a bar ahead of the playhead, empty and unnumbered, keys
 // unlit, and a pill above the hit line counts its beats down; at rest at
 // the start the lane waits at the lead-in's start.
@@ -40,8 +40,8 @@ import {
 } from '@piano-staff/core'
 import { Icon } from '@/shared/ui/icon'
 import { PianoKeyboard } from '@/shared/ui/piano-keyboard'
+import LeadInPill from './LeadInPill.vue'
 import WaitPill from './WaitPill.vue'
-import { vTick } from './tick'
 
 const props = defineProps<{
   score: LoadedScore
@@ -73,13 +73,6 @@ const lead = computed(() => leadIn(props.score.playback))
 const leadAhead = () =>
   props.state.leadInMs ||
   (!props.state.playing && props.state.positionMs === 0 ? lead.value.ms : 0)
-// read only while the pill shows, the lead-in at the held playhead
-const beatsLeft = computed(() =>
-  Math.ceil(
-    props.state.leadInMs /
-      leadIn(props.score.playback, props.state.positionMs).beatMs,
-  ),
-)
 const columns = computed(() => {
   const { low, high } = range.value
   const map = new Map<number, ReturnType<typeof keyColumn>>()
@@ -360,20 +353,12 @@ watch(() => props.mode, readColours)
           <Icon name="x" :size="16" />
         </button>
       </div>
-      <p
+      <LeadInPill
         v-if="state.leadInMs > 0"
-        class="absolute bottom-[68px] left-1/2 flex h-11 -translate-x-1/2 items-center gap-1.5 rounded-control border border-hair bg-card px-4 text-control font-semibold whitespace-nowrap text-ink shadow-raised"
-        role="status"
-        data-testid="lead-in"
-      >
-        Get ready ·
-        <span
-          v-tick="beatsLeft"
-          class="inline-block text-accent tabular-nums"
-          data-testid="lead-in-beats"
-          >{{ beatsLeft }}</span
-        >
-      </p>
+        :score="score.playback"
+        :state="state"
+        class="absolute bottom-[68px] left-1/2 -translate-x-1/2"
+      />
       <WaitPill
         v-else-if="state.waiting"
         :stop="state.waiting"

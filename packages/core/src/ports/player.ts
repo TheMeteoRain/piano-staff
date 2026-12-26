@@ -7,6 +7,9 @@ export type Metronome = 'off' | 'measure' | 'two' | 'beat' | 'half'
 export interface LoopRange {
   startMs: number
   endMs: number
+  /** playback stops at the end instead of going back, and nothing after it
+   * sounds: the session starts the next round itself */
+  once?: boolean
 }
 
 /** Plays a loaded score. Times are in score milliseconds at normal tempo. */
@@ -23,9 +26,10 @@ export interface Player {
   /** The first beat of each bar is accented, half beats are softer. */
   setMetronome(clicks: Metronome): void
   /** Clicks `beats` beats `beatMs` apart in real time from now, the first
-   * accented, heard while the metronome is on (the lead-in's count-in);
+   * accented, heard while the metronome is on (the lead-in's count-in),
+   * joined `sinceMs` (real time) after its first beat;
    * play, pause, stop and seek drop the clicks still to come. */
-  countIn(beats: number, beatMs: number): void
+  countIn(beats: number, beatMs: number, sinceMs?: number): void
   /** Off silences every note of the piece; the metronome keeps sounding. */
   setAppSound(on: boolean): void
   /** Current playhead, read from the audio clock. */

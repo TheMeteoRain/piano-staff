@@ -101,6 +101,45 @@ describe('smplrPlayer', () => {
     return player
   }
 
+  it('stops at the end of a loop played once, silent past it', async () => {
+    const note = (pitch: number, timeMs: number) => ({
+      pitch,
+      part: 'rh',
+      timeMs,
+      durationMs: 500,
+      velocity: 80,
+    })
+    const player = smplrPlayer('/samples', answer)
+    await player.load({
+      notes: [note(60, 0), note(62, 500), note(64, 1000), note(65, 1500)],
+      beats: [0, 500, 1000, 1500].map((timeMs) => ({ timeMs })),
+    } as unknown as PlaybackScore)
+    player.setMetronome('beat')
+    const loop = { startMs: 0, endMs: 1000 }
+    player.setLoop({ ...loop, once: true })
+    player.play(0)
+    vi.advanceTimersByTime(1100)
+    expect(player.playing()).toBe(false)
+    expect(struck.map((s) => s.note)).toEqual([60, 62])
+    expect(clicks).toHaveLength(2)
+    // made an ordinary loop just before its end, it goes round
+    player.play(0)
+    vi.advanceTimersByTime(900)
+    player.setLoop(loop)
+    vi.advanceTimersByTime(300)
+    expect(player.playing()).toBe(true)
+    // and without a loop the piece plays on
+    player.stop()
+    player.setLoop({ ...loop, once: true })
+    player.play(0)
+    vi.advanceTimersByTime(900)
+    player.setLoop(null)
+    struck.length = 0
+    vi.advanceTimersByTime(300)
+    expect(player.playing()).toBe(true)
+    expect(struck.map((s) => s.note)).toEqual([64])
+  })
+
   it('keeps playing after a stop and a quick restart near the end', async () => {
     const player = await nearTheEnd()
     player.stop()

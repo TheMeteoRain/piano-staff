@@ -23,9 +23,9 @@ const props = defineProps<{
 const emit = defineEmits<{ done: [] }>()
 
 const ITEMS = [
+  { value: 'lh', label: 'Left' },
   { value: 'both', label: 'Both' },
   { value: 'rh', label: 'Right' },
-  { value: 'lh', label: 'Left' },
 ]
 const hands = computed({
   get: () => props.state.hands,

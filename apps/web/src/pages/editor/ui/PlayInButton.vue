@@ -7,8 +7,9 @@
 // on-screen piano when no MIDI keyboard is connected, and Start. While it
 // counts in or records it takes the accent wash and border, and a press
 // stops.
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { PopoverAnchor, PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot } from 'reka-ui'
+import { ownPress } from '@/shared/lib/own-press'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { Stepper } from '@/shared/ui/stepper'
@@ -48,12 +49,15 @@ function start() {
   open.value = false
   emit('start')
 }
+const button = useTemplateRef('button')
+const onButton = ownPress(() => button.value)
 </script>
 
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverAnchor as-child>
       <button
+        ref="button"
         type="button"
         :aria-pressed="active"
         :aria-expanded="open"
@@ -80,6 +84,7 @@ function start() {
         :side-offset="12"
         :collision-padding="16"
         class="z-50 flex w-[300px] flex-col gap-4 rounded-card border border-hair bg-card p-4 text-ink shadow-raised outline-none data-[state=open]:animate-pop-in"
+        @interact-outside="onButton"
         data-testid="play-it-in-popover"
       >
         <p class="text-meta text-ink-2">

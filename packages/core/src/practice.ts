@@ -144,7 +144,7 @@ export const clampTempo = (factor: number) =>
     Math.max(TEMPO_MIN, Math.round(factor / TEMPO_STEP) * TEMPO_STEP),
   )
 
-/** The lead-in measure the falling view plays before playing from `atMs`
+/** The lead-in measure played before playing from `atMs`
  * (DESIGN.md, Lead-in measure): one bar of the meter of the measure at
  * `atMs`, in quarter-note beats as the metronome clicks them, at the written
  * tempo of that measure. A pickup bar (shorter than the bar after it) counts
@@ -230,8 +230,8 @@ export interface PracticeState {
   waitPaused: boolean
   /** where playback waits for the learner now */
   waiting: WaitStop | null
-  /** the lead-in still to play before the piece starts, in score ms; 0
-   * outside it */
+  /** the lead-in still to play before the music starts, in score ms; 0
+   * outside it. Kept while paused in a loop round's lead-in */
   leadInMs: number
 }
 
@@ -271,7 +271,9 @@ const SKIP_MS = 3
  * (the falling view), playback that starts at the piece's very start (and,
  * with the lead-in after a pause on, every Play) plays the lead-in measure
  * first, timed on `now` (real milliseconds) while the player counts it in;
- * the position holds meanwhile. `waitLeadMs` is how long (real time) before
+ * the position holds meanwhile. With the loop's lead-in on, in either view,
+ * every round of a loop starts with it too, and a pause during it or a restart
+ * holds there: `leadInMs` stays while paused, and Play goes on from it. `waitLeadMs` is how long (real time) before
  * a note wait mode stops: longer for a player reached through a bridge.
  */
 export function practice(
@@ -292,34 +294,61 @@ export function practice(
   let scrub: { resume: boolean } | undefined
   let leadInOn = false
   let leadInAfterPause = false
+  let loopLeadIn = false
   // the clock's reading when the lead-in was last counted down
   let leadInAt = 0
 
+  /** at the start of a loop whose rounds start with the lead-in */
+  const atRound = () =>
+    loopLeadIn &&
+    !!state.loop &&
+    state.positionMs === loopRange(score, state.loop).startMs
+
+  const applyLoop = () => {
+    const range = state.loop && loopRange(score, state.loop)
+    player.setLoop(range && loopLeadIn ? { ...range, once: true } : range)
+  }
+
+  /** Nothing is held of a loop round's lead-in away from its start. */
+  const dropHeld = () => {
+    if (!state.playing && !atRound()) state.leadInMs = 0
+  }
+
+  /** Plays the lead-in, or what a pause left of it. */
   function startLeadIn() {
     const lead = leadIn(score, state.positionMs)
+    const left = state.leadInMs || lead.ms
     player.pause()
     player.seek(state.positionMs)
-    state.leadInMs = lead.ms
+    state.leadInMs = left
     leadInAt = now()
     // shortcut: the clicks keep the tempo they started at; reschedule them
     // in setTempo if learners change the tempo during the lead-in
-    player.countIn(lead.beats, lead.beatMs / state.tempo)
+    player.countIn(
+      lead.beats,
+      lead.beatMs / state.tempo,
+      (lead.ms - left) / state.tempo,
+    )
   }
 
-  /** Plays from the position; after the lead-in when it is on, `play`
-   * allows it, and the position is the very start or the lead-in after a
-   * pause is on. */
+  /** Plays from the position; after the lead-in when `play` allows it and
+   * the position is a loop round's start or, with the lead-in on, the very
+   * start or anywhere after a pause. */
   function start(play: boolean) {
     waitFrom = state.positionMs
     state.playing = true
     state.follow = true
-    if (play && leadInOn && (state.positionMs === 0 || leadInAfterPause))
+    if (
+      play &&
+      (atRound() || (leadInOn && (state.positionMs === 0 || leadInAfterPause)))
+    )
       startLeadIn()
     else player.play(state.positionMs)
   }
 
   /** Moves the playhead; playback going on goes on from there, after the
-   * lead-in for a restart to the very start. */
+   * lead-in for a restart to the very start or a loop round's; paused, a
+   * restart rests at the start of the round's lead-in. */
   function moveTo(timeMs: number, restart = false) {
     state.positionMs = Math.max(0, Math.min(timeMs, score.durationMs))
     state.ended = false
@@ -327,13 +356,19 @@ export function practice(
     state.follow = true
     waitFrom = state.positionMs
     early = undefined
-    const held = !!state.waiting || state.leadInMs > 0
+    const held = state.playing && (!!state.waiting || state.leadInMs > 0)
     state.waiting = null
     state.leadInMs = 0
-    if (restart && state.playing && leadInOn && state.positionMs === 0)
+    if (
+      restart &&
+      state.playing &&
+      (atRound() || (leadInOn && state.positionMs === 0))
+    )
       return startLeadIn()
     player.seek(state.positionMs)
     if (held) player.play(state.positionMs)
+    else if (restart && !state.playing && atRound())
+      state.leadInMs = leadIn(score, state.positionMs).ms
   }
 
   const upcoming = () => {
@@ -379,7 +414,7 @@ export function practice(
       player.setMetronome(state.metronome)
       player.setAppSound(state.appSound)
       applyHands()
-      player.setLoop(state.loop && loopRange(score, state.loop))
+      applyLoop()
       player.seek(state.positionMs)
     },
 
@@ -394,6 +429,8 @@ export function practice(
       player.pause()
       state.playing = false
       state.waiting = null
+      // in a loop round's lead-in it holds there
+      if (state.leadInMs > 0 && atRound()) return
       state.leadInMs = 0
       state.positionMs = player.position()
     },
@@ -430,6 +467,7 @@ export function practice(
       if (scrub) return
       const resume = state.playing
       if (resume) session.pause()
+      state.leadInMs = 0
       scrub = { resume }
     },
     /** The learner let the playhead go: playback goes on from there if it
@@ -451,12 +489,13 @@ export function practice(
       }
       state.loop = bars
       const range = bars && loopRange(score, bars)
-      player.setLoop(range)
+      applyLoop()
       if (
         range &&
         (state.positionMs < range.startMs || state.positionMs >= range.endMs)
       )
-        moveTo(range.startMs)
+        moveTo(range.startMs, loopLeadIn && state.playing)
+      dropHeld()
     },
     setTempo(factor: number) {
       state.tempo = clampTempo(factor)
@@ -473,10 +512,16 @@ export function practice(
     setLeadIn(on: boolean, afterPause = false) {
       leadInOn = on
       leadInAfterPause = afterPause
-      if (!on && state.leadInMs > 0) {
+      if (!on && state.leadInMs > 0 && !atRound()) {
         state.leadInMs = 0
         player.play(state.positionMs)
       }
+    },
+    /** The lead-in measure before every round of a loop, in either view. */
+    setLoopLeadIn(on: boolean) {
+      loopLeadIn = on
+      applyLoop()
+      dropHeld()
     },
     setMetronome(clicks: Metronome) {
       state.metronome = clicks
@@ -573,7 +618,17 @@ export function practice(
         }
         return
       }
-      // the player stopped by itself: the piece ran out
+      // the player stopped by itself: at the end of a loop's round, which it
+      // had started in or before (its clock may read a little past the end),
+      // or the piece ran out
+      const range = state.loop && loopRange(score, state.loop)
+      if (range && Math.min(state.positionMs, waitFrom) < range.endMs) {
+        state.positionMs = waitFrom = range.startMs
+        early = undefined
+        if (loopLeadIn) startLeadIn()
+        else player.play(range.startMs)
+        return
+      }
       state.playing = false
       state.ended = true
       state.positionMs = score.durationMs

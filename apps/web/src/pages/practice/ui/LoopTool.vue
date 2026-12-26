@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The loop tool: which measures loop, set with steppers or from the playhead,
-// and a switch that starts and stops the loop. While the loop is off the
+// a switch that starts and stops the loop, and one for an empty measure
+// before every round. While the loop is off the
 // steppers choose the measures it will use. On the phone the sheet ends with
 // the transport, so the learner can play the loop without closing it.
 import { computed, ref, watch } from 'vue'
@@ -12,6 +13,7 @@ import {
   type PracticeState,
 } from '@piano-staff/core'
 import { Button } from '@/shared/ui/button'
+import { usePreference } from '@/shared/lib/preferences'
 import { Stepper } from '@/shared/ui/stepper'
 import { Switch } from '@/shared/ui/switch'
 
@@ -49,6 +51,8 @@ const on = computed({
   get: () => props.state.loop !== null,
   set: (value) => props.session.setLoop(value ? bars.value : null),
 })
+
+const leadIn = usePreference('loopLeadIn')
 </script>
 
 <template>
@@ -127,8 +131,33 @@ const on = computed({
             : (to = Math.max(playheadBar(), from))
         "
       >
-        {{ sheet ? 'Set at playhead' : 'At playhead' }}
+        At playhead
       </button>
+    </div>
+    <div
+      :class="[
+        'flex items-center justify-between gap-3 border-t border-hair pt-3',
+        sheet && 'pb-3',
+      ]"
+    >
+      <div class="min-w-0">
+        <p
+          :class="[
+            'font-semibold text-ink',
+            sheet ? 'text-body' : 'text-control',
+          ]"
+        >
+          Empty measure first
+        </p>
+        <p :class="['text-ink-2', sheet ? 'text-body' : 'text-meta']">
+          Time to get ready before each round
+        </p>
+      </div>
+      <Switch
+        v-model="leadIn"
+        :compact="!sheet"
+        aria-label="Empty measure first"
+      />
     </div>
     <div v-if="sheet" class="flex items-center gap-3 border-t border-hair pt-3">
       <Button

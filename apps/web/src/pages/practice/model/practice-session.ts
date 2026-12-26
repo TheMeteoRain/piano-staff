@@ -26,7 +26,7 @@ export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
  * piece's practice record saved whenever playback pauses and when the
  * screen closes, once the learner has played in this visit, with the time
  * playback played (waiting for the learner in wait mode included, the
- * falling view's lead-in measure not). A score of Shared that isn't in the
+ * lead-in measures not). A score of Shared that isn't in the
  * Library opens the same way (openShared) and saves nothing until it is
  * added (keepAs), which then keeps this visit.
  */
@@ -60,7 +60,8 @@ export function usePracticeSession() {
   // it plays (not during the lead-in)
   let playingSince: number | undefined
   const counting = () => state.playing && state.leadInMs === 0
-  // the time played before the piece was in the Library
+  // the time played and not saved yet: before a lead-in, or before the piece
+  // was in the Library
   let unsavedMs = 0
   let closed = false
 
@@ -191,8 +192,12 @@ export function usePracticeSession() {
   )
   watch(counting, (on) => {
     if (on) playingSince = Date.now()
-    // a restart's lead-in while playing: the time so far is counted
-    else if (state.playing) void save()
+    // a lead-in while playing: the time so far is counted, and saved with the
+    // next pause, as a loop may have one every few seconds
+    else if (state.playing && playingSince !== undefined) {
+      unsavedMs += Date.now() - playingSince
+      playingSince = undefined
+    }
   })
   watch(
     () => state.loop,

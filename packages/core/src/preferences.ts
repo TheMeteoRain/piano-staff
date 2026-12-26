@@ -37,6 +37,8 @@ export interface PreferenceValues {
   /** practice, falling notes: every Play from a pause first plays the
    * lead-in measure; off, only playback from the very start does */
   leadInAfterPause: boolean
+  /** practice: an empty measure before every round of a loop */
+  loopLeadIn: boolean
   /** note drills: seconds of pause after each answer */
   noteWaitSeconds: number
   /** drills: seconds to answer before the question counts as missed */
@@ -98,6 +100,7 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   ownPace: false,
   noteTravelSeconds: 3,
   leadInAfterPause: false,
+  loopLeadIn: false,
   noteWaitSeconds: 1,
   noteAnswerSeconds: 5,
   roundLength: ROUND_LENGTH,

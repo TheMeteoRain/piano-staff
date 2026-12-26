@@ -183,6 +183,10 @@ test('the switcher changes topic and mode', async ({ page }) => {
   await expect(
     menu.getByRole('button', { name: 'Treble clef' }),
   ).toHaveAttribute('aria-current', 'true')
+  // pressed again it closes, and once more opens it
+  await switcher.click()
+  await expect(menu).toHaveCount(0)
+  await switcher.click()
   await menu.getByRole('button', { name: 'Bass clef' }).click()
   await expect(page).toHaveURL(/\/exercises\/notes-bass\/cards$/)
   await expect(count(page)).toHaveText(

@@ -8,7 +8,8 @@ export interface FakePlayer extends Player {
   readonly tempo: number
   readonly appSound: boolean
   /** the last count-in asked for, dropped by play, pause, stop and seek */
-  readonly counting: { beats: number; beatMs: number } | undefined
+  readonly counting:
+    { beats: number; beatMs: number; sinceMs?: number } | undefined
 }
 
 /** Player with a manual clock and no sound. Loops and tempo behave like the
@@ -21,7 +22,7 @@ export function fakePlayer(): FakePlayer {
   let tempo = 1
   let metronome: Metronome = 'off'
   let appSound = true
-  let counting: { beats: number; beatMs: number } | undefined
+  let counting: FakePlayer['counting']
   const muted = new Set<Part>()
   return {
     async load(s) {
@@ -48,7 +49,8 @@ export function fakePlayer(): FakePlayer {
       at = timeMs
       counting = undefined
     },
-    countIn: (beats, beatMs) => void (counting = { beats, beatMs }),
+    countIn: (beats, beatMs, sinceMs) =>
+      void (counting = { beats, beatMs, ...(sinceMs && { sinceMs }) }),
     setTempo: (factor) => void (tempo = factor),
     setLoop: (range) => void (loop = range),
     setMuted: (part, on) => void (on ? muted.add(part) : muted.delete(part)),
@@ -62,7 +64,10 @@ export function fakePlayer(): FakePlayer {
       // or before it; after it, playback goes on
       const before = at
       at += ms * tempo
-      if (loop && before < loop.endMs && at >= loop.endMs)
+      if (loop?.once && before < loop.endMs && at >= loop.endMs) {
+        at = 0
+        isPlaying = false
+      } else if (loop && before < loop.endMs && at >= loop.endMs)
         at = loop.startMs + ((at - loop.startMs) % (loop.endMs - loop.startMs))
       if (at >= score.durationMs) {
         at = 0

@@ -89,6 +89,7 @@ import { useAddShared } from '@/widgets/browse'
 import { ScoreSheet } from '@/widgets/score-sheet'
 import FollowChip from './FollowChip.vue'
 import ShortcutPill from './ShortcutPill.vue'
+import LeadInPill from './LeadInPill.vue'
 import WaitPill from './WaitPill.vue'
 
 const SIDEBAR_WIDTH = 1100
@@ -157,6 +158,13 @@ watch(
   [view, session, leadInAfterPause],
   () =>
     session.value?.setLeadIn(view.value === 'falling', leadInAfterPause.value),
+  { immediate: true },
+)
+// an empty measure before every round of a loop, in both views
+const loopLeadIn = usePreference('loopLeadIn')
+watch(
+  [session, loopLeadIn],
+  () => session.value?.setLoopLeadIn(loopLeadIn.value),
   { immediate: true },
 )
 // the phone starts smaller, so a line holds a few bars (staff space about 7px)
@@ -725,7 +733,11 @@ const UNDER_READOUT = 'transition-opacity delay-150 duration-150'
 const midiOff = computed(
   () => shown.value && midi.disconnected.value && noticeDismissed.value,
 )
-// the sheet's wait pill sits above the bar while the controls show
+// the sheet's countdown and wait pill sit above the bar while the controls
+// show
+const leadInPill = computed(
+  () => shown.value && state.leadInMs > 0 && view.value === 'sheet',
+)
 const waitPill = computed(
   () => shown.value && !!state.waiting && view.value === 'sheet',
 )
@@ -844,7 +856,7 @@ const waitPill = computed(
           :wrong="wrongKeys"
         />
         <p
-          v-if="!state.playing && state.positionMs === 0"
+          v-if="!state.playing && state.positionMs === 0 && !state.leadInMs"
           class="absolute top-1/2 left-1/2 flex h-11 -translate-x-1/2 items-center gap-2 rounded-control border border-hair bg-card px-4 text-body font-medium whitespace-nowrap text-ink shadow-raised"
         >
           <template v-if="coarse">Tap Play to start</template>
@@ -883,6 +895,12 @@ const waitPill = computed(
             :label="touchLoop"
             class="h-[34px]!"
             data-testid="long-press-pill"
+          />
+          <LeadInPill
+            v-else-if="state.leadInMs > 0"
+            :score="score.playback"
+            :state="state"
+            class="h-8! px-3!"
           />
           <WaitPill v-else-if="state.waiting" :stop="state.waiting" />
           <StatusPill
@@ -1191,11 +1209,11 @@ const waitPill = computed(
           <FollowChip :side="followSide" @press="session?.startFollowing()" />
         </div>
         <div
-          v-if="midiOff || waitPill || (shown && (touchLoop || readout))"
+          v-if="midiOff || leadInPill || waitPill || (shown && (touchLoop || readout))"
           :class="[
             'pointer-events-none grid grid-cols-[1fr_auto_1fr] items-end gap-2 *:pointer-events-auto',
             // the pills stand 12px above the bar
-            (waitPill || touchLoop || readout) && 'mb-0.5',
+            (leadInPill || waitPill || touchLoop || readout) && 'mb-0.5',
           ]"
         >
           <div class="flex min-w-0">
@@ -1230,6 +1248,12 @@ const waitPill = computed(
               :label="touchLoop"
               :class="['h-[34px]!', readout?.on ? 'opacity-0' : UNDER_READOUT]"
               data-testid="long-press-pill"
+            />
+            <LeadInPill
+              v-else-if="leadInPill && score"
+              :score="score.playback"
+              :state="state"
+              :class="['h-8! px-3!', readout?.on ? 'opacity-0' : UNDER_READOUT]"
             />
             <WaitPill
               v-else-if="waitPill && state.waiting"
