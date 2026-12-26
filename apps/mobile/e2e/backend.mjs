@@ -1,5 +1,7 @@
 // A backend in memory for the account flow (apps/api's account, changes and
 // files routes, with one person at a time and any password but "wrong").
+// Google sends the browser straight back: with an account of its own, or, once
+// /google?as=link was asked, with one that has its email.
 // Run it beside the flow: `node e2e/backend.mjs`, with
 // `adb reverse tcp:5691 tcp:5691`. GET /reset starts afresh; GET
 // /other-device?name=X is another device adding a collection; GET /state says
@@ -7,13 +9,14 @@
 import { createServer } from 'node:http'
 
 const PORT = 5691
-let people, records, files, seq
+let people, records, files, seq, google
 const live = new Set()
 function reset() {
   people = new Map()
   records = new Map()
   files = new Map()
   seq = 0
+  google = 'new'
 }
 reset()
 
@@ -49,6 +52,8 @@ createServer(async (request, response) => {
   console.log(route)
 
   if (path === '/reset') return (reset(), say(200, {}))
+  if (path === '/google')
+    return ((google = url.searchParams.get('as')), say(200, {}))
   if (path === '/state')
     return say(200, {
       records: [...records.values()].map((r) => r.record),
@@ -76,7 +81,7 @@ createServer(async (request, response) => {
   }
 
   if (route === 'GET /account/options')
-    return say(200, { vendors: [], forgot: true })
+    return say(200, { vendors: ['google'], forgot: true })
   if (route === 'POST /account/register' || route === 'POST /account/sign-in') {
     const { email, password, name } = JSON.parse(body)
     if (password === 'wrong') return say(401, { error: 'wrong_password', left: 4 })
@@ -90,6 +95,25 @@ createServer(async (request, response) => {
     people.set(email, person)
     return enter(person)
   }
+  if (route === 'POST /account/app/with/google')
+    return say(200, { flow: 'f1', secret: 's1' })
+  if (route === 'GET /account/with/google') {
+    const query = google === 'link' ? 'sign-in=link-google&flow=f2' : 'code=c1'
+    response.writeHead(303, { location: `musicalsight://account?${query}` })
+    return response.end()
+  }
+  if (route === 'POST /account/app/arrive') {
+    const { secret, code } = JSON.parse(body)
+    if (secret !== 's1' || code !== 'c1')
+      return say(401, { error: 'not_signed_in' })
+    const person = { id: 'person-g', email: 'bo@example.com', name: 'Bo' }
+    people.set(person.email, person)
+    return enter(person)
+  }
+  if (route === 'GET /account/link')
+    return /link=f2/.test(request.headers.cookie ?? '')
+      ? say(200, { email: 'bo@example.com' })
+      : say(404, { error: 'nothing_to_link' })
   if (route === 'POST /account/sign-out') return say(200, {}, cookie(''))
   const person = people.get(session)
   if (route === 'POST /account/token')

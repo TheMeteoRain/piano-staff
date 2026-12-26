@@ -1,6 +1,8 @@
 import { inject, type InjectionKey } from 'nativescript-vue'
 import type {
   Account,
+  AccountErrorCode,
+  AccountLink,
   CollectionStore,
   DeviceData,
   DrillResults,
@@ -54,7 +56,7 @@ export interface Adapters {
   /** all the stores keep, deleted at once */
   data: DeviceData
   /** the optional sync account, and what keeps this phone the same as it */
-  account: Account
+  account: PhoneAccount
   sync: NonNullable<Syncing['sync']>
   keepAwake: KeepAwake
   /** Keeps native motion at the full frame rate until release(). */
@@ -62,6 +64,21 @@ export interface Adapters {
   /** A new practice surface for a score WebView the page shows; the page
    * attaches its WebView once the WebView's page has loaded. */
   scoreSurface(): ScoreSurface & { attach(webView: object): void }
+}
+
+/** The Account port, with vendors that open in the system's browser. */
+export interface PhoneAccount extends Account {
+  /** Calls `listener` when a trip to a vendor ends: signed in, an account to
+   * connect it to with its password, or why not. Returns a function that
+   * stops it. */
+  onReturn(
+    listener: (
+      end:
+        | { is: 'signed-in' }
+        | ({ is: 'link' } & AccountLink)
+        | { is: 'refused'; why: AccountErrorCode },
+    ) => void,
+  ): () => void
 }
 
 /** A photo the learner chose or took: its bytes, and a file of it for its

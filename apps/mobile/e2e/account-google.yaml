@@ -1,0 +1,54 @@
+# Google on the phone: the system's browser opens and brings the learner back
+# signed in; an email that has an account already is connected with its
+# password. The test backend (see account.yaml) stands in for Google. Run
+# setup/browser.yaml once on a new emulator.
+appId: fi.akash.piano.mobile
+---
+- runScript:
+    file: scripts/backend.js
+    env:
+      DO: '/reset'
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      backend: 5691
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn: 'Profile'
+- tapOn: 'Sign in'
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Continue with Google'
+    timeout: 10000
+- takeScreenshot: google-sheet
+- tapOn: 'Continue with Google'
+- extendedWaitUntil:
+    visible: 'Up to date'
+    timeout: 30000
+- assertVisible: 'Bo'
+- takeScreenshot: google-signed-in
+
+- runScript:
+    file: scripts/backend.js
+    env:
+      DO: '/google?as=link'
+- tapOn:
+    text: 'Sign out'
+    index: 1
+- tapOn: 'Sign in'
+- waitForAnimationToEnd
+- tapOn: 'Continue with Google'
+- extendedWaitUntil:
+    visible: 'bo@example.com already has an account here. .*'
+    timeout: 30000
+- takeScreenshot: google-connect
+- tapOn: 'Musical Sight password'
+- inputText: 'correct horse'
+- tapOn:
+    text: 'Connect Google'
+    index: 1
+- extendedWaitUntil:
+    visible: 'Up to date'
+    timeout: 20000

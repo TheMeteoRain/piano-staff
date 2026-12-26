@@ -35,7 +35,11 @@ export {
   type ScoreWebView,
   type ScriptRunner,
 } from './score-webview-host'
-export { nativeAccount } from './account'
+export {
+  nativeAccount,
+  type NativeAccount,
+  type VendorReturn,
+} from './account'
 export { nativeSyncServer } from './sync-server'
 export { webViewNotationRenderer } from './notation'
 export { webViewScoreSurface } from './score-surface'

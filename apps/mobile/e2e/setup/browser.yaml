@@ -1,0 +1,21 @@
+# Readies an emulator's browser for the flows that go through it: opens Chrome
+# and passes the screens it shows the first time, staying signed out. Changes
+# nothing once that is done.
+appId: com.android.chrome
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- repeat:
+    times: 5
+    while:
+      notVisible:
+        id: 'com.android.chrome:id/(url_bar|search_box_text)'
+    commands:
+      - tapOn:
+          text: 'Stay signed out|Use without an account|No thanks|No, thanks|Got it|More|Continue'
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+- assertVisible:
+    id: 'com.android.chrome:id/(url_bar|search_box_text)'

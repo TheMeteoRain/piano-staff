@@ -25,6 +25,10 @@ use crate::{App, Failure, fail};
 const COOKIE: &str = "session";
 /// ties the way back from Google or Apple to the browser that left
 const VENDOR_COOKIE: &str = "vendor";
+/// its value in a browser the phone app opened
+const FROM_APP: &str = "app";
+/// where such a browser goes back to: the phone app opens these links
+const APP_LINK: &str = "musicalsight://account";
 /// the form with which a password joins a vendor to the account it opens
 const LINK_COOKIE: &str = "link";
 /// long enough to replace a forgotten password on the way
@@ -323,6 +327,18 @@ impl Accounts {
         }
     }
 
+    /// The session of someone back from a vendor, for the code made as they
+    /// left and the one they came back with.
+    async fn exchange(&self, left_with: &str, code: &str) -> Result<Option<String>, Failure> {
+        let request = self
+            .http
+            .get(format!("{}/sessions/token-exchange", self.kratos))
+            .query(&[("init_code", left_with), ("return_to_code", code)]);
+        let (status, got) = self.ask(request).await?;
+        let session = got["session_token"].as_str().map(str::to_owned);
+        Ok(session.filter(|_| status == StatusCode::OK))
+    }
+
     fn answer(&self, person: &Identity) -> Json<Value> {
         Json(json!({
             "id": person.id,
@@ -541,13 +557,80 @@ fn back(why: &str) -> Response {
     )
 }
 
+/// The same from a browser the phone app opened.
+fn back_to_app(query: &str) -> Response {
+    go(
+        &format!("{APP_LINK}?{query}"),
+        [short_cookie(VENDOR_COOKIE, "", 0)],
+    )
+}
+
+/// The phone app is about to open a browser for Google or Apple. It keeps
+/// `secret`, and the browser leaves with `flow` and brings a code back: only
+/// the two together sign in, so a link another app catches is no use to it.
+async fn leave_app(
+    State(app): State<Arc<App>>,
+    Path(vendor): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, Failure> {
+    let accounts = &app.accounts;
+    if !accounts.vendors.contains(&vendor) {
+        return Err(fail(StatusCode::NOT_FOUND, "no_vendor"));
+    }
+    let from = format!("vendor {}", address(&headers));
+    let keys = [(from.as_str(), STEPS_PER_ADDRESS)];
+    accounts.tries.take(&keys, Instant::now()).map_err(wait)?;
+    let (_, flow) = accounts.start("login", None).await?;
+    let (id, secret) = (&flow["id"], &flow["session_token_exchange_code"]);
+    if !id.is_string() || !secret.is_string() {
+        return Err(unavailable("no code to exchange"));
+    }
+    Ok(Json(json!({ "flow": id, "secret": secret })))
+}
+
+#[derive(Deserialize)]
+struct BackInApp {
+    secret: String,
+    code: String,
+}
+
+/// The phone app has the code its browser brought back.
+async fn arrive_app(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Json(form): Json<BackInApp>,
+) -> Result<Response, Failure> {
+    let accounts = &app.accounts;
+    let from = format!("vendor {}", address(&headers));
+    let keys = [(from.as_str(), STEPS_PER_ADDRESS)];
+    accounts.tries.take(&keys, Instant::now()).map_err(wait)?;
+    let session = accounts
+        .exchange(&form.secret, &form.code)
+        .await?
+        .ok_or_else(not_signed_in)?;
+    let person = accounts.who(&session).await?;
+    let set = [(header::SET_COOKIE, cookie(&session, SESSION_SECS))];
+    Ok((set, accounts.answer(&person)).into_response())
+}
+
+#[derive(Deserialize)]
+struct Leaving {
+    /// the form the phone app has started
+    flow: Option<String>,
+}
+
 /// The browser leaves for Google or Apple.
 async fn leave(
     State(app): State<Arc<App>>,
     Path(vendor): Path<String>,
+    Query(leaving): Query<Leaving>,
     headers: HeaderMap,
 ) -> Response {
     let accounts = &app.accounts;
+    let back = |why: &str| match leaving.flow {
+        Some(_) => back_to_app(&format!("sign-in={why}")),
+        None => back(why),
+    };
     let from = format!("vendor {}", address(&headers));
     if !accounts.vendors.contains(&vendor) {
         return back("failed");
@@ -559,17 +642,23 @@ async fn leave(
     {
         return back("too-many");
     }
-    let Ok((_, flow)) = accounts.start("login", None).await else {
-        return back("failed");
-    };
-    let (id, code) = (&flow["id"], &flow["session_token_exchange_code"]);
-    let (Some(id), Some(code)) = (id.as_str(), code.as_str()) else {
-        return back("failed");
+    let (id, code) = match &leaving.flow {
+        Some(flow) => (flow.clone(), FROM_APP.to_owned()),
+        None => {
+            let Ok((_, flow)) = accounts.start("login", None).await else {
+                return back("failed");
+            };
+            let (id, code) = (&flow["id"], &flow["session_token_exchange_code"]);
+            let (Some(id), Some(code)) = (id.as_str(), code.as_str()) else {
+                return back("failed");
+            };
+            (id.to_owned(), code.to_owned())
+        }
     };
     let body = json!({ "method": "oidc", "provider": vendor });
-    match accounts.ask(accounts.fill("login", id, &body)).await {
+    match accounts.ask(accounts.fill("login", &id, &body)).await {
         Ok((_, answer)) => match answer["redirect_browser_to"].as_str() {
-            Some(to) => go(to, [short_cookie(VENDOR_COOKIE, code, VENDOR_SECS)]),
+            Some(to) => go(to, [short_cookie(VENDOR_COOKIE, &code, VENDOR_SECS)]),
             None => {
                 eprintln!("sign-in server: no way to {vendor}: {:?}", said(&answer));
                 back("failed")
@@ -602,6 +691,14 @@ async fn returned(
     let Some(left_with) = cookie_of(&headers, VENDOR_COOKIE) else {
         return back("failed");
     };
+    let from_app = left_with == FROM_APP;
+    let back = |why: &str| {
+        if from_app {
+            back_to_app(&format!("sign-in={why}"))
+        } else {
+            back(why)
+        }
+    };
     if !accounts.vendors.contains(&vendor) {
         return back("failed");
     }
@@ -628,6 +725,12 @@ async fn returned(
     };
     let Some(code) = part("code") else {
         if let Some(flow) = part("flow") {
+            if from_app {
+                return back_to_app(&in_query(&[
+                    ("sign-in", &format!("link-{vendor}")),
+                    ("flow", &flow),
+                ]));
+            }
             return go(
                 &format!("/profile?sign-in=link-{vendor}"),
                 [
@@ -642,23 +745,25 @@ async fn returned(
         }
         return back("failed");
     };
-    let request = accounts
-        .http
-        .get(format!("{kratos}/sessions/token-exchange"))
-        .query(&[("init_code", left_with), ("return_to_code", &code)]);
-    match accounts.ask(request).await {
-        Ok((StatusCode::OK, got)) => match got["session_token"].as_str() {
-            Some(session) => go(
-                "/profile?signed-in",
-                [
-                    cookie(session, SESSION_SECS),
-                    short_cookie(VENDOR_COOKIE, "", 0),
-                ],
-            ),
-            None => back("failed"),
-        },
+    if from_app {
+        return back_to_app(&in_query(&[("code", &code)]));
+    }
+    match accounts.exchange(left_with, &code).await {
+        Ok(Some(session)) => go(
+            "/profile?signed-in",
+            [
+                cookie(&session, SESSION_SECS),
+                short_cookie(VENDOR_COOKIE, "", 0),
+            ],
+        ),
         _ => back("failed"),
     }
+}
+
+/// `pairs` as a link's query.
+fn in_query(pairs: &[(&str, &str)]) -> String {
+    let url = reqwest::Url::parse_with_params("http://x", pairs).expect("url");
+    url.query().unwrap_or("").to_owned()
 }
 
 /// Which account the vendor someone came back from can be joined to.
@@ -855,6 +960,8 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/v1/account/code", post(code))
         .route("/v1/account/password", post(password))
         .route("/v1/account/with/{vendor}", get(leave))
+        .route("/v1/account/app/with/{vendor}", post(leave_app))
+        .route("/v1/account/app/arrive", post(arrive_app))
         // the end of it is Kratos's own path, which it tells the vendor
         .route(
             "/v1/account/self-service/methods/oidc/callback/{vendor}",
@@ -1131,6 +1238,48 @@ mod tests {
             let (to, set) = back(code, cookie).await;
             assert_eq!(to, format!("/profile?sign-in={why}"));
             assert!(!set.contains("session="));
+        }
+
+        // from the phone app: the browser never gets a session, and its code
+        // is no use without the secret the app kept
+        let (status, _, left) = ask(
+            &api,
+            "/v1/account/app/with/google",
+            ("x-real-ip", "1.1.1.1"),
+            json!(null),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(left, json!({ "flow": "f1", "secret": "init1" }));
+        let (to, set) = open("/v1/account/with/google?flow=f1", "").await;
+        assert_eq!(to, "https://vendor.test/?state=x");
+        assert!(set.starts_with("vendor=app; "));
+        let (to, set) = back("new", "vendor=app").await;
+        assert_eq!(to, "musicalsight://account?code=back1");
+        assert!(!set.contains("session="));
+        for (code, query) in [
+            ("taken", "sign-in=link-google&flow=f2"),
+            ("refused", "sign-in=failed"),
+        ] {
+            let (to, _) = back(code, "vendor=app").await;
+            assert_eq!(to, format!("musicalsight://account?{query}"));
+        }
+        let arrive = async |secret: &str| {
+            let body = json!({ "secret": secret, "code": "back1" });
+            ask(
+                &api,
+                "/v1/account/app/arrive",
+                ("x-real-ip", "1.1.1.1"),
+                body,
+            )
+            .await
+        };
+        let (status, headers, body) = arrive("init1").await;
+        assert_eq!((status, &body["id"]), (StatusCode::OK, &json!("person-1")));
+        let set = headers[header::SET_COOKIE].to_str().unwrap();
+        assert!(set.starts_with("session=s1; "));
+        for secret in ["app", "another"] {
+            assert_eq!(arrive(secret).await.0, StatusCode::UNAUTHORIZED);
         }
 
         // Apple's form is asked again as a page

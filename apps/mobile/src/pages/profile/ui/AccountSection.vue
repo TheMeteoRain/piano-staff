@@ -1,8 +1,14 @@
 <script setup lang="ts">
 // Profile's account: what one is for with Sign in and Create account, or,
-// signed in, how the sync is doing, Sign out and Delete account.
-import { computed, ref } from 'nativescript-vue'
+// signed in, how the sync is doing, Sign out and Delete account. People come
+// back from Google signed in, with an account to connect it to, or refused.
+import { computed, onUnmounted, ref, shallowRef } from 'nativescript-vue'
 import { Utils } from '@nativescript/core'
+import {
+  AccountError,
+  type AccountLink,
+  type AccountStep,
+} from '@piano-staff/core'
 import { syncNow, useSyncStatus } from '@/features/sync'
 import { useAdapters } from '@/shared/adapters'
 import { useAccountUser } from '@/shared/lib/account'
@@ -20,10 +26,11 @@ const user = useAccountUser()
 const name = usePreference('profileName')
 
 const open = ref(false)
-const step = ref<'sign-in' | 'register' | 'forgot' | 'code' | 'new-password'>(
-  'sign-in',
-)
-function show(which: 'sign-in' | 'register') {
+const step = ref<AccountStep>('sign-in')
+const refused = shallowRef<AccountError>()
+const link = shallowRef<AccountLink>()
+function show(which: AccountStep, why?: AccountError) {
+  refused.value = why
   step.value = which
   open.value = true
 }
@@ -32,6 +39,20 @@ function entered() {
   deleted.value = false
   open.value = false
 }
+
+onUnmounted(
+  account.onReturn((end) => {
+    if (end.is === 'signed-in') return entered()
+    // the sheet it left from may still be open
+    open.value = false
+    setTimeout(() => {
+      if (end.is === 'refused')
+        return show('sign-in', new AccountError(end.why))
+      link.value = end
+      show('link')
+    })
+  }),
+)
 
 const sync = useSyncStatus()
 const syncLine = computed(() => {
@@ -175,7 +196,13 @@ defineExpose({ signIn: () => show('sign-in') })
       accessibilityLiveRegion="1"
       class="profile-row-meta account-deleted"
     />
-    <AccountSheet v-model:open="open" v-model:step="step" @entered="entered" />
+    <AccountSheet
+      v-model:open="open"
+      v-model:step="step"
+      :refused="refused"
+      :link="link"
+      @entered="entered"
+    />
     <BottomSheet v-model:open="deleting" title="Delete your account?">
       <StackLayout>
         <Label

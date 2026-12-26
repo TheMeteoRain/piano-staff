@@ -7,7 +7,7 @@
     "android": "DEVELOPMENT_TOOLS=true ns run android",
     "build:android": "ns build android",
     "type-check": "vue-tsc --noEmit",
-    "test:e2e": "maestro test e2e"
+    "test:e2e": "maestro test e2e/setup && maestro test e2e"
   },
   "dependencies": {
     "@nativescript-community/insomnia": "^2.0.2",
