@@ -290,7 +290,7 @@ body {
 }
 
 /* a page drawn as an image (black on clear) turns light with it */
-:root[data-paper='match'] .score-page {
+:root[data-paper='match'] img.score-page {
   @variant dark {
     filter: invert(1);
   }

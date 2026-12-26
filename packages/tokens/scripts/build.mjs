@@ -38,9 +38,9 @@ const SHADOWS = {
   },
   dark: {
     'elevation-rest':
-      '0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -10px rgba(0, 0, 0, 0.55)',
+      '0 0 0 rgba(0, 0, 0, 0)',
     'elevation-raised':
-      '0 2px 4px rgba(0, 0, 0, 0.35), 0 14px 30px -10px rgba(0, 0, 0, 0.65)',
+      '0 6px 20px rgba(2, 4, 9, 0.4)',
   },
 }
 

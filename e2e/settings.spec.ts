@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from './test'
 import { countSounds, fakeMidi } from './fake-midi'
+import { openPiece, storedPieces } from './pieces'
 import { expectNoMusicalBars } from './wording'
 
 const choice = (page: Page, group: string, name: string) =>
@@ -60,6 +61,24 @@ test('White paper keeps a drill staff white in dark mode; Match theme darkens it
     .first()
     .evaluate((el) => getComputedStyle(el).color)
   expect(ink).not.toBe('rgb(0, 0, 0)')
+})
+
+test.describe('a score in dark mode with Match theme', () => {
+  test.use(storedPieces)
+  test('is drawn light on the dark paper', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/settings')
+    await choice(page, 'Music in dark mode', 'Match theme').click()
+    await openPiece(page)
+    const sheet = page.locator('.score-page:has(svg)').first()
+    const [ink, filter] = await sheet.evaluate((el) => [
+      getComputedStyle(el.querySelector('svg')!).color,
+      getComputedStyle(el).filter,
+    ])
+    expect(ink).toBe('rgb(223, 229, 238)')
+    // nothing turns it dark again
+    expect(filter).toBe('none')
+  })
 })
 
 test('says plainly where MIDI is not available', async ({

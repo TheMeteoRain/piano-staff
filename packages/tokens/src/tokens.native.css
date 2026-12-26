@@ -152,7 +152,7 @@
   --thumb: var(--neutral-850);
   --ink: var(--neutral-100);
   --ink-2: var(--neutral-400);
-  --hair: rgba(193,204,254,.09);
+  --hair: rgba(193,204,254,.13);
   --hair-strong: rgba(193,204,254,.18);
   --track: rgba(255,255,255,.09);
   --staff: rgba(212,218,232,.30);
@@ -162,7 +162,7 @@
   --scrim: rgba(2,4,9,.62);
   --field-1: rgba(122,140,255,.16);
   --field-2: rgba(176,130,240,.10);
-  --field-3: rgba(90,200,180,.07);
+  --field-3: rgba(122,140,255,.06);
   --card-50: rgba(18,22,33,.50);
   --card-60: rgba(18,22,33,.60);
   --accent-soft-60: rgba(31,36,64,.60);
@@ -174,8 +174,8 @@
   --hand-left: var(--field-mint-400);
   --on-hand-left: var(--accent-950);
   --lane-loop: rgba(143,157,255,.07);
-  --elevation-rest: 0 1 2 rgba(0, 0, 0, 0.3), 0 8 24 -10 rgba(0, 0, 0, 0.55);
-  --elevation-raised: 0 2 4 rgba(0, 0, 0, 0.35), 0 14 30 -10 rgba(0, 0, 0, 0.65);
+  --elevation-rest: 0 0 0 rgba(0, 0, 0, 0);
+  --elevation-raised: 0 6 20 rgba(2, 4, 9, 0.4);
 }
 
 /* White paper: notation surfaces keep the light roles in every theme */
