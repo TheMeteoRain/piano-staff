@@ -194,17 +194,16 @@ const score = {
   },
 
   /** The staff thumbnail on white paper (or in the dark theme's colours),
-   * as WebP (base64) `width` CSS px wide, for the app's ThumbnailImages
-   * adapter. */
+   * as WebP (base64), for the app's ThumbnailImages adapter. */
   async thumbnailPicture(
     base64: string,
-    width: number,
+    size: Size,
     dark = false,
     bars?: [number, number],
   ) {
     const [note, staff] = notationRoles(dark, '--note', '--staff')
     const svg = (await engrave).thumbnail(bytes(base64), bars)
-    return toPng(coloured(svg, note, staff), width, 'image/webp')
+    return toPng(coloured(svg, note, staff), size, 'image/webp')
   },
 
   /** The first page as printed, the same way. */
@@ -362,20 +361,31 @@ function coloured(svg: string, note: string, staff: string) {
     .replace('</style>', `#${id} g.staff > path {stroke:${staff}}</style>`)
 }
 
-async function toPng(svg: string, width: number, type = 'image/png') {
+/** In CSS px: a width, or a height with the most of the width that is kept. */
+type Size = number | { height: number; most: number }
+
+async function toPng(svg: string, size: Size, type = 'image/png') {
   const [, , w, h] = viewBox(svg)
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(width * devicePixelRatio)
-  canvas.height = Math.round((canvas.width * h!) / w!)
+  const scale =
+    ((typeof size === 'number' ? size / w! : size.height / h!) *
+      devicePixelRatio)
+  const width = Math.round(w! * scale)
+  const height = Math.round(h! * scale)
+  canvas.width =
+    typeof size === 'number'
+      ? width
+      : Math.min(width, Math.round(size.most * devicePixelRatio))
+  canvas.height = height
   const img = new Image()
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
     svg.replace(
       '<svg ',
-      `<svg width="${canvas.width}" height="${canvas.height}" `,
+      `<svg width="${width}" height="${height}" `,
     ),
   )}`
   await img.decode()
-  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+  canvas.getContext('2d')!.drawImage(img, 0, 0, width, height)
   // WebP at quality 1 is lossless, and a quarter of the PNG's size
   return canvas.toDataURL(type, 1).replace(/^data:[^,]*,/, '')
 }

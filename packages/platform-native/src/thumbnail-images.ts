@@ -1,4 +1,4 @@
-import { knownFolders, path } from '@nativescript/core'
+import { knownFolders, path, Screen } from '@nativescript/core'
 import {
   guestOf,
   type Piece,
@@ -11,8 +11,11 @@ import { base64, fromBase64, type ScoreWebView } from './score-webview-host'
 // CSS px the PNG is drawn at (times the screen density), wide enough for a
 // sharp 64pt-tall grand staff
 const WIDTH = 320
-// a piece's first line, long enough to run past a phone's edge
-const LINE_WIDTH = 640
+// a piece's first line at the height a list shows it (PieceThumbnail), cut
+// where no screen shows more, whichever way it is turned
+const LINE_HEIGHT = 56
+const { widthDIPs, heightDIPs } = Screen.mainScreen
+const LINE = { height: LINE_HEIGHT, most: Math.max(widthDIPs, heightDIPs) }
 const LINE_BARS = [1, 8]
 // a page across a phone's screen
 const PAGE_WIDTH = 400
@@ -75,7 +78,7 @@ export function webViewThumbnailImages(
       const image = await view.call<string>(
         page ? 'firstPagePicture' : 'thumbnailPicture',
         await fileOf(piece, !page),
-        page ? PAGE_WIDTH : LINE_WIDTH,
+        page ? PAGE_WIDTH : LINE,
         dark,
         ...(page ? [] : [LINE_BARS]),
       )
