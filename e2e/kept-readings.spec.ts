@@ -164,11 +164,12 @@ test('signed out: the card waits for a sign-in, then carries on', async ({ page 
 })
 
 test('Stop transcribing asks once when lines are read, then stops and forgets the kept reading', async ({ page }) => {
-  await useFakeReader(page, {})
+  // slow enough that it is still reading when the question is answered
+  await useFakeReader(page, { stepMs: 1200 })
   await readUntil(page, 1)
   const dialog = reading(page)
   await dialog.getByRole('button', { name: 'Stop transcribing' }).click()
-  await expect(dialog).toContainText('Stop and lose the line read so far? Your photos stay.')
+  await expect(dialog).toContainText(/Stop and lose the (line|\d+ lines) read so far\? Your photos stay\./)
   await dialog.getByRole('button', { name: 'Keep transcribing' }).click()
   await expect(dialog.getByRole('button', { name: 'Close' }).last()).toBeVisible()
 

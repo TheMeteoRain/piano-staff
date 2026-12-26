@@ -337,7 +337,7 @@ test('Maestro at work: finding the music, writing the notes, then Ready, never a
   await expect(open).toBeVisible()
   expect(await open.evaluate((b) => getComputedStyle(b).animationName)).toMatch(/ready-pop.*ready-ring/)
   expect(await open.evaluate((b) => getComputedStyle(b).animationIterationCount)).toBe('1, infinite')
-  await expect(ready.getByTestId('photo-view')).toHaveAttribute('data-step', 'ready', { timeout: 5_000 })
+  await expect(ready.getByTestId('photo-view')).toHaveAttribute('data-step', 'ready', { timeout: 20_000 })
 
   const seen = await recorded(page)
   const changes = (all: string[]) => all.filter((s, k) => s !== all[k - 1])
@@ -363,7 +363,7 @@ test('Maestro at work: a reading done at once never waits for its picture, which
   const view = ready.getByTestId('photo-view')
   expect(await view.getAttribute('data-step')).not.toBe('ready')
   // about 3 s; more on a busy machine
-  await expect(view).toHaveAttribute('data-step', 'ready', { timeout: 8_000 })
+  await expect(view).toHaveAttribute('data-step', 'ready', { timeout: 20_000 })
   await expect(view).toHaveAttribute('data-page', '5')
 })
 
@@ -396,7 +396,7 @@ test('Maestro at work: the picture keeps moving while Maestro looks, even when t
   await expect(page.getByTestId('step-pulse')).toBeVisible()
   const picture = () => view.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL())
   const before = await picture()
-  await expect.poll(async () => (await picture()) !== before, { timeout: 2_000 }).toBe(true)
+  await expect.poll(async () => (await picture()) !== before).toBe(true)
   await expect(view).toHaveAttribute('data-step', 'finding')
 })
 

@@ -47,6 +47,8 @@ const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'Updat
 const measures = (page: Page) =>
   page.getByRole('region', { name: `Page of ${TITLE}` }).getByText('Measures', { exact: true }).locator('..')
 
+// in WebKit, what the service worker asks for doesn't reach page.route
+test.use({ serviceWorkers: 'block' })
 test.beforeEach(({ page }) => page.setViewportSize({ width: 1280, height: 820 }))
 
 test('a piece says its score has an update; Update takes it and Undo brings the old one back', async ({ page }) => {

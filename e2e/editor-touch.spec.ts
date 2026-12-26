@@ -24,7 +24,8 @@ const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Note input' }
 /** The bar is whole on screen and nothing in it scrolls sideways. */
 async function whole(page: Page, width: number) {
   const bar = toolbar(page)
-  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  // once the page is laid out at its new size
+  await expect.poll(() => bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   const box = (await bar.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(width)

@@ -148,7 +148,7 @@ test.describe('desktop', () => {
     }
   })
 
-  test('a right click opens the piece menu at the pointer, in every look', async ({ page }) => {
+  test('a right click opens the piece menu at the pointer, in every look', async ({ page, browserName }) => {
     await page.goto('/')
     const menu = (title: string) => page.getByRole('menu', { name: `More for ${title}` })
     // whether the browser's own menu was held back, for each right click
@@ -183,15 +183,17 @@ test.describe('desktop', () => {
     await expect(player(page)).toHaveCount(0)
     expect(await held()).toEqual(Array(6).fill(true))
 
-    // by keyboard, and back to the piece
-    const button = tile(page, short.title).getByRole('button', { name: new RegExp(`^${short.title}`) })
-    await button.focus()
-    await page.keyboard.press('Shift+F10')
-    await expect(menu(short.title)).toBeVisible()
-    await page.keyboard.press('ArrowDown')
-    await expect(page.locator('[role=menuitem]:focus')).toHaveCount(1)
-    await page.keyboard.press('Escape')
-    await expect(button).toBeFocused()
+    // by keyboard, and back to the piece; WebKit has no key for it
+    if (browserName !== 'webkit') {
+      const button = tile(page, short.title).getByRole('button', { name: new RegExp(`^${short.title}`) })
+      await button.focus()
+      await page.keyboard.press('Shift+F10')
+      await expect(menu(short.title)).toBeVisible()
+      await page.keyboard.press('ArrowDown')
+      await expect(page.locator('[role=menuitem]:focus')).toHaveCount(1)
+      await page.keyboard.press('Escape')
+      await expect(button).toBeFocused()
+    }
 
     // inside the window at its corner
     await page.setViewportSize({ width: 1180, height: 480 })

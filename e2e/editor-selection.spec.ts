@@ -200,8 +200,12 @@ test('a click over a rest adds the note there; over a notehead it selects, with 
   const rest = staff(page, 2).locator('g.rest')
   await expect(rest).toHaveCount(1)
   // over the rest, a C5: the ghost shows, and a click adds it in place of the rest
-  const box = (await rest.boundingBox())!
-  const c5 = { x: box.x + box.width / 2, y: (await onStaff(page, 2, 0, 3)).y }
+  const c5 = { x: 0, y: (await onStaff(page, 2, 0, 3)).y }
+  // read again while the page is swapped, as in onStaff
+  await expect(async () => {
+    const box = (await rest.boundingBox({ timeout: 1000 }))!
+    c5.x = box.x + box.width / 2
+  }).toPass()
   await page.mouse.move(c5.x, c5.y)
   await expect(page.getByTestId('ghost-card')).toHaveText('C5 · quarter')
   await page.mouse.click(c5.x, c5.y)

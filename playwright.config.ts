@@ -28,6 +28,9 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // GitHub's machines are several times slower than a developer's
+  timeout: process.env.CI ? 90_000 : 30_000,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   workers: workers(),
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: `http://localhost:${port}` },

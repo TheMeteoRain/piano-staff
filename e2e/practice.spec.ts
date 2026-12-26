@@ -25,6 +25,14 @@ test.use(storedPieces)
 // the controls leave while the music plays; moving the mouse brings them back
 const reveal = (page: Page) => page.mouse.move(400 + Math.random() * 200, 400)
 
+/** Pauses. The controls hide again after 3 s, which a slow machine can need
+ * for the click, so they are shown again until it lands. */
+const pause = (page: Page) =>
+  expect(async () => {
+    await reveal(page)
+    await page.getByRole('button', { name: 'Pause' }).click({ timeout: 3_000 })
+  }).toPass()
+
 /** Waits until `read` gives the same value twice in a row (the layout has
  * settled) and returns it. */
 async function settled(read: () => Promise<number>) {
@@ -67,8 +75,7 @@ test('plays and pauses, the playhead following the music', async ({ page }) => {
   await expect
     .poll(() => playheadX(page), { timeout: 15_000 })
     .toBeGreaterThan(start + 20)
-  await reveal(page)
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await pause(page)
   const paused = await playheadX(page)
   // still there a few frames later
   await page.evaluate(
@@ -84,8 +91,7 @@ test('records the time played on Progress', async ({ page }) => {
   await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
   // four seconds of practice on the page's clock
   await page.clock.fastForward(4_000)
-  await reveal(page)
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await pause(page)
   // the record is saved once the Library shows the piece practised
   await reveal(page)
   await page.getByRole('button', { name: 'Library' }).click()
@@ -120,8 +126,7 @@ test('loops between measures', async ({ page }) => {
   await expect(page.getByTestId('looping')).toHaveText(
     /Looping measures 1–2\s*L\s*stops the loop/,
   )
-  await reveal(page)
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await pause(page)
   await page.getByTestId('play').click()
   // every frame, the playhead stays in bars 1–2 and goes from bar 2 back to
   // bar 1 (sampled in the page, from the first frame after play)
@@ -405,8 +410,7 @@ test('falling notes count in one empty measure from the start', async ({
   )
 
   // a resume plays on at once
-  await reveal(page)
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await pause(page)
   await page.getByTestId('play').click()
   await page.waitForTimeout(300)
   await expect(pill).toHaveCount(0)
@@ -428,8 +432,7 @@ test('with Get ready after a pause on, a resume counts in one measure', async ({
   await expect(pill).toBeVisible()
   await expect(pill).toHaveCount(0, { timeout: 10_000 })
   await expect.poll(() => bar(page), { timeout: 15_000 }).toBeGreaterThan(1)
-  await reveal(page)
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await pause(page)
   const paused = await bar(page)
 
   await watchLeadIn(page)
@@ -843,8 +846,7 @@ test('reopens the piece where the learner left it', async ({ page }) => {
   await page.getByRole('button', { name: 'Next measure' }).click()
   await page.getByTestId('play').click()
   await expect.poll(() => bar(page), { timeout: 20_000 }).toBeGreaterThan(3)
-  await reveal(page)
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await pause(page)
   const left = await page.getByTestId('bar-readout').textContent()
   const at = left!.match(/Measure (\S+) of/)![1]
 
@@ -1567,6 +1569,8 @@ test.describe('on a touch tablet', () => {
     await page.clock.runFor(3_000)
     await expect(playerBar).toHaveCount(0)
     const two = await barPoint(page, 2)
+    // from here only runFor moves the time, however slow the machine is
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5_000))
     await page.touchscreen.tap(two.x, two.y)
     await expect(playerBar).toBeVisible()
     await page.clock.runFor(1_500)
@@ -1577,6 +1581,7 @@ test.describe('on a touch tablet', () => {
     await page.clock.runFor(2_000)
     await expect(playerBar).toBeVisible()
     await page.clock.runFor(700)
+    await page.clock.resume()
     await expect(playerBar).toHaveCount(0)
   })
 })
