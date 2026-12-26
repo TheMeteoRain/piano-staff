@@ -28,3 +28,6 @@ tauri-plugin-dialog = "~2.8.4"
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-opener = "2"
 midir = "0.10"
+# the versions and features the updater brings
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }

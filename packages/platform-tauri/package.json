@@ -7,7 +7,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@piano-staff/core": "workspace:*"
+    "@piano-staff/core": "workspace:*",
+    "@piano-staff/platform-web": "workspace:*"
   },
   "devDependencies": {
     "@piano-staff/platform-fake": "workspace:*"

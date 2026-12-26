@@ -347,6 +347,9 @@ importers:
       '@piano-staff/core':
         specifier: workspace:*
         version: link:../core
+      '@piano-staff/platform-web':
+        specifier: workspace:*
+        version: link:../platform-web
     devDependencies:
       '@piano-staff/platform-fake':
         specifier: workspace:*

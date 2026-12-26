@@ -109,6 +109,9 @@ const settings = computed(() =>
       return update.value ? [{ ...s, help: updateLine(update.value) }] : []
     if (s.id === 'stored' && signedIn)
       return [{ ...s, help: 'Your online account keeps a copy too.' }]
+    // the desktop app
+    if (s.id === 'stored' && systemParts)
+      return [{ ...s, help: 'Kept on this computer only.' }]
     if (s.id === 'delete-all' && signedIn)
       return [{ ...s, help: `${s.help} Your online account keeps its copy.` }]
     if (s.id === 'licences')

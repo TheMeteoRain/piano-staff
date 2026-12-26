@@ -1,9 +1,7 @@
 import {
   browserScoreExporter,
   httpAccount,
-  httpPhotoReader,
   httpSharedScores,
-  httpSyncServer,
   indexedDbCollectionStore,
   indexedDbDeviceData,
   indexedDbDrillResults,
@@ -11,7 +9,6 @@ import {
   indexedDbImportDraft,
   indexedDbReadingStore,
   indexedDbScoreStore,
-  indexedDbSyncStore,
   localStoragePreferences,
   pdfjsPdfRenderer,
   smplrNoteSound,
@@ -21,11 +18,11 @@ import {
   workerNotationRenderer,
 } from '@piano-staff/platform-web'
 import type { Adapters } from '@/shared/adapters'
-import { rememberPage } from '@/shared/lib/sign-in-return'
 import { switchedAccount } from './fake-account'
 import { switchedAppUpdates } from './fake-app-updates'
 import { switchedPhotoReader } from './fake-photo-reader'
 import { switchedScoreExporter } from './fake-score-exporter'
+import { accountSync, maestro } from './signed-in'
 import { warmPiano } from './warm-piano'
 
 // Composition root for the browser (PWA): the web adapter for every port.
@@ -57,28 +54,14 @@ export const adapters: Adapters = {
   // Maestro runs on the backend, for signed-in people
   photoReader:
     switchedPhotoReader() ??
-    (account &&
-      httpPhotoReader({
-        api: accountApi,
-        account,
-        // Profile signs in and comes back to the page left; this
-        // one is gone by then, so nothing waits for the answer
-        signIn() {
-          rememberPage()
-          location.assign('/profile?sign-in')
-          return new Promise<void>(() => {})
-        },
-      })),
+    (account && maestro(accountApi, account)),
   pdfRenderer: pdfjsPdfRenderer(),
   exporter: switchedScoreExporter(browserScoreExporter(notation)),
   updates: switchedAppUpdates(),
   account,
   sync:
     account && !fakeAccount
-      ? {
-          store: indexedDbSyncStore(preferences),
-          server: httpSyncServer({ api: accountApi }, account),
-        }
+      ? accountSync(accountApi, account, preferences)
       : undefined,
 }
 

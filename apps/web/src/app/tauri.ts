@@ -15,16 +15,24 @@ import {
   wakeLockKeepAwake,
   workerNotationRenderer,
 } from '@piano-staff/platform-web'
-import { tauriAppUpdates, tauriChoosePlace, tauriMidiInput, tauriOpenedFiles, tauriSaveFile, tauriSystemParts } from '@piano-staff/platform-tauri'
+import { tauriAccount, tauriAppUpdates, tauriChoosePlace, tauriMidiInput, tauriOpenedFiles, tauriSaveFile, tauriSystemParts } from '@piano-staff/platform-tauri'
 import type { Adapters } from '@/shared/adapters'
+import { switchedAccount } from './fake-account'
 import { switchedAppUpdates } from './fake-app-updates'
 import { switchedPhotoReader } from './fake-photo-reader'
 import { switchedScoreExporter } from './fake-score-exporter'
+import { accountSync, maestro } from './signed-in'
 
-// Composition root for the desktop app (built with --mode tauri): MIDI comes
-// and saved files go through the Rust side, every other port uses the web
-// adapters.
+// Composition root for the desktop app (built with --mode tauri): the sign-in
+// is kept, MIDI comes and saved files go through the Rust side, every other
+// port uses the web adapters.
 const notation = workerNotationRenderer()
+const preferences = localStoragePreferences()
+
+// the backend; in development through the dev server
+const api = `${import.meta.env.DEV ? '' : 'https://piano.akash.fi'}/api`
+const fakeAccount = switchedAccount()
+const account = fakeAccount ?? tauriAccount()
 
 export const adapters: Adapters = {
   scores: indexedDbScoreStore(),
@@ -34,17 +42,14 @@ export const adapters: Adapters = {
   readings: indexedDbReadingStore(),
   importDraft: indexedDbImportDraft(),
   data: indexedDbDeviceData(),
-  // the backend; in development through the dev server
-  shared: httpSharedScores(
-    `${import.meta.env.DEV ? '' : 'https://piano.akash.fi'}/api/v1/shared`,
-  ),
+  shared: httpSharedScores(`${api}/v1/shared`),
   notation,
   player: smplrPlayer('/piano/splendid-grand-piano'),
   noteSound: smplrNoteSound('/piano/splendid-grand-piano'),
   midi: tauriMidiInput(),
-  preferences: localStoragePreferences(),
+  preferences,
   keepAwake: wakeLockKeepAwake(),
-  photoReader: switchedPhotoReader(),
+  photoReader: switchedPhotoReader() ?? maestro(api, account),
   pdfRenderer: pdfjsPdfRenderer(),
   exporter: switchedScoreExporter({
     ...browserScoreExporter(notation),
@@ -54,4 +59,6 @@ export const adapters: Adapters = {
   openedFiles: tauriOpenedFiles,
   updates: switchedAppUpdates() ?? tauriAppUpdates(),
   systemParts: tauriSystemParts(),
+  account,
+  sync: fakeAccount ? undefined : accountSync(api, account, preferences),
 }

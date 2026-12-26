@@ -1,3 +1,4 @@
+mod account;
 mod licences;
 mod midi;
 mod opened;
@@ -10,11 +11,14 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     // links to other sites open in the person's browser
     .plugin(tauri_plugin_opener::init())
+    .manage(account::Account::default())
     .manage(midi::Devices::default())
     .manage(saving::Savings::default())
     .manage(updates::Updates::default())
     .manage(opened::from_args(std::env::args_os().map(Into::into)))
     .invoke_handler(tauri::generate_handler![
+      account::account_request,
+      account::account_leave,
       licences::system_parts,
       midi::midi_devices,
       opened::opened_file,

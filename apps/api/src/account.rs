@@ -25,9 +25,9 @@ use crate::{App, Failure, fail};
 const COOKIE: &str = "session";
 /// ties the way back from Google or Apple to the browser that left
 const VENDOR_COOKIE: &str = "vendor";
-/// its value in a browser the phone app opened
+/// its value in a browser an app opened; the desktop app's port follows it
 const FROM_APP: &str = "app";
-/// where such a browser goes back to: the phone app opens these links
+/// where the phone app's browser goes back to: the app opens these links
 const APP_LINK: &str = "musicalsight://account";
 /// the form with which a password joins a vendor to the account it opens
 const LINK_COOKIE: &str = "link";
@@ -549,6 +549,28 @@ fn go<const N: usize>(to: &str, cookies: [String; N]) -> Response {
     response
 }
 
+/// Where an app's browser goes back to: the desktop app waits at a port of its
+/// own machine, the phone app's link opens it.
+#[derive(Clone, Copy)]
+struct BackTo(Option<u16>);
+
+impl BackTo {
+    /// As the browser keeps it meanwhile, in the vendor cookie.
+    fn kept(self) -> String {
+        match self.0 {
+            Some(port) => format!("{FROM_APP}:{port}"),
+            None => FROM_APP.to_owned(),
+        }
+    }
+
+    fn of(kept: &str) -> Option<Self> {
+        match kept.strip_prefix(FROM_APP)? {
+            "" => Some(Self(None)),
+            port => Some(Self(Some(port.strip_prefix(':')?.parse().ok()?))),
+        }
+    }
+}
+
 /// Back in the app without a sign-in, which tells why.
 fn back(why: &str) -> Response {
     go(
@@ -557,15 +579,19 @@ fn back(why: &str) -> Response {
     )
 }
 
-/// The same from a browser the phone app opened.
-fn back_to_app(query: &str) -> Response {
+/// The same from a browser an app opened.
+fn back_to_app(to: BackTo, query: &str) -> Response {
+    let to = match to.0 {
+        Some(port) => format!("http://127.0.0.1:{port}/account"),
+        None => APP_LINK.to_owned(),
+    };
     go(
-        &format!("{APP_LINK}?{query}"),
+        &format!("{to}?{query}"),
         [short_cookie(VENDOR_COOKIE, "", 0)],
     )
 }
 
-/// The phone app is about to open a browser for Google or Apple. It keeps
+/// The phone or desktop app is about to open a browser for Google or Apple. It keeps
 /// `secret`, and the browser leaves with `flow` and brings a code back: only
 /// the two together sign in, so a link another app catches is no use to it.
 async fn leave_app(
@@ -594,7 +620,7 @@ struct BackInApp {
     code: String,
 }
 
-/// The phone app has the code its browser brought back.
+/// The app has the code its browser brought back.
 async fn arrive_app(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
@@ -615,8 +641,10 @@ async fn arrive_app(
 
 #[derive(Deserialize)]
 struct Leaving {
-    /// the form the phone app has started
+    /// the form an app has started
     flow: Option<String>,
+    /// where the desktop app waits for the browser
+    port: Option<u16>,
 }
 
 /// The browser leaves for Google or Apple.
@@ -628,7 +656,7 @@ async fn leave(
 ) -> Response {
     let accounts = &app.accounts;
     let back = |why: &str| match leaving.flow {
-        Some(_) => back_to_app(&format!("sign-in={why}")),
+        Some(_) => back_to_app(BackTo(leaving.port), &format!("sign-in={why}")),
         None => back(why),
     };
     let from = format!("vendor {}", address(&headers));
@@ -643,7 +671,7 @@ async fn leave(
         return back("too-many");
     }
     let (id, code) = match &leaving.flow {
-        Some(flow) => (flow.clone(), FROM_APP.to_owned()),
+        Some(flow) => (flow.clone(), BackTo(leaving.port).kept()),
         None => {
             let Ok((_, flow)) = accounts.start("login", None).await else {
                 return back("failed");
@@ -691,13 +719,10 @@ async fn returned(
     let Some(left_with) = cookie_of(&headers, VENDOR_COOKIE) else {
         return back("failed");
     };
-    let from_app = left_with == FROM_APP;
-    let back = |why: &str| {
-        if from_app {
-            back_to_app(&format!("sign-in={why}"))
-        } else {
-            back(why)
-        }
+    let app_at = BackTo::of(left_with);
+    let back = |why: &str| match app_at {
+        Some(to) => back_to_app(to, &format!("sign-in={why}")),
+        None => back(why),
     };
     if !accounts.vendors.contains(&vendor) {
         return back("failed");
@@ -725,11 +750,9 @@ async fn returned(
     };
     let Some(code) = part("code") else {
         if let Some(flow) = part("flow") {
-            if from_app {
-                return back_to_app(&in_query(&[
-                    ("sign-in", &format!("link-{vendor}")),
-                    ("flow", &flow),
-                ]));
+            if let Some(to) = app_at {
+                let query = [("sign-in", &*format!("link-{vendor}")), ("flow", &flow)];
+                return back_to_app(to, &in_query(&query));
             }
             return go(
                 &format!("/profile?sign-in=link-{vendor}"),
@@ -745,8 +768,8 @@ async fn returned(
         }
         return back("failed");
     };
-    if from_app {
-        return back_to_app(&in_query(&[("code", &code)]));
+    if let Some(to) = app_at {
+        return back_to_app(to, &in_query(&[("code", &code)]));
     }
     match accounts.exchange(left_with, &code).await {
         Ok(Some(session)) => go(
@@ -1263,6 +1286,15 @@ mod tests {
         ] {
             let (to, _) = back(code, "vendor=app").await;
             assert_eq!(to, format!("musicalsight://account?{query}"));
+        }
+        // the desktop app waits at a port, which has to be one
+        let (_, set) = open("/v1/account/with/google?flow=f1&port=4321", "").await;
+        assert!(set.starts_with("vendor=app:4321; "));
+        let (to, _) = back("new", "vendor=app:4321").await;
+        assert_eq!(to, "http://127.0.0.1:4321/account?code=back1");
+        for cookie in ["vendor=app:1@evil.test", "vendor=app:99999"] {
+            let (to, _) = back("new", cookie).await;
+            assert_eq!(to, "/profile?sign-in=failed");
         }
         let arrive = async |secret: &str| {
             let body = json!({ "secret": secret, "code": "back1" });

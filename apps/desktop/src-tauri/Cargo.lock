@@ -92,6 +92,8 @@ version = "0.1.0"
 dependencies = [
  "log",
  "midir",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",
