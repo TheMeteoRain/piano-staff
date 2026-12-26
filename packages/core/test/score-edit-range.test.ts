@@ -27,6 +27,7 @@ import {
   toggleArticulation,
   transposeRange,
   voiceIndex,
+  withoutHalfSlurs,
   writeMusicXml,
   type Caret,
   type EditScore,
@@ -224,6 +225,37 @@ describe('range edits', () => {
     // onto the lower staff: the notes keep their pitches there
     const low = pasteClip(before, { ...startCaret(), staff: 2, measure: 2 }, copyRange(before, first))
     expect(names(low.score, 2, 2)).toEqual(names(before, 0))
+  })
+})
+
+describe('a slur whose first or last note is gone', () => {
+  const slurs = (s: EditScore) =>
+    s.parts[0]!.measures.flatMap((m) => m.voices.flatMap((v) => v.events))
+      .flatMap((e) => e.notes.flatMap((n) => n.notations))
+      .filter((x) => x.name === 'slur').map((x) => x.attrs.type)
+  const slurred = () => addSlur(tune(), { ...first, to: 1 })
+
+  it('goes too, whichever end was written over or deleted', () => {
+    const s = slurred()
+    expect(slurs(s)).toEqual(['start', 'stop'])
+    const over = addNote(s, startCaret(), [P('G4')], L('quarter')).score
+    expect(slurs(over)).toEqual(['stop'])
+    expect(slurs(withoutHalfSlurs(s, over))).toEqual([])
+    const cleared = clearRange(s, { ...first, from: 1, to: 1 })
+    expect(slurs(withoutHalfSlurs(s, cleared))).toEqual([])
+    keeps(s, withoutHalfSlurs(s, over))
+  })
+
+  it('stays when a note inside it changes, as do ends the file left alone', () => {
+    const s = slurred()
+    const inside = clearRange(tune(), first)
+    expect(withoutHalfSlurs(tune(), inside)).toBe(inside)
+    const alone = addNote(s, startCaret(), [P('G4')], L('quarter')).score
+    const again = addNote(alone, startCaret(), [P('A4')], L('quarter')).score
+    expect(slurs(withoutHalfSlurs(alone, again))).toEqual(['stop'])
+    const second = { ...startCaret(), tick: s.parts[0]!.measures[0]!.voices[0]!.events[0]!.ticks }
+    const kept = addNote(s, second, [P('G4')], L('quarter')).score
+    expect(slurs(withoutHalfSlurs(s, kept))).toEqual(['start', 'stop'])
   })
 })
 

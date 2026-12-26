@@ -30,6 +30,7 @@ import {
   startCaret,
   trimmedMusicXml,
   withBreaks,
+  withoutHalfSlurs,
   writeMusicXml,
   type Caret,
   type DetailsSaved,
@@ -494,10 +495,11 @@ export function useEditorSession(screen: () => PageView | undefined = () => unde
     const before = score.value
     caret.value = result.caret
     if (!before || result.score === before) return
-    score.value = result.score
-    edits?.push({ score: result.score, caret: result.caret })
+    const after = withoutHalfSlurs(before, result.score)
+    score.value = after
+    edits?.push({ score: after, caret: result.caret })
     syncHistory()
-    redraw(before, result.score)
+    redraw(before, after)
     changed()
   }
 
