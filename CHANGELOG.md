@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.0.0-beta2](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta1...v1.0.0-beta2) (2026-12-27)
+
+
+### Features
+
+* a change on one device shows on the others at once ([7de45c9](https://github.com/TheMeteoRain/piano-staff/commit/7de45c94798dba93b17f875b6c2973f358f22a80))
+* a loop can start with an empty measure ([4a03ffc](https://github.com/TheMeteoRain/piano-staff/commit/4a03ffcad4c1c8387438abde2cef85338b34d851))
+* an account and sync on the phone ([a8d5816](https://github.com/TheMeteoRain/piano-staff/commit/a8d5816d374cc0940bcdca42837a98318000d151))
+* an account, sync and transcribing in the desktop app ([2c78c57](https://github.com/TheMeteoRain/piano-staff/commit/2c78c57380a6b923be5e6a1b0befe9e7ed0f599a))
+* **editor:** a note written over another keeps its lyrics ([97518e1](https://github.com/TheMeteoRain/piano-staff/commit/97518e1c266a5ba1a7baf5ba33d66804809e92c7))
+* First steps and a loop's empty measure on the phone ([544c4cc](https://github.com/TheMeteoRain/piano-staff/commit/544c4ccaa74e88954586a7f03db9614a873798ae))
+* first steps, clearer exercises, and messages that can be dismissed ([1cad23d](https://github.com/TheMeteoRain/piano-staff/commit/1cad23d6f48eb8e9e50ed81434496a22154c0e0c))
+* hands go Left, Both, Right on the phone ([0e67111](https://github.com/TheMeteoRain/piano-staff/commit/0e6711192bc1e0a1ca963bac0df6f5b1d55c4d0b))
+* levels on every score, Profile on every screen, and when scores joined a collection ([0afc817](https://github.com/TheMeteoRain/piano-staff/commit/0afc817b92a1691d306f4c74f08038c198d42cd4))
+* metronome choices, a cross on the loop, and a menu in the open score ([cdb3c54](https://github.com/TheMeteoRain/piano-staff/commit/cdb3c54bff3d1d13f3d1798d05008a5e3e6869b0))
+* photos and PDFs become scores on the phone ([67ffec3](https://github.com/TheMeteoRain/piano-staff/commit/67ffec3bd00d3b268c44e6f3c27516f717f620ba))
+* post-quantum key exchange in the desktop app ([bdf0079](https://github.com/TheMeteoRain/piano-staff/commit/bdf0079d696f468dade587ea68c4f7a0a8400bf2))
+* Shared on the phone: browse, preview, open and add its scores ([3e886ed](https://github.com/TheMeteoRain/piano-staff/commit/3e886eda9d3b290a9434fdaae88195cf6e6ab19a))
+* sign in with Google on the phone ([2dde23e](https://github.com/TheMeteoRain/piano-staff/commit/2dde23e4863e8ed4a69e8f6f0aed1e3df50db174))
+* the marketing page shows free scores, exercises and falling notes, with a light and dark button ([c76f84f](https://github.com/TheMeteoRain/piano-staff/commit/c76f84f61098cd74ca9afdda0de269a3f5127d4b))
+* the phone app catches up on exercises, practice and the staff sheet ([bf5b65b](https://github.com/TheMeteoRain/piano-staff/commit/bf5b65b41db659c47e3f939adc6f43a20ca22cba))
+* the phone app has what the web app has ([2b2bf13](https://github.com/TheMeteoRain/piano-staff/commit/2b2bf13fe4963f1c381c624610e887130ca24969))
+* the phone app's Library and collections catch up with the web ([51613d1](https://github.com/TheMeteoRain/piano-staff/commit/51613d1cb4fa4e1e80777e6077ac2cf1ce60e05d))
+* the score editor on the phone ([546f924](https://github.com/TheMeteoRain/piano-staff/commit/546f9249c3fa2fe2e1bd6aff5293530c8ca51977))
+
+
+### Bug Fixes
+
+* a piano written as two separate parts has its two hands ([2a57029](https://github.com/TheMeteoRain/piano-staff/commit/2a570294e0049e6412fca9811a02333e54665781))
+* a picked score's highlight follows the list's corners on the phone ([f002cca](https://github.com/TheMeteoRain/piano-staff/commit/f002ccaa2803949d325c07600c6b58ffc232cd26))
+* calmer dark theme, and readable music on dark paper ([5ad0e26](https://github.com/TheMeteoRain/piano-staff/commit/5ad0e26f151fd2f74065555c4b1861d5b868f378))
+* **editor:** a slur whose first or last note is gone goes too ([ff72d34](https://github.com/TheMeteoRain/piano-staff/commit/ff72d34fc55a74d221833c62342a91bba5e22f24))
+* **mobile:** no permission to read the phone's state ([baec454](https://github.com/TheMeteoRain/piano-staff/commit/baec4549054b29d5c545f365fb9ca435075f5c09))
+* **mobile:** the Exercises tab reads its results each time it opens ([3ad269d](https://github.com/TheMeteoRain/piano-staff/commit/3ad269d3cb0cab6065661790fae6953ff8352c82))
+* no build gives out the source ([b42539e](https://github.com/TheMeteoRain/piano-staff/commit/b42539e63c55ed7cab47058df99a5c545726e0cd))
+* photos of an import are kept in Safari's private windows ([33ac3fd](https://github.com/TheMeteoRain/piano-staff/commit/33ac3fd64f04b8074032b1c2ebb24b32e48470be))
+* the phone's exercises show their letter buttons again ([af67cd5](https://github.com/TheMeteoRain/piano-staff/commit/af67cd5526881677bfd9d854380c9f34ab232b00))
+* **web:** the installed app shows today's screens and exercises ([82e3978](https://github.com/TheMeteoRain/piano-staff/commit/82e397890bb059c2c191141f771ed8ed566e84f3))
+
+
+### Performance Improvements
+
+* first lines on the phone are kept at the size the list shows ([8ac340a](https://github.com/TheMeteoRain/piano-staff/commit/8ac340ae2224625592611c8c0eabb7f4cc3f8d57))
+
 ## [1.0.0-beta1](https://github.com/TheMeteoRain/piano-staff/compare/v0.8.1...v1.0.0-beta1) (2026-12-25)
 
 
