@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.0.0-beta3](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta2...v1.0.0-beta3) (2026-12-27)
+
+
+### Bug Fixes
+
+* the type check and unit tests pass on GitHub ([7ec2535](https://github.com/TheMeteoRain/piano-staff/commit/7ec2535794621a57214b3c7180e8a4ee99ece26f))
+
+
+### Continuous Integration
+
+* faster browser tests with one summary, current actions and Rust caches ([5fb5a72](https://github.com/TheMeteoRain/piano-staff/commit/5fb5a72c86d57d7b15d573095470e3f44b82dcfb))
+
 ## [1.0.0-beta2](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta1...v1.0.0-beta2) (2026-12-27)
 
 
