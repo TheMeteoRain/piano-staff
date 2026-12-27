@@ -20,7 +20,10 @@ use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, deco
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{App, Failure, fail};
+use crate::{
+    App, Failure, fail,
+    trace::{self, Traced},
+};
 
 const COOKIE: &str = "session";
 /// ties the way back from Google or Apple to the browser that left
@@ -162,7 +165,7 @@ struct SignedIn {
 }
 
 fn unavailable<E: std::fmt::Display>(error: E) -> Failure {
-    eprintln!("sign-in server: {error}");
+    trace::log(format!("sign-in server: {error}"));
     fail(StatusCode::BAD_GATEWAY, "sign_in_server")
 }
 
@@ -239,7 +242,7 @@ impl Accounts {
 
     /// Asks Kratos; its answer as JSON (null when it has none).
     async fn ask(&self, request: reqwest::RequestBuilder) -> Result<(StatusCode, Value), Failure> {
-        let answer = request.send().await.map_err(unavailable)?;
+        let answer = request.traced().send().await.map_err(unavailable)?;
         let status = answer.status();
         if status.is_server_error() {
             return Err(unavailable(status));
@@ -688,7 +691,10 @@ async fn leave(
         Ok((_, answer)) => match answer["redirect_browser_to"].as_str() {
             Some(to) => go(to, [short_cookie(VENDOR_COOKIE, &code, VENDOR_SECS)]),
             None => {
-                eprintln!("sign-in server: no way to {vendor}: {:?}", said(&answer));
+                trace::log(format!(
+                    "sign-in server: no way to {vendor}: {:?}",
+                    said(&answer)
+                ));
                 back("failed")
             }
         },
@@ -734,6 +740,7 @@ async fn returned(
             "{kratos}/self-service/methods/oidc/callback/{vendor}"
         ))
         .query(&sent)
+        .traced()
         .send()
         .await;
     // Kratos answers with where the browser would go: with a code when they
@@ -764,7 +771,10 @@ async fn returned(
         }
         // also when the person pressed Cancel there
         if let Ok(answer) = answer {
-            eprintln!("sign-in server: back from {vendor}: {}", answer.status());
+            trace::log(format!(
+                "sign-in server: back from {vendor}: {}",
+                answer.status()
+            ));
         }
         return back("failed");
     };
@@ -922,11 +932,12 @@ async fn sign_out(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
             .http
             .delete(format!("{}/self-service/logout/api", accounts.kratos))
             .json(&json!({ "session_token": session }))
+            .traced()
             .send()
             .await;
         // the cookie goes either way
         if let Err(error) = ended {
-            eprintln!("sign-in server: {error}");
+            trace::log(format!("sign-in server: {error}"));
         }
     }
     (
@@ -1082,6 +1093,21 @@ mod tests {
         let url = format!("http://{}", listener.local_addr().unwrap());
         tokio::spawn(async { axum::serve(listener, router).await });
         url
+    }
+
+    #[tokio::test]
+    async fn kratos_is_told_the_requests_trace() {
+        let echo = |headers: HeaderMap| async move { Json(json!(trace::sent(&headers))) };
+        let router = Router::new().route("/self-service/login/api", get(echo));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async { axum::serve(listener, router).await });
+        let accounts = Accounts::new(&url, KEY, true);
+        let parent = trace::tests::PARENT;
+        let told = trace::within(parent.into(), accounts.start("login", None)).await;
+        assert_eq!(told.map_err(|(status, _)| status).unwrap().1, parent);
+        let told = accounts.start("login", None).await;
+        assert_eq!(told.map_err(|(status, _)| status).unwrap().1, "");
     }
 
     async fn api() -> Router {

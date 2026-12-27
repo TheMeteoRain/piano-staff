@@ -20,6 +20,7 @@ use tower_http::limit::RequestBodyLimitLayer;
 use crate::{
     App, Failure, fail,
     readings::{self, Readings},
+    trace::Traced,
 };
 
 /// Under the 100 MB Cloudflare lets through.
@@ -127,6 +128,7 @@ async fn check(State(app): State<Arc<App>>, request: Request) -> Result<Response
         ask = ask.header(header::CONTENT_TYPE, kind);
     }
     let got = ask
+        .traced()
         .send()
         .await
         .map_err(|_| fail(StatusCode::BAD_GATEWAY, "reader_unreachable"))?;

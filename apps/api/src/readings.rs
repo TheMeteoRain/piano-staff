@@ -26,7 +26,11 @@ use tokio::{
 };
 use tokio_stream::{StreamExt, wrappers::ReceiverStream};
 
-use crate::{App, Failure, fail, maestro::MAX_BYTES};
+use crate::{
+    App, Failure, fail,
+    maestro::MAX_BYTES,
+    trace::{self, Traced},
+};
 
 const SCHEMA: &str = "
 PRAGMA journal_mode = WAL;
@@ -134,6 +138,8 @@ struct Live {
     latest: Mutex<String>,
     reports: broadcast::Sender<String>,
     task: Mutex<Option<AbortHandle>>,
+    /// of the request that brought it; none after a restart
+    trace: String,
 }
 
 impl Live {
@@ -146,6 +152,7 @@ impl Live {
             latest: Mutex::default(),
             reports: broadcast::channel(256).0,
             task: Mutex::default(),
+            trace: trace::current(),
         })
     }
 
@@ -295,7 +302,7 @@ impl Readings {
             photos += reading.photos;
             let (this, reading) = (self.clone(), reading.clone());
             let running = tokio::spawn(async move {
-                this.read(&reading).await;
+                trace::within(reading.trace.clone(), this.read(&reading)).await;
                 this.live.lock().unwrap().remove(&reading.seq);
                 this.begin_next();
             });
@@ -315,7 +322,7 @@ impl Readings {
                     breaks = if read_some { 1 } else { breaks + 1 };
                 }
                 Err(error) => {
-                    eprintln!("a reading: {error}");
+                    trace::log(format!("a reading: {error}"));
                     breaks = BREAKS;
                 }
             }
@@ -328,7 +335,7 @@ impl Readings {
         let whole = format!("{progress}\n{answer}\n");
         if let Err(error) = self.finish(reading, whole).await {
             // told all the same; an app that isn't there has the photos to send again
-            eprintln!("a finished reading wasn't kept: {error}");
+            trace::log(format!("a finished reading wasn't kept: {error}"));
             let _ = self
                 .forget_where("state = 'waiting' AND seq = ?1", reading.seq)
                 .await;
@@ -375,7 +382,7 @@ impl Readings {
             form = form.part("photo", Part::stream(reqwest::Body::wrap_stream(photo)));
         }
         let asked = self.http.post(format!("{}/read", self.reader));
-        let mut answer = match asked.multipart(form).send().await {
+        let mut answer = match asked.multipart(form).traced().send().await {
             Ok(answer) => answer,
             Err(error) if error.is_connect() => return Ok(Try::NotNow),
             Err(_) => return Ok(Try::Broke { read_some: false }),
@@ -485,7 +492,7 @@ impl Readings {
                 let (vault, id) = (self.vault.clone(), id.to_owned());
                 let kept = spawn_blocking(move || vault.put(&id, &name, bytes)).await;
                 if let Err(error) = kept.map_err(io::Error::other).flatten() {
-                    eprintln!("a photo wasn't kept: {error}");
+                    trace::log(format!("a photo wasn't kept: {error}"));
                     return Err(fail(StatusCode::SERVICE_UNAVAILABLE, "busy"));
                 }
             }
@@ -560,7 +567,7 @@ impl Readings {
 }
 
 fn database(error: libsql::Error) -> Failure {
-    eprintln!("readings: {error}");
+    trace::log(format!("readings: {error}"));
     fail(StatusCode::INTERNAL_SERVER_ERROR, "database")
 }
 
@@ -734,6 +741,7 @@ mod tests {
     struct Reader {
         acts: Mutex<VecDeque<Act>>,
         asked: Mutex<Vec<(Vec<String>, String)>>,
+        traces: Mutex<Vec<String>>,
         go_on: Notify,
     }
 
@@ -752,7 +760,12 @@ mod tests {
             (reader, url)
         }
 
-        async fn read(State(reader): State<Arc<Self>>, mut form: Multipart) -> Response {
+        async fn read(
+            State(reader): State<Arc<Self>>,
+            headers: HeaderMap,
+            mut form: Multipart,
+        ) -> Response {
+            reader.traces.lock().unwrap().push(trace::sent(&headers));
             let (mut photos, mut finished) = (vec![], String::new());
             while let Some(field) = form.next_field().await.unwrap() {
                 match field.name().unwrap() {
@@ -866,6 +879,21 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(10), waited)
             .await
             .expect("it happens");
+    }
+
+    #[tokio::test]
+    async fn the_reader_is_told_the_trace_after_the_request_has_ended() {
+        let say = || Act::Say(vec![score()]);
+        let (reader, url) = Reader::start(vec![Act::Busy, say(), say()]).await;
+        let api = Api::open("trace", &url, 1 << 20).await;
+        let parent = trace::tests::PARENT;
+        let id = [id(1), id(2)];
+        let sent = api.status("PUT", "ada", &id[0], &["one"]);
+        assert_eq!(trace::within(parent.into(), sent).await, 201);
+        until(async || reader.traces.lock().unwrap().len() == 2).await;
+        assert_eq!(api.status("PUT", "ada", &id[1], &["two"]).await, 201);
+        until(async || reader.traces.lock().unwrap().len() == 3).await;
+        assert_eq!(*reader.traces.lock().unwrap(), [parent, parent, ""]);
     }
 
     #[tokio::test]
