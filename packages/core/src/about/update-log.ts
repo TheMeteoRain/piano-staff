@@ -26,7 +26,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
     version: '1.0.0-beta1',
     changes: [
       'Musical Sight is rebuilt from the ground up. This is its first beta.',
-      'Practise a score as sheet music or as falling notes. Hear it played, slow it down and loop the bars that are hard.',
+      'Practise a score as sheet music or as falling notes. Hear it played, slow it down and loop the measures that are hard.',
       'Import MusicXML files, PDFs, photos and screenshots, and correct any note yourself.',
       'Shared has free scores to preview and add to your library.',
       'Exercises train reading notes, key signatures and chords.',
