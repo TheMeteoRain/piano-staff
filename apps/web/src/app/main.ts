@@ -9,6 +9,7 @@ import { TracingInstrumentation } from '@grafana/faro-web-tracing'
 import App from './App.vue'
 import { router } from './router'
 import { PWAServiceWorkerPlugin } from './pwa'
+import { leaveOutLoadedFiles } from './telemetry'
 import { adaptersKey } from '@/shared/adapters'
 import { adapters } from 'virtual:adapters'
 import { startSync } from '@/features/sync'
@@ -42,6 +43,7 @@ async function main() {
         version: versionInfo.version,
         environment: 'production',
       },
+      beforeSend: leaveOutLoadedFiles,
       sessionTracking: { samplingRate: 1, persistent: true },
       instrumentations: [
         ...getWebInstrumentations(),
