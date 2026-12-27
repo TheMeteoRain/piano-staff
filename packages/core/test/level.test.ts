@@ -32,6 +32,12 @@ describe('scoreLevel', () => {
     const two = score(list, part('P1', octaves, 32), part('P2', octaves, 32))
     expect(scoreLevel(two)).toBe(scoreLevel(score(part('P1', hard, 32, '<staves>2</staves>'))))
   })
+  it('reads two keyboard parts, treble over bass, as two hands', () => {
+    const list = '<part-list><score-part id="P1"><midi-program>1</midi-program></score-part><score-part id="P2"><midi-program>1</midi-program></score-part></part-list>'
+    const clef = (sign: string) => `<clef><sign>${sign}</sign></clef>`
+    const two = score(list, part('P1', octaves, 32, clef('G')), part('P2', octaves, 32, clef('F')))
+    expect(scoreLevel(two)).toBe(scoreLevel(score(part('P1', hard, 32, '<staves>2</staves>'))))
+  })
   it('is not told for a few measures, or no notes', () => {
     expect(scoreLevel(score(part('P1', easy, 3)))).toBeUndefined()
     expect(scoreLevel(score(part('P1', '', 32)))).toBeUndefined()

@@ -76,6 +76,20 @@ describe('staffParts', () => {
       staffParts('<staffGrp><staffDef n="1"/><staffDef n="2"/></staffGrp>'),
     ).toEqual(['other', 'other'])
   })
+
+  it('takes two keyboard staves, treble over bass, as the two hands', () => {
+    const score = (...staves: [clef: string, sound: number][]) =>
+      `<staffGrp>${staves.map(([c, i], n) => `<staffDef n="${n + 1}"><instrDef midi.instrnum="${i}"/><clef shape="${c}"/></staffDef>`).join('')}</staffGrp>`
+    expect(staffParts(score(['G', 0], ['F', 0]))).toEqual(['rh', 'lh'])
+    // a duet, a singer over a bass, a violin over a piano's bass, three parts
+    for (const other of [
+      score(['G', 0], ['G', 0]),
+      score(['G', 52], ['F', 52]),
+      score(['G', 40], ['F', 0]),
+      score(['G', 0], ['F', 0], ['F', 0]),
+    ])
+      expect(staffParts(other).every((p) => p === 'other')).toBe(true)
+  })
 })
 
 describe.each([

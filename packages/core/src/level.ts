@@ -76,9 +76,10 @@ const UNITS: Record<string, number> = { '16th': 0.25, eighth: 0.5, quarter: 1, h
 const number = (xml: string, tag: string) =>
   Number(xml.match(new RegExp(`<${tag}>\\s*(-?[\\d.]+)`))?.[1] ?? NaN)
 
-/** Two parts joined by a brace, as some files write the piano: the place of
- * the first among the parts, or -1. */
-function bracedPair(xml: string): number {
+/** A piano written as two parts: joined by a brace, or the score's only two,
+ * with a keyboard's sound each and treble over bass (the engine's staffParts).
+ * The place of the first among the parts, or -1. */
+function handsInParts(xml: string): number {
   const open = new Map<string, { brace: boolean; from: number }>()
   let parts = 0
   const list = xml.match(/<part-list\b[\s\S]*?<\/part-list>/)?.[0] ?? ''
@@ -95,7 +96,10 @@ function bracedPair(xml: string): number {
       open.delete(id)
     }
   }
-  return -1
+  const sounds = [...list.matchAll(/<midi-program>\s*(\d+)/g)].map((m) => Number(m[1]))
+  const clefs = xml.split(/<part\s/).slice(1).map((part) => part.match(/<sign>\s*(\w+)/)?.[1])
+  const keyboards = sounds.length === 2 && sounds.every((n) => n >= 1 && n <= 8)
+  return parts === 2 && keyboards && clefs.join('') === 'GF' ? 0 : -1
 }
 
 /** The notes of a MusicXML score as they are struck, each measure once. The
@@ -107,7 +111,7 @@ function struck(xml: string): { notes: Sounding[]; bars: number } {
     .slice(1)
     .map((part) => part.split(/<measure\b/).slice(1))
   const piano = parts.findIndex((p) => p[0] && number(p[0], 'staves') === 2)
-  const pair = piano < 0 ? bracedPair(xml) : -1
+  const pair = piano < 0 ? handsInParts(xml) : -1
   const hand = (p: number, note: string): Part => {
     if (pair >= 0) return p === pair ? 'rh' : p === pair + 1 ? 'lh' : 'other'
     return p !== piano ? 'other' : number(note, 'staff') === 2 ? 'lh' : 'rh'

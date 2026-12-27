@@ -50,7 +50,9 @@ const encodedBreaks = new WeakMap<VerovioToolkit, boolean>()
 
 /**
  * The part of each staff, in staff order. The first brace group of exactly two
- * staves is the piano: upper staff right hand, lower staff left hand.
+ * staves is the piano: upper staff right hand, lower staff left hand. A score
+ * of just two staves is one too when both have a keyboard's sound, treble over
+ * bass: some files hold a piano's hands as two parts and don't join them.
  */
 export function staffParts(mei: string): Part[] {
   const staffCount = (mei.match(/<staffDef\b/g) ?? []).length
@@ -65,9 +67,14 @@ export function staffParts(mei: string): Part[] {
     if (staves.length === 2 && inner!.includes('symbol="brace"')) {
       parts[staves[0]! - 1] = 'rh'
       parts[staves[1]! - 1] = 'lh'
-      break
+      return parts
     }
   }
+  const keyboard = (clef: string, staff = '') =>
+    /\bmidi\.instrnum="[0-7]"/.test(staff) &&
+    staff.match(/<clef\b[^>]*\bshape="(\w+)"/)?.[1] === clef
+  const [upper, lower] = mei.match(/<staffDef\b[\s\S]*?<\/staffDef>/g) ?? []
+  if (staffCount === 2 && keyboard('G', upper) && keyboard('F', lower)) return ['rh', 'lh']
   return parts
 }
 
