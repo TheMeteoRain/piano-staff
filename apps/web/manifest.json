@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Musical Sight",
   "short_name": "MusicalSight",
-  "description": "Practise piano from your own sheet music, and learn to read it.",
+  "description": "Play sheet music from a photo, PDF or file. Hear it played, slow it down and loop the hard parts.",
   "categories": ["music", "education"],
   "lang": "en",
   "start_url": "/",
