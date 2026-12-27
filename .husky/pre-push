@@ -1,3 +1,7 @@
+# what GitHub checks first (.github/workflows/application.yml), about half a
+# minute; without the list of refs on stdin, which Git LFS reads below
+pnpm exec run-p lint type-check </dev/null
+
 # Git LFS comes from .tool-versions; hooks run without the shell's mise setup
 command -v git-lfs >/dev/null 2>&1 || eval "$(mise env -s bash 2>/dev/null)"
 git lfs pre-push "$@"
