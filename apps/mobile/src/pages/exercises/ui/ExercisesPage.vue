@@ -4,7 +4,7 @@
 // last result, once there is one, is suggested next. A card offers its modes
 // (TopicSheet), or starts its only one; a sheet's card opens it. Results
 // load again whenever the page shows, so a finished round appears on return.
-import { computed, ref } from 'nativescript-vue'
+import { computed, ref, watch } from 'nativescript-vue'
 import type { View } from '@nativescript/core'
 import {
   DECK_TOPICS,
@@ -18,7 +18,7 @@ import {
 import { openTopic } from '@/entities/drill'
 import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
-import { fullScreen, openPage } from '@/shared/lib/navigation'
+import { activeTab, fullScreen, openPage } from '@/shared/lib/navigation'
 import { ScreenTitle } from '@/shared/ui/screen-title'
 import ExerciseCard from './ExerciseCard.vue'
 import TopicSheet from './TopicSheet.vue'
@@ -29,6 +29,8 @@ async function shown() {
   fullScreen.value = false
   results.value = await drillResults.list()
 }
+// a restore or a sync may have brought results since the tab was made
+watch(activeTab, (tab) => tab === 'exercises' && void shown())
 
 const played = computed(() => playedThisWeek(results.value ?? []))
 const summary = computed(
