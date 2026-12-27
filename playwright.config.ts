@@ -20,7 +20,15 @@ function workers() {
 }
 
 const browsers = [
-  ['chromium', devices['Desktop Chrome']],
+  [
+    'chromium',
+    {
+      ...devices['Desktop Chrome'],
+      // the audio clock runs on a timer: a sound device that stalls would
+      // stop it, and the playhead with it
+      launchOptions: { args: ['--disable-audio-output'] },
+    },
+  ],
   ['webkit', devices['Desktop Safari']],
 ] as const
 
