@@ -92,8 +92,6 @@ async fn ask(
     .lock()
     .unwrap()
     .get_or_insert_with(|| {
-      // the updater may have chosen it already
-      let _ = rustls::crypto::ring::default_provider().install_default();
       Client::builder()
         .timeout(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::none())
@@ -247,6 +245,12 @@ pub async fn account_leave(
 mod tests {
   use super::*;
   use std::io::Read;
+
+  #[test]
+  fn offers_the_post_quantum_key_exchange_first() {
+    let first = rustls::crypto::aws_lc_rs::default_provider().kx_groups[0].name();
+    assert_eq!(first, rustls::NamedGroup::X25519MLKEM768);
+  }
 
   #[test]
   fn reads_the_cookies_an_answer_sets() {

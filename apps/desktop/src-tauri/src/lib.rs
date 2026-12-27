@@ -7,6 +7,8 @@ mod updates;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  // every connection's encryption, the updater's too: with a post-quantum key exchange
+  let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
   tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
     // links to other sites open in the person's browser
