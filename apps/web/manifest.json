@@ -2,56 +2,52 @@
   "id": "/",
   "name": "Musical Sight",
   "short_name": "MusicalSight",
-  "description": "Companion application to help improve your music reading skill.",
+  "description": "Practise piano from your own sheet music, and learn to read it.",
   "categories": ["music", "education"],
   "lang": "en",
   "start_url": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay"],
-  "orientation": "portrait",
   "theme_color": "#4058d0",
   "background_color": "#ffffff",
   "screenshots": [
     {
-      "src": "/screenshots/home.webp",
+      "src": "/screenshots/library.webp",
       "sizes": "750x1334",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Home screen showing main navigation and featured content"
+      "label": "Your sheet music, each score with its level"
     },
     {
-      "src": "/screenshots/training.webp",
+      "src": "/screenshots/practice.webp",
       "sizes": "750x1334",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Training view displaying exercises"
+      "label": "Practising a score with loop, tempo, hands and metronome"
     },
     {
-      "src": "/screenshots/training-mixed.webp",
+      "src": "/screenshots/exercise.webp",
       "sizes": "750x1334",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "Training view displaying exercise itself"
+      "label": "An exercise in reading the treble clef"
     }
   ],
   "shortcuts": [
     {
-      "name": "Start Treble Training",
-      "short_name": "Treble",
-      "description": "Practice reading notes in the treble clef",
-      "url": "/clef-treble"
+      "name": "Treble clef exercise",
+      "short_name": "Treble clef",
+      "url": "/exercises/notes-treble"
     },
     {
-      "name": "Start Bass Training",
-      "short_name": "Bass",
-      "description": "Practice reading notes in the bass clef",
-      "url": "/clef-bass"
+      "name": "Bass clef exercise",
+      "short_name": "Bass clef",
+      "url": "/exercises/notes-bass"
     },
     {
-      "name": "Start Mixed Clef Training",
-      "short_name": "Mixed",
-      "description": "Practice reading notes using both clefs",
-      "url": "/mixed"
+      "name": "Grand staff exercise",
+      "short_name": "Grand staff",
+      "url": "/exercises/notes-mixed"
     }
   ],
   "icons": [
