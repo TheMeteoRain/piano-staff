@@ -5,6 +5,7 @@
 // back. Several choices of a filter can be on; the menu stays open for more. A popover, or a sheet on a phone.
 import { computed, ref, watch } from 'vue'
 import { FACETS, type Facet, type FacetChoice, type Facets } from '@piano-staff/core'
+import { useAdapters } from '@/shared/adapters'
 import { PopoverSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
@@ -21,6 +22,7 @@ const props = defineProps<{
 const facets = defineModel<Facets>({ required: true })
 const open = defineModel<boolean>('open', { default: false })
 
+const { countUsage } = useAdapters()
 /** the filter whose choices show */
 const inside = ref<Facet | undefined>(props.facet)
 watch(open, (on) => on && (inside.value = props.facet))
@@ -76,6 +78,7 @@ function pick(value: string) {
   if (!rest.length) return void (inside.value = facet)
   const choice = rest.join('=')
   const { [facet]: on = [], ...next }: Facets = facets.value
+  if (choice && !on.includes(choice)) countUsage('filter-used', facet)
   const chosen = on.includes(choice)
     ? on.filter((c) => c !== choice)
     : [...on, choice]

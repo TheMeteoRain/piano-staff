@@ -9,8 +9,14 @@ x-repo: &repo ../..:/src
 x-store: &store pnpm-store:/pnpm/store
 x-registry: &registry cargo-registry:/usr/local/cargo/registry
 x-git: &git cargo-git:/usr/local/cargo/git
-# set in the shell for a release build (docs/desktop-updates.md)
-x-signing: &signing [TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD]
+# set in the shell for a release build (docs/desktop-updates.md): the signing
+# key, and where the app reports to
+x-release: &release
+  - TAURI_SIGNING_PRIVATE_KEY
+  - TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+  - VITE_FARO_ACTIVE
+  - VITE_FARO_URL
+  - VITE_FARO_APP_NAME
 
 services:
   web:
@@ -23,7 +29,7 @@ services:
     build: { context: ., dockerfile: desktop-linux.Dockerfile }
     image: piano-staff-build/desktop-linux
     command: [sh, /src/docker/build/run.sh, desktop-linux]
-    environment: *signing
+    environment: *release
     volumes:
       - *repo
       - *store
@@ -36,7 +42,7 @@ services:
     build: { context: ., dockerfile: desktop-windows.Dockerfile }
     image: piano-staff-build/desktop-windows
     command: [sh, /src/docker/build/run.sh, desktop-windows]
-    environment: *signing
+    environment: *release
     volumes:
       - *repo
       - *store

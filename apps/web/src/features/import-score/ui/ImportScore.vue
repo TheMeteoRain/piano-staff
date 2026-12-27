@@ -58,7 +58,7 @@ import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { SegmentedControl } from '@/shared/ui/segmented'
-import { captureAdded, capturePreview, usePhotoImport, useReadingTimes, useWaitingReading } from '../model/photos'
+import { captureAdded, capturePreview, ended, usePhotoImport, useReadingTimes, useWaitingReading } from '../model/photos'
 import ImportEntry from './ImportEntry.vue'
 import ImportSteps from './ImportSteps.vue'
 import MaestroPicker from './MaestroPicker.vue'
@@ -266,6 +266,7 @@ async function importFile(file: File) {
   cancel?.abort()
   const signal = (cancel = new AbortController()).signal
   state.value = { kind: 'working', file, step: 'reading' }
+  adapters.countUsage('import-started', 'file')
   try {
     const piece = await importScore(
       adapters,
@@ -278,12 +279,20 @@ async function importFile(file: File) {
         confirm,
       },
     )
-    if (signal.aborted || !piece) return false
+    if (signal.aborted || !piece) {
+      adapters.countUsage('import-cancelled', 'file')
+      return false
+    }
+    adapters.countUsage('import-finished', 'file')
     state.value = { kind: 'idle' }
     emit('imported', piece)
     return true
   } catch (error) {
-    if (signal.aborted) return false
+    if (signal.aborted) {
+      adapters.countUsage('import-cancelled', 'file')
+      return false
+    }
+    adapters.countUsage('import-failed', 'file')
     const failure =
       error instanceof ImportError ? error : new ImportError('not-saved')
     state.value = {
@@ -549,6 +558,7 @@ async function openScore() {
       .catch((error: unknown) => console.warn('Could not keep what Maestro read', error))
     state.value = { kind: 'idle' }
     captureAdded(piece)
+    ended('finished')
     clearPhotos()
     emit('imported', piece)
     emit('open', piece)

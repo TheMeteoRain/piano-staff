@@ -22,6 +22,7 @@ import { switchedAppUpdates } from './fake-app-updates'
 import { switchedPhotoReader } from './fake-photo-reader'
 import { switchedScoreExporter } from './fake-score-exporter'
 import { accountSync, maestro } from './signed-in'
+import { countUsage } from './telemetry'
 
 // Composition root for the desktop app (built with --mode tauri): the sign-in
 // is kept, MIDI comes and saved files go through the Rust side, every other
@@ -49,6 +50,7 @@ export const adapters: Adapters = {
   midi: tauriMidiInput(),
   preferences,
   keepAwake: wakeLockKeepAwake(),
+  countUsage,
   photoReader: switchedPhotoReader() ?? maestro(api, account),
   pdfRenderer: pdfjsPdfRenderer(),
   exporter: switchedScoreExporter({

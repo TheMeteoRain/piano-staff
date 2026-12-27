@@ -77,6 +77,7 @@ async function restore() {
         replaceSettings: replaceSettings.value,
       }),
     )
+    adapters.countUsage('restored')
     step.value = 'done'
     backup.value = undefined
   } catch (error) {

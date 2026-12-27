@@ -9,7 +9,7 @@ import { TracingInstrumentation } from '@grafana/faro-web-tracing'
 import App from './App.vue'
 import { router } from './router'
 import { PWAServiceWorkerPlugin } from './pwa'
-import { leaveOutLoadedFiles } from './telemetry'
+import { countPages, leaveOutLoadedFiles, startCounting } from './telemetry'
 import { adaptersKey } from '@/shared/adapters'
 import { adapters } from 'virtual:adapters'
 import { startSync } from '@/features/sync'
@@ -36,13 +36,19 @@ async function main() {
     import.meta.env.VITE_FARO_ACTIVE === 'true' &&
     versionInfo.version !== 'unknown'
   ) {
-    initializeFaro({
+    const to = {
       url: import.meta.env.VITE_FARO_URL,
       app: {
         name: import.meta.env.VITE_FARO_APP_NAME,
         version: versionInfo.version,
         environment: 'production',
+        // the desktop app is this same build in a window
+        namespace: import.meta.env.MODE === 'tauri' ? 'desktop' : 'web',
       },
+    }
+    startCounting(to)
+    initializeFaro({
+      ...to,
       beforeSend: leaveOutLoadedFiles,
       sessionTracking: { samplingRate: 1, persistent: true },
       instrumentations: [
@@ -52,6 +58,7 @@ async function main() {
     })
   }
 
+  countPages(router)
   const app = createApp(App)
   app.provide(adaptersKey, adapters)
   app.use(createPinia())

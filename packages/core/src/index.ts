@@ -56,6 +56,7 @@ export * from './practice'
 export * from './practice-record'
 export type * from './ports/practice-records'
 export type * from './ports/keep-awake'
+export type * from './ports/usage'
 export * from './ports/app-updates'
 export type * from './ports/system-parts'
 // the account port also holds its AccountError

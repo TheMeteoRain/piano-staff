@@ -6,6 +6,7 @@ import {
   madeLines,
   makeBackup,
   NOT_MADE,
+  type CountUsage,
   type LearnerData,
   type ScoreExporter,
 } from '@piano-staff/core'
@@ -28,7 +29,7 @@ const appVersion = async () => {
 /** Makes a backup and saves it where the learner chooses, or as a download
  * where the platform can't ask. Cancelling makes none. */
 export async function saveBackup(
-  adapters: LearnerData & { exporter: ScoreExporter },
+  adapters: LearnerData & { exporter: ScoreExporter; countUsage: CountUsage },
 ) {
   if (busy.value) return
   busy.value = true
@@ -40,6 +41,7 @@ export async function saveBackup(
     if (exporter.choosePlace && !place) return
     const backup = await makeBackup(adapters, { appVersion: await appVersion() })
     await (place ?? exporter).save(backup.file)
+    adapters.countUsage('backed-up')
     const { saved, leftOut } = madeLines(backup, place?.name)
     made.value = { saved, problem: leftOut }
   } catch (error) {

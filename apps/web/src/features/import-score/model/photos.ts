@@ -18,6 +18,7 @@ import {
   readSource,
   photoReadingJob,
   type DetailValues,
+  type CountUsage,
   type ImportDraft,
   type FinishedLine,
   type KeptReading,
@@ -113,6 +114,7 @@ let fromPdf: ReadDetails = {}
 let reading: PhotoReadingJob | undefined
 let reader: PhotoReader | undefined
 let renderer: PdfRenderer | undefined
+let count: CountUsage | undefined
 let ids = 0
 let pastes = 0
 
@@ -333,11 +335,24 @@ function move(id: number, to: number) {
   photos.value.splice(target, 0, photo!)
 }
 
+/** What the photos being read are, for counting imports: a PDF, a screenshot
+ * or photos; until the import ends. */
+let kind: string | undefined
+function began(list: Photo[]) {
+  kind = list.some((p) => p.pdf) ? 'pdf' : list.some((p) => p.pasted) ? 'screenshot' : 'photo'
+}
+/** Counts how the import of photos ended, once. */
+export function ended(how: 'finished' | 'failed' | 'cancelled') {
+  if (kind) count?.(`import-${how}`, kind)
+  kind = undefined
+}
+
 /** Stops the reading; a reading not added to the library ends here. */
 function stopReading() {
   const status = job.value?.status
   if (status === 'reading') toCapture((c) => c.ended('stopped'))
   else if (status === 'ready') toCapture((c) => c.ended('cancelled'))
+  ended('cancelled')
   reading?.stop()
 }
 
@@ -348,6 +363,8 @@ function startReading(maestro: number) {
   const pdfs = pdfsOf(all)
   const { read: list, source } = readSource(all)
   sent.value = { photos: list, source }
+  began(list)
+  count?.('import-started', kind)
   toCapture((c) =>
     c.began(
       list.map((p) => ({
@@ -461,6 +478,7 @@ async function pickUp() {
   })
   pastes = kept.photos.filter((k) => k.pasted).length
   sent.value = { photos: [...photos.value], source: kept.source }
+  began(photos.value)
   fromPdf = kept.details
   readDetails.value = kept.details
   keeping = true
@@ -491,6 +509,7 @@ function removeWaiting() {
       waiting.value = was
     },
     done: () => {
+      ended('cancelled')
       removed.value = undefined
       held = undefined
       for (const p of photos.value) URL.revokeObjectURL(p.url)
@@ -528,8 +547,9 @@ function checkAll() {
 /** The photo import, shared by every view that shows it. Undefined reader
  * when the build has none. */
 export function usePhotoImport() {
-  const { photoReader, pdfRenderer, readings, importDraft } = useAdapters()
+  const { photoReader, pdfRenderer, readings, importDraft, countUsage } = useAdapters()
   renderer = pdfRenderer
+  count = countUsage
   if (photoReader && !reading) {
     reader = photoReader
     store = readings
@@ -555,6 +575,7 @@ export function usePhotoImport() {
       else if (current?.status === 'ready') toCapture((c) => c.read(current.reading))
       else if (current?.status === 'no-music') toCapture((c) => c.ended('no-music'))
       else if (current?.status === 'failed') toCapture((c) => c.ended('failed', { error: current.error }))
+      if (current?.status === 'no-music' || current?.status === 'failed') ended('failed')
       keepUp(current)
     })
   }

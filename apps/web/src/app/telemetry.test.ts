@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TransportItemType, type TransportItem } from '@grafana/faro-web-sdk'
-import { leaveOutLoadedFiles } from './telemetry'
+import { countUsage, leaveOutLoadedFiles, startCounting } from './telemetry'
 
 const app = 'https://app.test'
 const sample = `${app}/piano/splendid-grand-piano/PP%20F0.ogg`
@@ -27,7 +27,7 @@ const trace = (...spans: object[]) =>
   })
 
 describe('leaveOutLoadedFiles', () => {
-  beforeAll(() => vi.stubGlobal('location', { origin: app, href: `${app}/` }))
+  beforeAll(() => vi.stubGlobal('location', { host: 'app.test', href: `${app}/` }))
   afterAll(() => vi.unstubAllGlobals())
 
   it('leaves out the app’s files that loaded', () => {
@@ -64,5 +64,33 @@ describe('leaveOutLoadedFiles', () => {
       trace(span(sample, 200), span(sample, 404)),
     )
     expect(left?.payload).toEqual(trace(span(sample, 404)).payload)
+  })
+})
+
+describe('counting what is used', () => {
+  it('counts each use, with nothing about the visit', async () => {
+    const sent = vi.fn(async () => new Response(null, { status: 202 }))
+    vi.stubGlobal('fetch', sent)
+    vi.useFakeTimers()
+    startCounting({ url: `${app}/collect`, app: { name: 'try', version: '1' } })
+    countUsage('tool-used', 'loop')
+    countUsage('tool-used', 'loop')
+    countUsage('backed-up')
+    await vi.advanceTimersByTimeAsync(1_000)
+    vi.useRealTimers()
+    const calls = sent.mock.calls as unknown as [string, RequestInit][]
+    expect(calls).toHaveLength(1)
+    const { meta, events } = JSON.parse(String(calls[0]![1].body))
+    // the app and the reporter's own version, no visit, page or browser
+    expect(Object.keys(meta).sort()).toEqual(['app', 'sdk'])
+    expect(
+      events.map((e: { name: string; attributes?: object }) => [e.name, e.attributes]),
+    ).toEqual([
+      ['tool-used', { detail: 'loop' }],
+      ['tool-used', { detail: 'loop' }],
+      ['backed-up', undefined],
+    ])
+    expect(JSON.stringify(calls[0]![1].headers)).not.toContain('session')
+    vi.unstubAllGlobals()
   })
 })

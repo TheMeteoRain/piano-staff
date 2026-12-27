@@ -105,7 +105,7 @@ const READOUT_MS = 1500
 
 const route = useRoute()
 const router = useRouter()
-const { notation } = useAdapters()
+const { notation, countUsage } = useAdapters()
 const {
   status,
   piece,
@@ -151,6 +151,20 @@ const mode = computed(() =>
 )
 
 const view = ref<PracticeView>('sheet')
+watch(
+  () => state.playing,
+  (playing) => playing && countUsage('play-pressed', view.value),
+)
+// each tool counts once a visit to a score, however often it is changed
+for (const [name, value] of Object.entries({
+  loop: () => state.loop,
+  tempo: () => state.tempo,
+  hands: () => state.hands,
+  metronome: () => state.metronome,
+  sound: () => state.appSound,
+  wait: () => state.wait,
+}))
+  watch(value, () => countUsage('tool-used', name), { once: true })
 // the lead-in measure plays in the falling view only, after every pause
 // when the learner chose so in Settings
 const leadInAfterPause = usePreference('leadInAfterPause')

@@ -1,13 +1,22 @@
-import { TransportItemType, type BeforeSendHook } from '@grafana/faro-web-sdk'
+import {
+  initializeFaro,
+  TransportItemType,
+  type BeforeSendHook,
+  type BrowserConfig,
+  type Faro,
+} from '@grafana/faro-web-sdk'
+import type { CountUsage } from '@piano-staff/core'
+import type { Router } from 'vue-router'
 
 type Values = Record<string, unknown>
 
 /** Whether this is one of the app's own files, such as a piano sample, that
  * loaded: there are hundreds a visit, and they say nothing. */
 function loadedFile(url: unknown, status: unknown) {
-  const { origin, pathname } = new URL(String(url), location.href)
+  const { host, pathname } = new URL(String(url), location.href)
   return (
-    origin === location.origin &&
+    // the desktop app's calls to its own Rust side are no news either
+    (host === location.host || host === 'ipc.localhost') &&
     !pathname.startsWith('/api/') &&
     Number(status) >= 200 &&
     Number(status) < 400
@@ -15,6 +24,42 @@ function loadedFile(url: unknown, status: unknown) {
 }
 const loadedRequest = (a: Values) =>
   loadedFile(a['url.full'], a['http.response.status_code'])
+
+let counter: Faro | undefined
+
+/** Starts sending the counts, from a reporter of their own: a count says what
+ * was used, not by whom, so this one doesn't know the visit's number, the
+ * page's address or the browser. */
+export function startCounting(to: Pick<BrowserConfig, 'url' | 'app'>) {
+  counter = initializeFaro({
+    ...to,
+    isolate: true,
+    preventGlobalExposure: true,
+    eventDomain: 'usage',
+    metas: [],
+    instrumentations: [],
+    sessionTracking: { enabled: false },
+  })
+}
+
+/** Counts a use, in builds that report to Grafana. */
+export const countUsage: CountUsage = (name, detail) =>
+  // the same use again counts again
+  counter?.api.pushEvent(name, detail ? { detail } : undefined, undefined, {
+    skipDedupe: true,
+  })
+
+/** Counts each page of the navigation opened; what opens inside one (a
+ * collection, a round) isn't another. */
+export function countPages(router: Router) {
+  let last: string | undefined
+  router.afterEach(({ path }) => {
+    const page = path.split('/')[1] || 'library'
+    if (page !== last && PAGES.includes(page)) countUsage('page-opened', page)
+    last = page
+  })
+}
+const PAGES = ['library', 'shared', 'collections', 'exercises', 'progress', 'profile', 'settings']
 
 /** Leaves the files that loaded out of what goes to Grafana. A request makes a
  * trace, an event of that trace and a timing; one that failed keeps its trace

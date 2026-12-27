@@ -3,6 +3,7 @@ import type {
   Account,
   AppUpdates,
   CollectionStore,
+  CountUsage,
   DeviceData,
   DrillResults,
   KeepAwake,
@@ -45,6 +46,8 @@ export interface Adapters {
   midi: MidiInput
   preferences: Preferences
   keepAwake: KeepAwake
+  /** counts what is used, where the build reports it */
+  countUsage: CountUsage
   /** reads photos and PDFs on the backend; none where no sign-in server is
    * configured, and then only score files are offered */
   photoReader?: PhotoReader

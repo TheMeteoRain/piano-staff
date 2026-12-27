@@ -21,6 +21,7 @@ import {
   type Facets,
   type Findable,
 } from '@piano-staff/core'
+import { useAdapters } from '@/shared/adapters'
 import { Icon } from '@/shared/ui/icon'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import FilterMenu from './FilterMenu.vue'
@@ -35,6 +36,7 @@ const props = defineProps<{
 const facets = defineModel<Facets>('facets', { required: true })
 const sort = defineModel<string>('sort')
 const look = defineModel<BrowseLook>('look', { required: true })
+const { countUsage } = useAdapters()
 
 const LOOKS: { value: BrowseLook; label: string; icon: 'align-justify' | 'layout-grid' | 'list' }[] = [
   { value: 'lines', label: 'First lines', icon: 'align-justify' },
@@ -140,6 +142,7 @@ const OUT = 'invisible absolute top-0 left-0'
         <span class="sr-only">Sort by</span>
         <select
           v-model="sort"
+          @change="countUsage('sort-changed', ($event.target as HTMLSelectElement).value)"
           class="h-full min-w-0 cursor-pointer appearance-none rounded-xs bg-transparent pr-5 text-ellipsis [field-sizing:content]"
         >
           <option v-for="s in sorts" :key="s.value" :value="s.value">{{ s.label }}</option>

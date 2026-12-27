@@ -32,7 +32,7 @@ import FlashCard from './FlashCard.vue'
 const route = useRoute()
 const router = useRouter()
 const onPhone = useOnPhone()
-const { drillResults, preferences } = useAdapters()
+const { drillResults, preferences, countUsage } = useAdapters()
 // the route lets only topics in
 const drill = findDrill(String(route.params.drill)) as Drill
 const keys = drill.kind === 'keys'
@@ -93,7 +93,10 @@ function onKey(e: KeyboardEvent) {
   } else if (e.key === 'ArrowLeft') mark(false)
   else if (e.key === 'ArrowRight') mark(true)
 }
-onMounted(() => window.addEventListener('keydown', onKey))
+onMounted(() => {
+  countUsage('flash-cards-opened', drill.id)
+  window.addEventListener('keydown', onKey)
+})
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 

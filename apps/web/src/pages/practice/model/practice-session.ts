@@ -2,6 +2,7 @@ import { onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import {
   barAt,
   initialPracticeState,
+  LEVELS,
   loopWithin,
   practice,
   practiceRecord,
@@ -41,6 +42,7 @@ export function usePracticeSession(openedFrom?: string) {
     preferences,
     exporter,
     shared,
+    countUsage,
   } = useAdapters()
   const status = ref<SessionStatus>('loading')
   const piece = shallowRef<Piece>()
@@ -102,6 +104,7 @@ export function usePracticeSession(openedFrom?: string) {
         { played: true },
       )
       await start(file!, sheetShown)
+      countUsage('shared-opened', LEVELS[version.level])
     } catch (error) {
       console.warn('Could not open a score from Shared', error)
       status.value = 'failed'
@@ -125,6 +128,7 @@ export function usePracticeSession(openedFrom?: string) {
     score.value = loaded
     session.value = practice(player, loaded.playback, state)
     status.value = 'ready'
+    countUsage('score-opened')
     await sheetShown
     if (closed) return
     await player.load(loaded.playback)

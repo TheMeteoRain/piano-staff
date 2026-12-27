@@ -4,9 +4,10 @@
 // switcher's touch area stays clear of it), the sheet's title and line, then the sheet itself. A topic's
 // Look up sheet (Key signatures, Notes on the staff) titles itself with the
 // topic switcher, on the topic it was opened for (`?topic=`).
-import { computed, type Component } from 'vue'
+import { computed, watch, type Component } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { cheatSheet, isTopic, type DrillId } from '@piano-staff/core'
+import { useAdapters } from '@/shared/adapters'
 import { Icon } from '@/shared/ui/icon'
 import { TopicSwitcher } from '@/widgets/topic-switcher'
 import ChordsScales from './ChordsScales.vue'
@@ -31,6 +32,12 @@ const PHONE_TITLE: Record<string, string> = {
 const route = useRoute()
 // the route lets only known sheets in
 const sheet = computed(() => cheatSheet(String(route.params.sheet))!)
+const { countUsage } = useAdapters()
+watch(
+  () => sheet.value?.id,
+  (id) => id && countUsage('cheat-sheet-opened', id),
+  { immediate: true },
+)
 const phoneTitle = computed(() =>
   sheet.value.id === 'notes-on-the-staff'
     ? PHONE_TITLE[String(route.query.topic)]

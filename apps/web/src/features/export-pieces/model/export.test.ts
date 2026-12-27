@@ -46,11 +46,13 @@ async function library(...titles: string[]) {
 
 const day = new Date(2026, 9, 27)
 
+const countUsage = vi.fn()
+
 describe('exporting pieces', () => {
   it('downloads one piece in one format as that file', async () => {
     const { scores, pieces } = await library('Clair de lune')
     const { exporter, saved, zipped } = fakeExporter()
-    await exportPieces({ scores, exporter }, pieces, ['pdf'], 'png', { today: day })
+    await exportPieces({ scores, exporter, countUsage }, pieces, ['pdf'], 'png', { today: day })
     expect(saved.map((f) => f.name)).toEqual(['Clair de lune.pdf'])
     expect(zipped).toEqual([])
   })
@@ -59,7 +61,7 @@ describe('exporting pieces', () => {
     const { scores, pieces } = await library('Clair de lune')
     const { exporter, saved, zipped } = fakeExporter()
     await exportPieces(
-      { scores, exporter },
+      { scores, exporter, countUsage },
       pieces,
       ['pdf', 'musicxml'],
       'png',
@@ -77,7 +79,7 @@ describe('exporting pieces', () => {
     const { exporter, saved, zipped } = fakeExporter(['pdf'])
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const job = await exportPieces(
-      { scores, exporter },
+      { scores, exporter, countUsage },
       pieces,
       ['pdf', 'mei'],
       'png',
@@ -106,7 +108,7 @@ describe('exporting pieces', () => {
     const { exporter, saved, zipped } = fakeExporter(['midi'])
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const job = await exportPieces(
-      { scores, exporter },
+      { scores, exporter, countUsage },
       pieces,
       ['pdf', 'midi'],
       'png',
@@ -116,7 +118,7 @@ describe('exporting pieces', () => {
     expect(job.failures.map((f) => f.format)).toEqual(['midi'])
 
     await exportPieces(
-      { scores, exporter },
+      { scores, exporter, countUsage },
       pieces,
       ['pdf', 'musicxml', 'midi'],
       'png',
@@ -133,7 +135,7 @@ describe('exporting pieces', () => {
     const { scores, pieces } = await library('Clair de lune')
     const { exporter, saved } = fakeExporter(['midi'])
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const job = await exportPieces({ scores, exporter }, pieces, ['midi'], 'png')
+    const job = await exportPieces({ scores, exporter, countUsage }, pieces, ['midi'], 'png')
     expect(saved).toEqual([])
     expect(job.saved).toBeUndefined()
   })
@@ -141,7 +143,7 @@ describe('exporting pieces', () => {
   it('hands the file to the share panel, and downloads it where the panel won’t take it', async () => {
     const { scores, pieces } = await library('Clair de lune')
     const sharing = fakeExporter()
-    const job = await exportPieces({ scores, exporter: sharing.exporter }, pieces, ['pdf'], 'png', {
+    const job = await exportPieces({ scores, exporter: sharing.exporter, countUsage }, pieces, ['pdf'], 'png', {
       share: true,
     })
     expect(sharing.shared.map((f) => f.name)).toEqual(['Clair de lune.pdf'])
@@ -150,12 +152,12 @@ describe('exporting pieces', () => {
 
     // closing the panel is the learner's choice: nothing downloads
     const closed = fakeExporter([], 'closed')
-    await exportPieces({ scores, exporter: closed.exporter }, pieces, ['pdf'], 'png', { share: true })
+    await exportPieces({ scores, exporter: closed.exporter, countUsage }, pieces, ['pdf'], 'png', { share: true })
     expect(closed.saved).toEqual([])
 
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const refused = fakeExporter([], 'refuses')
-    const downloaded = await exportPieces({ scores, exporter: refused.exporter }, pieces, ['pdf'], 'png', {
+    const downloaded = await exportPieces({ scores, exporter: refused.exporter, countUsage }, pieces, ['pdf'], 'png', {
       share: true,
     })
     expect(refused.saved.map((f) => f.name)).toEqual(['Clair de lune.pdf'])
@@ -165,7 +167,7 @@ describe('exporting pieces', () => {
   it('keeps the file ready to share when the tap is too long ago, and shares it on the next', async () => {
     const { scores, pieces } = await library('A', 'B')
     const expired = fakeExporter([], 'expired')
-    const job = await exportPieces({ scores, exporter: expired.exporter }, pieces, ['pdf'], 'png', {
+    const job = await exportPieces({ scores, exporter: expired.exporter, countUsage }, pieces, ['pdf'], 'png', {
       share: true,
       today: day,
     })
@@ -187,7 +189,7 @@ describe('exporting pieces', () => {
     const { scores, pieces } = await library('A', 'B')
     const { exporter, saved } = fakeExporter()
     const running = exportPieces(
-      { scores, exporter },
+      { scores, exporter, countUsage },
       pieces,
       ['pdf'],
       'png',

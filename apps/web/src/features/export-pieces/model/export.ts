@@ -5,6 +5,7 @@ import { ref, shallowRef } from 'vue'
 import {
   exportPieces as exportJob,
   shareReady as shareJob,
+  type CountUsage,
   type ExportFormat,
   type ExportJob,
   type ExportJobSlot,
@@ -53,17 +54,22 @@ export function stopExport() {
 /** Exports pieces in the formats (core's exportPieces), each as it is
  * practised (without the empty measures at its end), with the names the
  * learner gave it. */
-export function exportPieces(
+export async function exportPieces(
   {
     scores,
     exporter,
-  }: { scores: Pick<ScoreStore, 'file' | 'patches'>; exporter: ScoreExporter },
+    countUsage,
+  }: {
+    scores: Pick<ScoreStore, 'file' | 'patches'>
+    exporter: ScoreExporter
+    countUsage: CountUsage
+  },
   pieces: Piece[],
   formats: ExportFormat[],
   image: PageImageType,
   options: { today?: Date; share?: boolean } = {},
 ): Promise<ExportJob> {
-  return exportJob(
+  const done = await exportJob(
     {
       exporter,
       file: (piece) =>
@@ -75,6 +81,11 @@ export function exportPieces(
     image,
     options,
   )
+  if (done.saved || done.ready)
+    for (const format of formats)
+      if (done.failures.filter((f) => f.format === format).length < pieces.length)
+        countUsage('exported', format)
+  return done
 }
 
 /** Shares the `ready` file on a fresh tap, or downloads it with

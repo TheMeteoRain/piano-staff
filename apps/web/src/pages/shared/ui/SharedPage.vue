@@ -25,6 +25,7 @@ import {
   useShared,
 } from '@/widgets/browse'
 import { ProfileButton } from '@/widgets/app-nav'
+import { useAdapters } from '@/shared/adapters'
 import { useWaitShown } from '@/shared/lib/wait-shown'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -32,6 +33,7 @@ import SharedFront from './SharedFront.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { countUsage } = useAdapters()
 
 const facets = computed<Facets>({
   get: () =>
@@ -85,7 +87,10 @@ const summary = computed(() => {
 })
 
 const go = (query: LocationQueryRaw) => void router.push({ query })
-const narrow = (facet: Facet, value: string) => go({ [facet]: value })
+function narrow(facet: Facet, value: string) {
+  countUsage('filter-used', facet)
+  go({ [facet]: value })
+}
 function composers() {
   sort.value = 'composer'
   go({ all: '1' })

@@ -30,7 +30,7 @@ import NoteBoard from './NoteBoard.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { drillResults, midi, notation, noteSound, preferences } = useAdapters()
+const { drillResults, midi, notation, noteSound, preferences, countUsage } = useAdapters()
 const useMidi = midi.supported && preferences.get('useMidi')
 const drill = findDrill(String(route.params.drill)) as Drill
 
@@ -71,8 +71,10 @@ const game = playDrill({
   results: drillResults,
   length: dev('length') ?? preferences.get('roundLength'),
   onChange: () => tick.value++,
-  onFinished: (result) =>
-    void router.replace({ name: 'results', params: { id: result.id } }),
+  onFinished: (result) => {
+    countUsage('round-finished', drill.id)
+    void router.replace({ name: 'results', params: { id: result.id } })
+  },
 })
 
 // everything the boards read, recomputed on each game change
@@ -154,6 +156,7 @@ function loadSounds() {
 }
 watch(sounds, loadSounds)
 onMounted(() => {
+  countUsage('round-started', drill.id)
   window.addEventListener('keydown', onKey)
   loadSounds()
   if (drill.kind === 'keys' || !useMidi) return

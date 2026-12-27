@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import {
   addedFrom,
   fitting,
+  LEVELS,
   levelRange,
   sharedFacts,
   sourceOf,
@@ -24,7 +25,7 @@ const status = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
 
 /** Puts a score of Shared in the learner's Backlog, with Undo in the toast. */
 export function useAddShared() {
-  const { shared, scores } = useAdapters()
+  const { shared, scores, countUsage } = useAdapters()
   const adding = ref<string>()
   const failed = ref<string>()
   /** Resolves to the piece added, or to nothing when it couldn't be;
@@ -40,6 +41,7 @@ export function useAddShared() {
         bars: String(version.bars),
         source: sourceOf({ piece, version }),
       })
+      countUsage('shared-added', LEVELS[version.level])
       libraryChanges.value++
       offerUndo({
         message: `${piece.title} added to Backlog`,

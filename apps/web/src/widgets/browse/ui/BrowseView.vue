@@ -4,13 +4,15 @@
 // Keys: / goes to the search and Enter in it picks the first piece; with a
 // piece picked, left and right step, Space plays and Escape closes the page,
 // then the bar.
-import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   searchWords,
   type BrowseLook,
   type Facets,
   type Findable,
 } from '@piano-staff/core'
+import { useAdapters } from '@/shared/adapters'
 import { usePreference } from '@/shared/lib/preferences'
 import { SearchField } from '@/shared/ui/search-field'
 import type { Browse } from '../model/browse'
@@ -54,6 +56,13 @@ const emit = defineEmits<{
 
 const look = usePreference('browseLook')
 const words = computed(() => searchWords(search.value))
+const { countUsage } = useAdapters()
+const route = useRoute()
+// a search counts once, not at every letter; what was typed isn't sent
+watch(
+  () => words.value.length > 0,
+  (on) => on && countUsage('search-used', String(route.name)),
+)
 const place = computed(() =>
   JSON.stringify([props.place, search.value, facets.value, sort.value]),
 )

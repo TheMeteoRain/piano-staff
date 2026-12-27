@@ -23,6 +23,7 @@ import { switchedAppUpdates } from './fake-app-updates'
 import { switchedPhotoReader } from './fake-photo-reader'
 import { switchedScoreExporter } from './fake-score-exporter'
 import { accountSync, maestro } from './signed-in'
+import { countUsage } from './telemetry'
 import { warmPiano } from './warm-piano'
 
 // Composition root for the browser (PWA): the web adapter for every port.
@@ -51,6 +52,7 @@ export const adapters: Adapters = {
   midi: webMidiInput(),
   preferences,
   keepAwake: wakeLockKeepAwake(),
+  countUsage,
   // Maestro runs on the backend, for signed-in people
   photoReader:
     switchedPhotoReader() ??
