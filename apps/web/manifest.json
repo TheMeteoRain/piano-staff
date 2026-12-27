@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Musical Sight",
   "short_name": "MusicalSight",
-  "description": "Play sheet music from a photo, PDF or file. Hear it played, slow it down and loop the hard parts.",
+  "description": "Import sheet music from a photo, PDF or file, then play it at your own pace.",
   "categories": ["music", "education"],
   "lang": "en",
   "start_url": "/",
