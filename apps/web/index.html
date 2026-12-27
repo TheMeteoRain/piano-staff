@@ -14,11 +14,67 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title>Musical Sight</title>
+    <title>Musical Sight app: import sheet music and play it</title>
     <meta
       name="description"
-      content="Import a score, read it, listen to it and practise it, with drills for note reading, key signatures and chords. No ads, and it works offline."
+      content="Turn photos, PDFs and MusicXML files of sheet music into scores you can play. Hear the music, follow the notes and practise at your own speed. No ads."
     />
+    <!-- the picture is on the marketing site, which shares it -->
+    <meta property="og:site_name" content="Musical Sight" />
+    <meta
+      property="og:title"
+      content="Musical Sight app: import sheet music and play it"
+    />
+    <meta
+      property="og:description"
+      content="Turn photos, PDFs and MusicXML files of sheet music into scores you can play. Hear the music, follow the notes and practise at your own speed. No ads."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://piano.akash.fi/" />
+    <meta
+      property="og:image"
+      content="https://musicalsight.akash.fi/share.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A piano score, and the same music as notes falling onto a keyboard, in Musical Sight"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Musical Sight",
+            "alternateName": "Musical Sight app",
+            "url": "https://piano.akash.fi/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Musical Sight",
+            "url": "https://piano.akash.fi/",
+            "description": "Turn photos, PDFs and MusicXML files of sheet music into scores you can play. Hear the music, follow the notes and practise at your own speed. No ads.",
+            "image": "https://musicalsight.akash.fi/share.jpg",
+            "applicationCategory": "EducationalApplication",
+            "featureList": [
+              "Import sheet music from photos, screenshots and PDFs",
+              "Open MusicXML files",
+              "Hear the score played",
+              "Change the tempo and loop bars",
+              "See the score as falling notes on a keyboard",
+              "Exercises for note reading, key signatures and chords"
+            ],
+            "keywords": "sheet music player, sheet music scanner, play sheet music from PDF, play sheet music from image, MusicXML player, piano practice app, piano sight reading",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+          }
+        ]
+      }
+    </script>
     <!-- the app's font, fetched with the page instead of after the styles,
          so text doesn't reflow when it arrives -->
     <link

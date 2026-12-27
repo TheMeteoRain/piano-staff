@@ -248,7 +248,7 @@ img {
 .peek {
   position: relative;
 }
-.peek picture img {
+.peek > picture img {
   position: absolute;
   top: 12%;
   left: 0;
@@ -642,7 +642,7 @@ footer {
     height: 380px;
     margin: 0 -20px;
   }
-  .peek picture img {
+  .peek > picture img {
     top: 0;
     left: 20px;
     width: 720px;
@@ -684,7 +684,7 @@ footer {
     margin: 0 -20px;
     overflow: hidden;
   }
-  .peek picture img {
+  .peek > picture img {
     display: none;
   }
   .peek .ph {
@@ -787,5 +787,158 @@ footer {
   footer a,
   footer span {
     padding: 12px 0;
+  }
+}
+/* what else the app does: free scores, exercises, falling notes, the price */
+.free,
+.learn,
+.fall {
+  max-width: 1320px;
+  margin: auto;
+  padding: clamp(40px, 6vw, 88px) 32px;
+}
+.free h2,
+.learn h2 {
+  font-size: clamp(32px, 4.6vw, 56px);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.fall h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.say .sub {
+  margin-top: 16px;
+}
+.shot {
+  overflow: hidden;
+  border: 1px solid var(--hair-strong);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--elevation-raised);
+}
+.free .say {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 64px;
+  align-items: end;
+  margin-bottom: clamp(28px, 4vw, 48px);
+}
+.free .sub {
+  margin: 0;
+}
+picture.shot {
+  display: block;
+}
+.learn {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 64px;
+  align-items: center;
+}
+.learn ul {
+  margin-top: 24px;
+  border-top: 1px solid var(--hair-strong);
+}
+.learn li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hair-strong);
+  color: var(--ink-2);
+}
+.learn b {
+  color: var(--ink);
+}
+.fall {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 64px;
+  align-items: center;
+  padding-bottom: clamp(64px, 8vw, 112px);
+}
+.price {
+  max-width: 1320px;
+  margin: auto;
+  padding: clamp(48px, 7vw, 104px) 32px clamp(72px, 9vw, 128px);
+  text-align: center;
+}
+.price h2 {
+  max-width: 15em;
+  margin: auto;
+  font-size: clamp(36px, 5.6vw, 68px);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.price .sub {
+  margin: 20px auto 28px;
+  max-width: 32em;
+  text-wrap: balance;
+}
+@media (max-width: 900px) {
+  .free,
+  .learn,
+  .fall {
+    padding-inline: 20px;
+  }
+  .free .say,
+  .learn,
+  .fall {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .learn .shot {
+    margin-top: 16px;
+  }
+  .fall .say {
+    order: -1;
+  }
+  .fall .shot {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .free h2,
+  .learn h2 {
+    font-size: clamp(30px, 9vw, 40px);
+  }
+}
+/* the sun and moon, theme.js */
+.theme {
+  position: absolute;
+  z-index: 1;
+  top: 34px;
+  right: max(32px, calc((100vw - 1320px) / 2));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--hair-strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.theme[hidden] {
+  display: none;
+}
+.theme:hover {
+  background: var(--card-hover);
+}
+.theme:active {
+  background: var(--track);
+}
+.theme[value='dark'] .sun,
+.theme[value='light'] .moon {
+  display: none;
+}
+@media (max-width: 640px) {
+  .theme {
+    top: 14px;
+    right: 20px;
   }
 }

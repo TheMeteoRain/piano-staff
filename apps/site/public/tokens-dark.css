@@ -1,0 +1,48 @@
+/* the app's dark tokens; theme.js switches this file on and off */
+:root {
+  --accent: var(--accent-300);
+  --on-accent: var(--accent-950);
+  --accent-soft: rgba(143, 157, 255, 0.14);
+  --accent-soft-solid: var(--accent-900);
+  --accent-hover: var(--accent-200);
+  --accent-pressed: var(--accent-400);
+  --warn: var(--warn-300);
+  --warn-soft: rgba(242, 184, 114, 0.12);
+  --warn-mark: rgba(242, 184, 114, 0.17);
+  --measure-hover: rgba(238, 242, 248, 0.07);
+  --ok: var(--green-300);
+  --ground: var(--neutral-950);
+  --side: rgba(10, 13, 20, 0.62);
+  --card: var(--neutral-900);
+  --card-hover: var(--neutral-875);
+  --nav-hover: rgba(143, 157, 255, 0.14);
+  --thumb: var(--neutral-850);
+  --ink: var(--neutral-100);
+  --ink-2: var(--neutral-400);
+  --hair: rgba(193, 204, 254, 0.09);
+  --hair-strong: rgba(193, 204, 254, 0.18);
+  --track: rgba(255, 255, 255, 0.09);
+  --staff: rgba(212, 218, 232, 0.3);
+  --note: var(--neutral-250);
+  --page-line: rgba(212, 218, 232, 0.46);
+  --page-ink: var(--neutral-200);
+  --scrim: rgba(2, 4, 9, 0.62);
+  --field-1: rgba(122, 140, 255, 0.16);
+  --field-2: rgba(176, 130, 240, 0.1);
+  --field-3: rgba(90, 200, 180, 0.07);
+  --card-50: rgba(18, 22, 33, 0.5);
+  --card-60: rgba(18, 22, 33, 0.6);
+  --accent-soft-60: rgba(31, 36, 64, 0.6);
+  --warn-outline: rgba(242, 184, 114, 0.45);
+  --ground-94: rgba(10, 13, 20, 0.94);
+  --tabbar: rgba(13, 17, 26, 0.97);
+  --tooltip-key: var(--neutral-250);
+  --on-tooltip-key: var(--accent-950);
+  --hand-left: var(--field-mint-400);
+  --on-hand-left: var(--accent-950);
+  --lane-loop: rgba(143, 157, 255, 0.07);
+  --elevation-rest:
+    0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -10px rgba(0, 0, 0, 0.55);
+  --elevation-raised:
+    0 2px 4px rgba(0, 0, 0, 0.35), 0 14px 30px -10px rgba(0, 0, 0, 0.65);
+}
