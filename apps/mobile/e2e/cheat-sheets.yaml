@@ -24,11 +24,15 @@ appId: fi.akash.piano.mobile
     element: '.*E G B D F'
 - takeScreenshot: notes-on-the-staff
 - scrollUntilVisible:
-    element: 'Bass'
+    element: 'Treble staff notes'
     direction: UP
 - tapOn: 'Bass'
 - assertVisible: 'Bass staff notes'
-- assertVisible: '.*G B D F A'
+- scrollUntilVisible:
+    element: '.*G B D F A'
+- scrollUntilVisible:
+    element: 'Bass staff notes'
+    direction: UP
 - tapOn: 'Treble'
 
 # the settings: their choices, and names under the notes
@@ -44,6 +48,8 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'Names: None'
 
 # choosing a landmark: B4 joins the treble's, then Reset brings the defaults
+- scrollUntilVisible:
+    element: '.*E G B D F'
 - tapOn: 'Choose landmarks'
 - assertVisible: '.*Tap the notes you want as landmarks.*'
 - tapOn: 'B4'
