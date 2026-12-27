@@ -475,6 +475,12 @@ const REMEMBERED: PreferenceKey[] = [
   'exportImage',
 ]
 
+// lists of what has been done or seen: a restore adds to them, so an older
+// backup takes nothing away
+const COLLECTED: PreferenceKey[] = ['firstStepsDone', 'seenGuides']
+const listed = (...lists: string[]) =>
+  [...new Set(lists.join(',').split(',').filter(Boolean))].join(',')
+
 /** Whether a restore has to ask before replacing the settings and profile:
  * the learner has set some here, and the backup's are others. On a device
  * with the defaults the backup's come back by themselves. */
@@ -567,8 +573,11 @@ export async function restoreBackup(
 
   if (takeSettings)
     for (const [key, raw] of backup.settings) {
-      const value = readPreference(key, raw)!
-      if (preferences.get(key) === value) continue
+      const here = preferences.get(key)
+      const value = COLLECTED.includes(key)
+        ? listed(String(here), raw)
+        : readPreference(key, raw)!
+      if (here === value) continue
       preferences.set(key, value)
       done.settings = true
     }

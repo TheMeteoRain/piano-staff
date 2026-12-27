@@ -248,6 +248,15 @@ export function backupContract(name: string, make: () => LearnerData) {
       expect(await to.practice.get(a.id)).toEqual(kept)
     })
 
+    it('an older backup takes no finished first step away', async () => {
+      const [from, to] = [make(), make()]
+      from.preferences.set('firstStepsDone', 'import,learning')
+      to.preferences.set('firstStepsDone', 'import,play,learning')
+      const restored = await restoreBackup(await backupOf(from), to)
+      expect(to.preferences.get('firstStepsDone')).toBe('import,play,learning')
+      expect(restored.settings).toBe(false)
+    })
+
     it('settings of the learner’s own are replaced only when asked', async () => {
       const [from, to] = [make(), make()]
       await filledDevice(from)
