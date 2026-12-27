@@ -2,8 +2,12 @@
 FROM rust:1.99-trixie AS build
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
+# the dependencies on their own, kept while the lock file stays the same
+RUN mkdir src && echo 'fn main() {}' > src/main.rs \
+  && cargo build --release --locked && rm -r src
 COPY src ./src
-RUN cargo build --release --locked
+# newer than the stand-in, so cargo builds it
+RUN touch src/main.rs && cargo build --release --locked
 
 # has a shell-less runtime with CA certificates, and a user that isn't root
 FROM gcr.io/distroless/cc-debian13:nonroot

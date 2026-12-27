@@ -6,6 +6,10 @@ on:
       - 'v*.*.*'
   workflow_dispatch:
 
+env:
+  # for the phone app only
+  MISE_DISABLE_TOOLS: java,maestro
+
 jobs:
   get-tag:
     runs-on: ubuntu-latest
@@ -137,6 +141,9 @@ jobs:
           # the page links to this release's files; the others don't use it
           build-args: VERSION=${{ needs.get-tag.outputs.tag }}
           push: true
+          # Kratos and the API's dependencies are built again only when they change
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
           tags: |
             ghcr.io/themeteorain/piano-staff/${{ matrix.image }}:latest
             ghcr.io/themeteorain/piano-staff/${{ matrix.image }}:${{ needs.get-tag.outputs.tag }}
@@ -195,6 +202,11 @@ jobs:
           lfs: true # piano samples
       - uses: ./.github/actions/mise-setup
       - uses: ./.github/actions/pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/desktop/src-tauri
+            apps/desktop/update-signer
 
       - name: Build
         run: |

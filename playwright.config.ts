@@ -35,13 +35,20 @@ const browsers: [string, Project['use']][] = [
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
+  // GitHub's parts share out single tests: one file holds a sixth of them
+  fullyParallel: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   // GitHub's machines are several times slower than a developer's
   timeout: process.env.CI ? 90_000 : 30_000,
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   workers: workers(),
-  reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: `http://localhost:${port}` },
+  // on GitHub: the log, notes on the run's page, and the part's results for
+  // the e2e-report job
+  reporter: process.env.CI ? [['list'], ['github'], ['blob']] : 'list',
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: process.env.CI ? 'on-first-retry' : 'off',
+  },
   // each browser first imports the stored pieces (e2e/pieces.setup.ts)
   projects: browsers.flatMap(([name, device]) => [
     { name: `${name}-setup`, testMatch: /\.setup\.ts$/, use: { ...device } },

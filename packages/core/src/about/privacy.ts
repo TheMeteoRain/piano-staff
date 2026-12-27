@@ -22,7 +22,7 @@ export const PRIVACY_CONTACT = {
 const FINDING_FAULTS: PrivacySection = {
   title: 'Finding faults',
   blocks: [
-    'The app reports errors, how fast it loads, which of its pages are opened and what kind of browser and device it runs on. A random number kept in your browser ties the reports of one visit together. They don’t hold your name, email or music. They go to Grafana Cloud, which like any website also sees your IP address, and are deleted after 90 days. We use them to keep the app working, which is our legitimate interest.',
+    'At piano.akash.fi, the app reports errors, how fast it loads, which of its pages are opened and what kind of browser and device it runs on. A random number kept in your browser ties the reports of one visit together. They don’t hold your name, email or music. They go to Grafana Cloud, which like any website also sees your IP address, and are deleted after 90 days. We use them to keep the app working, which is our legitimate interest.',
   ],
 }
 

@@ -6,20 +6,13 @@ on:
       - main
   pull_request:
 
+env:
+  # for the phone app only
+  MISE_DISABLE_TOOLS: java,maestro
+
 jobs:
-  install:
-    runs-on: ubuntu-latest
-    outputs:
-      pnpm_store_path: ${{ steps.pnpm-store.outputs.PNPM_STORE_PATH }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/mise-setup
-      - uses: ./.github/actions/pnpm
-
   lint:
     runs-on: ubuntu-latest
-    needs: install
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/mise-setup
@@ -33,7 +26,6 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    needs: install
     permissions:
       contents: write
     steps:
@@ -59,14 +51,18 @@ jobs:
           user_email: 'github-actions[bot]@users.noreply.github.com'
 
   e2e:
-    name: e2e (${{ matrix.browser }} ${{ matrix.part }}/5)
+    name: e2e (${{ matrix.browser }} ${{ matrix.part }})
     runs-on: ubuntu-latest
-    needs: install
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
-        part: [1, 2, 3, 4, 5]
+        # WebKit draws in software here and takes twice as long
+        browser: [webkit]
+        part: [1/7, 2/7, 3/7, 4/7, 5/7, 6/7, 7/7]
+        include:
+          - { browser: chromium, part: 1/3 }
+          - { browser: chromium, part: 2/3 }
+          - { browser: chromium, part: 3/3 }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -78,4 +74,45 @@ jobs:
         run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
       - name: pnpm test:e2e
-        run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.part }}/5
+        run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.part }}
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: ${{ matrix.browser }}-${{ strategy.job-index }}.zip
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results-${{ strategy.job-index }}
+          path: blob-report
+          retention-days: 1
+
+  # one table for every part on the run's page, and Playwright's own report
+  # (pictures and traces of what failed) to download
+  e2e-report:
+    runs-on: ubuntu-latest
+    needs: e2e
+    if: ${{ !cancelled() }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/mise-setup
+      - uses: ./.github/actions/pnpm
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-results-*
+          path: blob-report
+          merge-multiple: true
+
+      - name: Merge the results
+        run: |
+          pnpm exec playwright merge-reports --reporter=json,html blob-report
+          node scripts/e2e-summary.mjs results.json >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: playwright-report
+          retention-days: 14

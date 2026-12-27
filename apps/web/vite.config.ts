@@ -11,6 +11,7 @@ import { layerFiles } from '@piano-staff/engine/samples'
 import { importCapture } from './dev-server/import-capture.ts'
 import { sharedScores } from './dev-server/shared-scores.ts'
 import { licences } from './build/licences.ts'
+import { privacyPage } from './build/privacy-page.ts'
 import { verovioWasm } from './build/verovio-wasm.ts'
 
 // The web app manifest is authored as a standalone file for readability, then
@@ -126,6 +127,7 @@ export default defineConfig(({ mode, command }) => {
   // source maps hold the source: made only for Faro, which uploads and then
   // removes them, so no app or site gives them out
   const faro = mode === 'production' && env.VITE_FARO_ACTIVE === 'true'
+  if (mode === 'production') plugins.push(privacyPage(faro))
   if (faro) {
     plugins.push(
       faroUploader({

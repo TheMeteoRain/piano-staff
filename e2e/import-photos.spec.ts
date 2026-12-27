@@ -354,13 +354,14 @@ test('Maestro at work: finding the music, writing the notes, then Ready, never a
 })
 
 test('Maestro at work: a reading done at once never waits for its picture, which follows within seconds', async ({ page }) => {
+  test.setTimeout(90_000)
   await startReading(page, 5, { stepMs: 0 })
   const ready = page.getByRole('dialog', { name: 'Ready' })
   await expect(ready.getByRole('button', { name: 'Open score' })).toBeEnabled({ timeout: 10_000 })
   const view = ready.getByTestId('photo-view')
   expect(await view.getAttribute('data-step')).not.toBe('ready')
-  // about 3 s; more on a busy machine
-  await expect(view).toHaveAttribute('data-step', 'ready', { timeout: 20_000 })
+  // about 3 s; it moves at most 50 ms a frame, so far longer where few are drawn
+  await expect(view).toHaveAttribute('data-step', 'ready', { timeout: 60_000 })
   await expect(view).toHaveAttribute('data-page', '5')
 })
 

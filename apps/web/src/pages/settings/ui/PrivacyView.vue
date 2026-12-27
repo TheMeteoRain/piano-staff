@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Settings › About › Privacy. /privacy and /privacy.html lead here: the
-// addresses given to others. In the Settings column from the rail width (back
+// Settings › About › Privacy. /privacy leads here;
+// /privacy.html is the same text without scripts (build/privacy-page.ts). In the Settings column from the rail width (back
 // to About); a page of its own on phone (back to Settings).
 import { h, onMounted, type FunctionalComponent } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'

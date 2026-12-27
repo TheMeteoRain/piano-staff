@@ -35,6 +35,7 @@ dist-tauri
 # Playwright output
 test-results
 playwright-report
+blob-report
 
 # Private scores for local test runs only
 packages/engine/test/fixtures/local

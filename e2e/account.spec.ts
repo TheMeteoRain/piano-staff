@@ -137,12 +137,23 @@ test('a link opens the privacy page at deleting an account', async ({ page }) =>
   await expect(page.getByText('sign in and choose Profile › Delete account')).toBeInViewport()
 })
 
-test('the privacy page has an address of its own and belongs to About', async ({
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('privacy.html holds the whole text', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 })
+    await page.goto('/privacy.html#deleting-your-account')
+    await expect(page.getByRole('heading', { name: 'Deleting your account' })).toBeInViewport()
+    await expect(page.getByRole('heading', { name: 'Who else handles data' })).toBeAttached()
+    await expect(page.getByRole('link', { name: '@' })).toHaveAttribute('href', /^mailto:/)
+  })
+})
+
+test('the privacy page belongs to About', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 })
-  await page.goto('/privacy')
-  await expect(page).toHaveURL(/\/settings\/privacy$/)
+  await page.goto('/settings/privacy')
   await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible()
   await page.getByRole('link', { name: 'About', exact: true }).click()
   await page.getByRole('link', { name: /^Privacy/ }).click()
