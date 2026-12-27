@@ -14,7 +14,7 @@
     "coverage:all": "node scripts/coverage-all.mjs",
     "test:e2e": "playwright test",
     "test:changed": "node scripts/test-changed.mjs",
-    "lint:oxlint": "oxlint . --fix -D correctness --ignore-path .gitignore --ignore-pattern penpot --ignore-pattern .impeccable",
+    "lint:oxlint": "oxlint . --fix -D correctness --ignore-path .gitignore --ignore-pattern penpot --ignore-pattern .impeccable --ignore-pattern .claude",
     "lint:eslint": "eslint . --fix",
     "lint": "run-s lint:*",
     "format": "prettier --write apps packages e2e scripts \"*.config.ts\"",

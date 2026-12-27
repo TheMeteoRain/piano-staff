@@ -47,6 +47,8 @@ export default [
     },
 
     globalIgnores([
+      // work folders of Claude sessions, checkouts of their own
+      '.claude/**',
       '**/dist/**',
       '**/dist-tauri/**',
       '**/coverage/**',
