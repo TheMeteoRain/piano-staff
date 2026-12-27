@@ -6,6 +6,7 @@ import {
   addLine,
   addNote,
   addPickup,
+  addRest,
   addSign,
   addText,
   applyPatches,
@@ -170,6 +171,16 @@ describe('marks on notes', () => {
     const lo = keeps(la, setLyric(la, onSecond, 'lo'))
     expect(voice1(lo, 0).events[1]!.lyrics).toHaveLength(1)
     expect(writeMusicXml(setLyric(lo, onSecond, ' '))).toBe(writeMusicXml(before))
+  })
+
+  it('keeps the lyric of a note written over, and not of one a rest replaces', () => {
+    const la = setLyric(tune(), onSecond, 'la')
+    // half as long: the word stays with the note, the rest after it has none
+    const over = voice1(addNote(la, onSecond.caret, [{ step: 'A', octave: 4 }], { type: 'eighth', dots: 0 }).score, 0)
+    expect(over.events[1]!.notes[0]!.pitch?.step).toBe('A')
+    expect(over.events.flatMap((e, i) => e.lyrics.map((l) => [i, textOf(l, 'text')]))).toEqual([[1, 'la']])
+    const rest = voice1(addRest(la, onSecond.caret, { type: 'quarter', dots: 0 }).score, 0)
+    expect(rest.events.flatMap((e) => e.lyrics)).toEqual([])
   })
 
   it('leaves a rest without marks', () => {

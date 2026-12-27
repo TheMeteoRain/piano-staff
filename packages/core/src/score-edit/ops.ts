@@ -561,7 +561,8 @@ function written(w: Written, caret: Caret, note?: number): EditResult {
 // --- the ops
 
 /** Writes a note (or a chord) of a length at the caret, replacing what is
- * there; the caret moves on past it and the note is selected. */
+ * there but keeping its lyrics; the caret moves on past it and the note is
+ * selected. */
 export function addNote(
   score: EditScore,
   caret: Caret,
@@ -569,10 +570,13 @@ export function addNote(
   length: Length,
 ): EditResult {
   const ids = idMaker(score)
-  const event = eventOf(
-    length,
-    pitches.map((p) => note(ids('n'), p)),
-  )
+  const event = {
+    ...eventOf(
+      length,
+      pitches.map((p) => note(ids('n'), p)),
+    ),
+    lyrics: eventAt(score, caret, caret.measure, caret.tick)?.event.lyrics ?? [],
+  }
   return written(
     writeEvent(score, caret, caret.measure, caret.tick, event, ids),
     caret,
