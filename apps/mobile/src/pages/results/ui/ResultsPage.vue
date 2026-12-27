@@ -169,7 +169,7 @@ const back = () => goBack('exercises')
                 v-for="(t, i) in missed"
                 :key="t.item"
                 columns="96, *, auto"
-                :class="['missed-row', { 'missed-divider': i > 0 }]"
+                :class="['missed-line', { 'missed-divider': i > 0 }]"
               >
                 <DrillThumbnail
                   col="0"
@@ -364,7 +364,7 @@ const back = () => goBack('exercises')
   margin-top: 12;
   padding: 0 8;
 }
-.missed-row {
+.missed-line {
   padding: 9 0;
 }
 .missed-divider {

@@ -92,7 +92,7 @@ const detail = computed(() => {
         v-for="(d, i) in days"
         :key="i"
         :col="i"
-        :class="['chart-column', { 'chart-column-on': selected === i }]"
+        :class="['practice-column', { 'practice-column-on': selected === i }]"
         accessible="true"
         accessibilityRole="button"
         :accessibilityLabel="name(d, i)"
@@ -166,10 +166,10 @@ const detail = computed(() => {
   border-radius: 2;
   background-color: var(--accent);
 }
-.chart-column {
+.practice-column {
   border-radius: 6;
 }
-.chart-column-on {
+.practice-column-on {
   background-color: var(--accent-soft);
 }
 .chart-detail {

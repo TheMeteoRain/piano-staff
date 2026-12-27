@@ -49,10 +49,10 @@ appId: fi.akash.piano.mobile
 - back
 - assertVisible: 'Question 1 of 3'
 
-# F3, right, with a letter button
+# F3, right, with a letter button (the piano's keys have letters too)
 - tapOn:
     text: 'F'
-    index: 0
+    above: 'C4'
 - extendedWaitUntil:
     visible: 'Question 2 of 3'
     timeout: 10000

@@ -32,32 +32,32 @@ function onTouch(e: TouchGestureEventData) {
 </script>
 
 <template>
-  <StackLayout class="letters" accessibilityLabel="Jump to a letter" @touch="onTouch">
+  <StackLayout class="letter-strip" accessibilityLabel="Jump to a letter" @touch="onTouch">
     <Label
       v-for="letter in ALPHABET"
       :key="letter"
       :text="letter"
       accessibilityRole="button"
       :accessibilityState="starts.has(letter) ? undefined : 'disabled'"
-      :class="['letters-one', { off: !starts.has(letter) }]"
+      :class="['letter-strip-one', { off: !starts.has(letter) }]"
     />
   </StackLayout>
 </template>
 
 <style>
-.letters {
+.letter-strip {
   width: 16;
   horizontal-align: right;
   vertical-align: center;
 }
-.letters-one {
+.letter-strip-one {
   height: 17;
   text-align: center;
   font-family: Figtree-SemiBold;
   font-size: 11;
   color: var(--accent);
 }
-.letters-one.off {
+.letter-strip-one.off {
   opacity: 0.4;
   color: var(--ink-2);
 }
