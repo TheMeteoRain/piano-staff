@@ -12,6 +12,11 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Import'
 - waitForAnimationToEnd
 - tapOn: 'Write from scratch.*'
+# an empty library first hears of importing a score
+- extendedWaitUntil:
+    visible: 'Bring in a score to practise'
+    timeout: 10000
+- tapOn: '(?i)Write a new score anyway'
 - extendedWaitUntil:
     visible: 'Create'
     timeout: 60000

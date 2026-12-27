@@ -32,7 +32,7 @@ onMounted(async () => {
         <StackLayout class="licences">
           <ScreenTitle text="Open-source licences" />
           <Label
-            text="This app is built on these open-source parts. Thank you to everyone who made them."
+            text="Maestro and this app are built on these open-source parts. Thank you to everyone who made them."
             textWrap="true"
             class="licences-lead"
           />

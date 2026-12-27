@@ -14,6 +14,7 @@ import {
   countLabel,
   placeLabel,
   STEP_LABELS,
+  waitingLabel,
 } from '@piano-staff/core'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
@@ -39,6 +40,9 @@ const text = computed(() => {
   const what = countLabel(source)
   if (j.status === 'reading') {
     const { step, photo, line, seen } = j.progress
+    const percent = `${Math.round(j.progress.share * 100)}%`
+    const waits = waitingLabel(j.progress)
+    if (waits) return { title: `Transcribing ${what}`, meta: waits, percent }
     if (j.pickedUp?.loading) {
       const lines = seen?.flatMap((p) => p.lines).length ?? 0
       return {
@@ -53,7 +57,7 @@ const text = computed(() => {
         STEP_LABELS[step],
         ...(place ? [place.charAt(0).toLowerCase() + place.slice(1)] : []),
       ].join(' · '),
-      percent: `${Math.round(j.progress.share * 100)}%`,
+      percent,
     }
   }
   if (j.status === 'ready')
@@ -81,7 +85,9 @@ const stopped = computed(() => {
       }
     : {
         title: `${what} is waiting for you to sign in`,
-        meta: `Your photos and ${w.lines} ${w.lines === 1 ? 'line are' : 'lines are'} kept.`,
+        meta: w.lines
+          ? `Your photos and ${w.lines} ${w.lines === 1 ? 'line' : 'lines'} are kept.`
+          : 'Your photos are kept.',
       }
 })
 

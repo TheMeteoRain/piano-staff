@@ -164,6 +164,6 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.
 [optional footer(s)]
 ```
 
-What learners read is separate: Settings › About › Update log, written by hand in `apps/web/src/pages/settings/model/update-log.ts`. Add each version there before its release.
+What learners read is separate: Settings › About › Update log, written by hand in `packages/core/src/about/update-log.ts`. Add each version there before its release.
 
 Common types: `feat`, `fix`, `docs`, `ci`, `style`, `refactor`, `test`, `chore`. Mark a breaking change with `!` after the type (`feat!: ...`) or a `BREAKING CHANGE:` footer.

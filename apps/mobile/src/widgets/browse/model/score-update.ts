@@ -35,8 +35,9 @@ export function useScoreUpdate() {
   const available = (piece: Piece) => !!updateOf(piece, known.value)
 
   /** Gives the piece the score Shared has now, with Undo in the toast; a
-   * piece with edits asks first, as they can't go along. */
-  async function update({ id, title }: Piece) {
+   * piece with edits asks first, as they can't go along. `changed` gets the
+   * piece once it is updated, and after Undo. */
+  async function update({ id, title }: Piece, changed?: (piece: Piece) => void) {
     if (updating.value) return
     updating.value = id
     failed.value = undefined
@@ -55,14 +56,16 @@ export function useScoreUpdate() {
         taken = await take(true)
       }
       if (!taken || 'edited' in taken) return
-      const { was } = taken
+      const { piece: updated, was } = taken
       libraryChanges.value++
+      changed?.(updated)
       offerUndo({
         message: `${title} updated`,
         icon: 'rotate-cw',
         undo: async () => {
-          await scores.replaceScore(id, was)
+          const { piece: back } = await scores.replaceScore(id, was)
           libraryChanges.value++
+          changed?.(back)
         },
       })
     } catch (error) {

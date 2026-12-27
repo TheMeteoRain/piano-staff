@@ -101,7 +101,10 @@ const noRoom = ref(false)
 /** a reading is kept, running, waiting or ready: Import takes no photos
  * until it is finished or removed */
 const busy = computed(() => !!job.value || !!waiting.value)
-/** photos kept from before the app was ended are back, to be arranged */
+/** the import shows photos not transcribed yet, or a camera, picker or
+ * sign-in opened from it */
+export const importOpen = ref(false)
+/** photos of an import open as the app was ended are back, to be arranged */
 export const pickedUpDraft = ref(false)
 /** the reading in `job` is kept on the device */
 let keeping = false
@@ -170,16 +173,18 @@ watch(
   },
 )
 
+watch(importOpen, (open) => adapters?.photoDraft.setOpen(open))
+
 /** Puts the photos kept from before the app was ended back in the import. */
 async function pickUpDraft() {
-  const kept = await adapters!.photoDraft.load().catch(() => [])
-  if (!kept.length || photos.value.length) return
+  const kept = await adapters!.photoDraft.load().catch(() => undefined)
+  if (!kept?.photos.length || photos.value.length) return
   const pdfs = new Map<number, PdfFile>()
-  photos.value = kept.map(({ pdf, ...photo }): Photo => {
+  photos.value = kept.photos.map(({ pdf, ...photo }): Photo => {
     if (pdf && !pdfs.has(pdf.id)) pdfs.set(pdf.id, { ...pdf, id: ++ids })
     return { ...photo, id: ++ids, pdf: pdf && pdfs.get(pdf.id) }
   })
-  pickedUpDraft.value = true
+  pickedUpDraft.value = kept.open
 }
 
 // what the learner types in Score details is kept as they type
@@ -191,6 +196,10 @@ watch(
   },
   { deep: true },
 )
+
+export const isPdf = (name: string) => /\.pdf$/i.test(name)
+export const isPicture = (name: string) =>
+  /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(name)
 
 /** "Page 2 of 6", "Photo 3" */
 export const photoName = (photo: Photo, list = photos.value) =>

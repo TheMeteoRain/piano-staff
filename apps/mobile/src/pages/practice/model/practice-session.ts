@@ -1,5 +1,6 @@
 import { onUnmounted, reactive, ref, shallowRef, watch } from 'nativescript-vue'
 import {
+  barAt,
   guestOf,
   guestPiece,
   handsFaded,
@@ -100,18 +101,12 @@ export function usePracticeSession() {
       if (record && record.positionMs < loaded.playback.durationMs)
         state.positionMs = record.positionMs
       score.value = loaded
-      session.value = practice(
-        surface.player,
-        loaded.playback,
-        state,
-        undefined,
-        { waitLeadMs: WAIT_LEAD_MS },
-      )
+      start(loaded)
       status.value = 'ready'
       if (closed) return
       await surface.player.load(loaded.playback)
       if (closed) return
-      session.value.apply()
+      session.value!.apply()
       audioReady.value = true
       console.log(`[practice] play ready ${Date.now() - opened} ms`)
     } catch (error) {
@@ -127,6 +122,64 @@ export function usePracticeSession() {
     piece.value = added ?? guestPiece(guest.value)
     record = undefined
     if (added) await save()
+  }
+
+  /** Pauses, with the practice so far saved, before the editor opens. */
+  async function rest() {
+    if (state.playing) session.value?.pause()
+    await save()
+  }
+
+  /** The open piece as edited, corrected or updated (its details, and with
+   * `scoreChanged` its score), kept at the measure it is on. After the editor
+   * (`edited`, opened on a `rest`) that is where its save moved the practice
+   * place to with the measures. */
+  async function correct(
+    corrected: Piece,
+    scoreChanged: boolean,
+    options: SurfaceOptions,
+    edited = false,
+  ) {
+    piece.value = corrected
+    if (!scoreChanged || !score.value) return
+    audioReady.value = false
+    try {
+      const kept = edited ? await records.get(corrected.id) : undefined
+      const moved = kept && record && kept.updatedAt !== record.updatedAt
+      if (moved) record = kept
+      else await rest()
+      const at = barAt(score.value.playback.measures, state.positionMs).index
+      const file = await scoreFile(
+        corrected,
+        { scores, shared, exporter },
+        { played: true },
+      )
+      const loaded = await surface.open(file!, options)
+      if (closed) return
+      const { measures, durationMs } = loaded.playback
+      const loop = moved ? kept.loop : state.loop
+      state.loop = (state.loop && loopWithin(loop, measures.length)) ?? null
+      state.positionMs =
+        moved && kept.positionMs < durationMs
+          ? kept.positionMs
+          : (measures[Math.min(at, measures.length) - 1]?.startMs ?? 0)
+      state.ended = false
+      score.value = loaded
+      start(loaded)
+      await surface.player.load(loaded.playback)
+      if (closed) return
+      session.value!.apply()
+      audioReady.value = true
+    } catch (error) {
+      console.warn('Could not open the corrected score', error)
+      status.value = 'failed'
+    }
+  }
+
+  function start(loaded: LoadedScore) {
+    session.value = practice(surface.player, loaded.playback, state, undefined, {
+      waitLeadMs: WAIT_LEAD_MS,
+    })
   }
 
   async function save() {
@@ -232,6 +285,8 @@ export function usePracticeSession() {
 
   return {
     save,
+    rest,
+    correct,
     keepAs,
     guest,
     surface,

@@ -87,17 +87,7 @@ async function buildAtWorkWebView(build) {
 const DEVELOPMENT_TOOLS = process.env.DEVELOPMENT_TOOLS === 'true'
 
 // Settings › About: the release version (the repository's, as web shows it)
-// and the commit the app was built from
 const APP_VERSION = require('../../package.json').version
-let APP_BUILD = 'local'
-try {
-  APP_BUILD = require('child_process')
-    .execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: __dirname })
-    .toString()
-    .trim()
-} catch {
-  // no git: the build shows as local
-}
 
 // Settings › About › Open-source licences: every open-source part the app
 // ships (the packages its bundle and the score WebView's bundle hold, and
@@ -173,7 +163,6 @@ module.exports = (env) => {
     config.plugin('DefinePlugin').tap((args) => {
       args[0].__DEVELOPMENT_TOOLS__ = DEVELOPMENT_TOOLS
       args[0].__APP_VERSION__ = JSON.stringify(APP_VERSION)
-      args[0].__APP_BUILD__ = JSON.stringify(APP_BUILD)
       return args
     })
   })

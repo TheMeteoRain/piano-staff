@@ -15,6 +15,7 @@ import {
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Icon } from '@/shared/ui/icon'
 import FirstPage from './FirstPage.vue'
+import MarkedLabel from './MarkedLabel.vue'
 import PieceThumbnail from './PieceThumbnail.vue'
 
 const props = withDefaults(
@@ -37,8 +38,12 @@ const props = withDefaults(
     collections?: string[]
     /** what a search found it by, when its title and composer don't say */
     found?: string
+    /** the words of the search, marked in its title and composer */
+    words?: string[]
+    /** in Shared's list: how many scores of it there are */
+    versions?: number
   }>(),
-  { selected: undefined, owned: undefined, collections: () => [], found: undefined },
+  { selected: undefined, owned: undefined, collections: () => [], found: undefined, words: () => [], versions: undefined },
 )
 const emit = defineEmits<{ press: []; listen: [] }>()
 
@@ -50,13 +55,23 @@ const choosing = computed(() => props.selected !== undefined)
 const washed = computed(
   () => (props.current && !choosing.value) || (props.selected && !props.held),
 )
+const versionsLine = computed(() =>
+  props.versions && props.versions > 1 ? `${props.versions} versions` : '',
+)
 const line = computed(() =>
-  [props.piece.composer, props.found].filter(Boolean).join(' · '),
+  [
+    props.piece.composer,
+    props.look === 'lines' && versionsLine.value,
+    props.found,
+  ]
+    .filter(Boolean)
+    .join(' · '),
 )
 const label = computed(() =>
   [
     props.piece.title,
     props.piece.composer,
+    versionsLine.value,
     props.status,
     ...tags.value,
     props.found,
@@ -86,7 +101,7 @@ const listenGlyph = computed(() =>
     <template v-if="look === 'pages'">
       <StackLayout isPassThroughParentEnabled="true">
         <GridLayout isUserInteractionEnabled="false">
-          <FirstPage :piece="piece" :width="width - 16" :height="216" />
+          <FirstPage :piece="piece" :width="width - 16" :height="216" :words="words" />
           <StackLayout class="piece-tile-page-tags">
             <Label
               v-for="tag in tags"
@@ -97,14 +112,32 @@ const listenGlyph = computed(() =>
           </StackLayout>
           <Checkbox v-if="choosing" :checked="!!selected" class="piece-tile-page-box" />
         </GridLayout>
-        <GridLayout columns="*, auto" isPassThroughParentEnabled="true">
+        <GridLayout columns="*, auto, auto, auto" isPassThroughParentEnabled="true">
           <Label
             :text="found || status"
             maxLines="1"
             :class="['piece-tile-meta piece-tile-middle', { found }]"
             isUserInteractionEnabled="false"
           />
-          <GridLayout col="1" :visibility="choosing ? 'hidden' : 'visible'">
+          <StackLayout
+            v-if="collections.length"
+            col="1"
+            orientation="horizontal"
+            class="piece-tile-mark"
+            testID="collection-mark"
+            isUserInteractionEnabled="false"
+          >
+            <Icon name="bookmark" :size="14" class="piece-tile-mark-text" />
+            <Label :text="String(collections.length)" class="piece-tile-mark-text piece-tile-mark-count" />
+          </StackLayout>
+          <Label
+            v-if="versionsLine"
+            col="2"
+            :text="versionsLine"
+            class="piece-tile-meta piece-tile-versions"
+            isUserInteractionEnabled="false"
+          />
+          <GridLayout col="3" :visibility="choosing ? 'hidden' : 'visible'">
             <slot name="menu" />
           </GridLayout>
         </GridLayout>
@@ -141,12 +174,12 @@ const listenGlyph = computed(() =>
       </GridLayout>
       <StackLayout col="1" class="piece-tile-text" isUserInteractionEnabled="false">
         <GridLayout columns="*, auto, auto">
-          <Label :text="piece.title" maxLines="1" class="piece-tile-title" />
+          <MarkedLabel :text="piece.title" :words="words" maxLines="1" class="piece-tile-title" />
           <Icon v-if="owned" col="1" name="check" :size="14" class="piece-tile-owned" />
           <Label col="2" :text="status" :class="['piece-tile-meta piece-tile-status', { last: owned !== undefined }]" />
         </GridLayout>
         <GridLayout columns="*, auto, auto">
-          <Label :text="line" maxLines="1" :class="['piece-tile-meta piece-tile-middle', { found }]" />
+          <MarkedLabel :text="line" :words="found ? [] : words" maxLines="1" :class="['piece-tile-meta piece-tile-middle', { found }]" />
           <StackLayout col="1" orientation="horizontal">
             <Label
               v-for="tag in tags"
@@ -221,6 +254,10 @@ const listenGlyph = computed(() =>
   color: var(--accent);
 }
 .piece-tile-middle {
+  vertical-align: center;
+}
+.piece-tile-versions {
+  margin: 0 2 0 8;
   vertical-align: center;
 }
 .piece-tile-status {

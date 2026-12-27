@@ -5,10 +5,11 @@
 // its first measures, title and composer (both editable), key, time,
 // measures and staves, then Add to library; Cancel saves nothing. Import
 // starts with a choice (ImportPhotos: a MusicXML file or photos of printed
-// music). The page opens it with choose(), or one way in directly with
-// chooseFile() or choosePhotos(); the Library's card reopens a reading of
+// music). Several score files are imported one after another, until one is
+// cancelled or fails. The page opens it with choose(), or one way in directly
+// with chooseFile() or choosePhotos(); the Library's card reopens a reading of
 // photos with openReading() and adds it with openScore().
-import { computed, ref } from 'nativescript-vue'
+import { computed, onMounted, onUnmounted, ref } from 'nativescript-vue'
 import type { PropertyChangeData } from '@nativescript/core'
 import {
   baseName,
@@ -16,6 +17,7 @@ import {
   ImportError,
   importScore,
   importSummary,
+  isScoreFileName,
   type ChosenFile,
   type ConfirmImport,
   type ImportFailure,
@@ -25,15 +27,18 @@ import {
   type PieceNames,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { activeTab, backToRoot, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { StaffThumbnail } from '@/shared/ui/staff-thumbnail'
 import ImportPhotos from './ImportPhotos.vue'
+import { isPdf, isPicture } from '../model/photos'
 
-defineProps<{
-  /** offers Write from scratch too */
+const props = defineProps<{
+  /** the whole Library's import: offers Write from scratch too, and takes the
+   * files other apps open this one with */
   write?: boolean
 }>()
 const emit = defineEmits<{
@@ -130,6 +135,7 @@ function add() {
   done(details)
 }
 
+/** Imports a score file; whether it was added to the library. */
 async function importFile(file: ChosenFile) {
   cancel?.abort()
   const signal = (cancel = new AbortController()).signal
@@ -143,24 +149,57 @@ async function importFile(file: ChosenFile) {
           state.value = { kind: 'working', file, step }
       },
     })
-    if (signal.aborted || !piece) return
+    if (signal.aborted || !piece) return false
     state.value = { kind: 'idle' }
     emit('imported', piece)
+    return true
   } catch (error) {
-    if (signal.aborted) return
+    if (signal.aborted) return false
     console.log(`[import] ${file.name}: ${String(error)}`)
     state.value = {
       kind: 'failed',
       file,
       reason: error instanceof ImportError ? error.reason : 'not-saved',
     }
+    return false
   }
 }
 
+/** Imports files of any kind: the score files one after another, until one is
+ * cancelled or fails, then the photos and PDFs together. */
+async function importFiles(files: ChosenFile[]) {
+  const printed = photos.value
+    ? files.filter((f) => isPdf(f.name) || isPicture(f.name))
+    : []
+  // beside photos and PDFs, a file of another kind is left alone
+  const scores = printed.length
+    ? files.filter((f) => isScoreFileName(f.name))
+    : files
+  for (const file of scores) if (!(await importFile(file))) return
+  if (printed.length) await photos.value?.addFiles(printed)
+}
+
+/** A file another app opened this one with: imported over whatever shows,
+ * then found in the Library, unless that would end what the learner is in. */
+async function takeOpened(file: ChosenFile) {
+  close()
+  if (!(await importFile(file)) || taskIn.value) return
+  backToRoot('library')
+  activeTab.value = 'library'
+}
+let stopOpened: (() => void) | undefined
+onMounted(() => {
+  // a file that starts the app waits for the screen its sheet opens over
+  if (props.write)
+    setTimeout(() => {
+      stopOpened = adapters.openedFiles((file) => void takeOpened(file))
+    })
+})
+onUnmounted(() => stopOpened?.())
+
 async function chooseFile() {
   close()
-  const file = await adapters.files.pick()
-  if (file) await importFile(file)
+  await importFiles(await adapters.files.pickSeveral())
 }
 
 const stepLabel = (step: ImportStep, name: string) =>
@@ -411,7 +450,8 @@ defineExpose({
     v-if="adapters.photoReader.maestros.length"
     ref="photos"
     :write="write"
-    @score="importFile"
+    @files="importFiles"
+    @unreadable="importFile"
     @write="emit('write')"
     @imported="(piece: Piece) => emit('imported', piece)"
     @open="(piece: Piece) => emit('open', piece)"

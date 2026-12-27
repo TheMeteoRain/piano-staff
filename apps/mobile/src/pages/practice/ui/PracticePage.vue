@@ -13,7 +13,9 @@
 // the hands tool, where the phone has MIDI) stops at each note until the MIDI
 // keyboard plays it; a keyboard that goes away mid-practice gets a notice
 // (which can be dismissed, leaving a quiet "MIDI off" line) and wait mode
-// pauses until it is back. More's Move to row and
+// pauses until it is back. More's Edit this score opens
+// the editor at the measure played, and the score comes back as saved there.
+// The title opens About this score. More's Move to row and
 // the end card's Mark as done move the piece between stages; reaching the
 // end never moves it. The layout (Page, with or without page breaks, or
 // Continuous) starts as Page every time.
@@ -32,11 +34,13 @@ import {
   collectionNames,
   guestOf,
   loopLabel,
+  loopWithin,
   markedBeat,
   STAGES,
   stageLabel,
   type Layout,
   type LoopBars,
+  type Piece,
   type PieceStage,
   type SheetGesture,
   type SheetLayout,
@@ -47,7 +51,7 @@ import { useAddShared } from '@/widgets/browse'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
-import { fullScreen, goBack, taskIn } from '@/shared/lib/navigation'
+import { fullScreen, goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 import { usePreference } from '@/shared/lib/preferences'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -89,6 +93,8 @@ const LIFT = 250
 
 const {
   save,
+  rest,
+  correct,
   keepAs,
   guest,
   surface,
@@ -216,6 +222,12 @@ watch(lastLoop, (loop) => {
   draft.value = loop
   picked = true
 })
+// a corrected or updated score can be shorter
+watch(score, (now) => {
+  const bars = now?.playback.measures.length
+  if (bars)
+    draft.value = loopWithin(draft.value, bars) ?? { from: 1, to: Math.min(bars, 4) }
+})
 watch(
   () => bar.value?.index,
   (from) => {
@@ -251,6 +263,13 @@ watch(() => state.playing, reveal)
 // a tool closed: the 3 s start again from here
 watch([tool, more], ([open, moreOpen]) => open || moreOpen || reveal())
 onUnmounted(() => clearTimeout(hideTimer))
+
+// the playhead held on the timeline takes the music along
+const held = ref(false)
+watch(
+  () => state.positionMs,
+  (at) => held.value && surface.player.seek(at),
+)
 
 // what a long press is drawing, named in a status pill
 const drawing = ref<string | null>(null)
@@ -341,13 +360,41 @@ async function addToLibrary() {
   more.value = false
   await keepAs(added)
 }
+const correctPiece = (now: Piece, scoreChanged: boolean) =>
+  void correct(now, scoreChanged, options())
+
+/** Opens the editor at the measure the playhead is on. */
+let editing = false
+async function editHere() {
+  if (!piece.value || editing) return
+  editing = true
+  more.value = false
+  await rest()
+  openPage('editor', props.frame, {
+    props: { pieceId: piece.value.id, frame: props.frame, measure: bar.value?.label },
+  })
+}
+/** Back from the editor: the score as saved there. */
+async function edited() {
+  midi.resume()
+  const was = piece.value!
+  const now = await scores.get(was.id)
+  if (now && !left)
+    await correct(now, now.edits !== was.edits, options(), true)
+}
 const aboutRow = {
   icon: 'file-music' as const,
   title: 'About this score',
   line: 'Composer, key, tempo and your practice',
-  open: () => openFromMore(about),
+  open: (): void => openFromMore(about),
 }
 const moreRows = computed(() => !inLibrary.value ? [aboutRow] : [
+  {
+    icon: 'pencil' as const,
+    title: 'Edit this score',
+    line: `Opens the editor at measure ${bar.value?.label ?? '1'}`,
+    open: (): void => void editHere(),
+  },
   {
     icon: 'folder-input' as const,
     title: 'Move to',
@@ -357,7 +404,7 @@ const moreRows = computed(() => !inLibrary.value ? [aboutRow] : [
   {
     icon: 'bookmark' as const,
     title: 'Add to collection',
-    line: inCollections.value.join(', ') || 'In no collection yet',
+    line: inCollections.value.join(', ') || 'Not in a collection',
     open: () => openFromMore(collectSheet),
   },
   aboutRow,
@@ -383,6 +430,9 @@ function leave() {
 function onShown() {
   fullScreen.value = true
   taskIn.value = props.frame
+  if (!editing) return
+  editing = false
+  void edited()
 }
 const onLeft = (e: { isBackNavigation: boolean }) => {
   taskIn.value = undefined
@@ -446,14 +496,16 @@ onBeforeUnmount(leave)
         :title="
           status === 'missing'
             ? guestOf(pieceId)
-              ? 'This score is no longer in Shared'
+              ? 'This score isn’t in Shared'
               : 'This score isn’t in your library'
             : 'This score couldn’t be opened'
         "
         :body="
           status === 'missing'
             ? 'It may have been removed. Your other scores are in the Library.'
-            : 'Nothing in your library was changed. Try opening it again, or choose another score.'
+            : guestOf(pieceId)
+              ? 'Check your connection and open it again.'
+              : 'Nothing in your library was changed. Try opening it again, or choose another score.'
         "
         :action="guestOf(pieceId) ? 'Back' : 'Back to Library'"
         class="practice-empty"
@@ -475,6 +527,7 @@ onBeforeUnmount(leave)
         :last-bar="lastBar"
         class="practice-top"
         @back="back"
+        @about="about = true"
         @more="more = true"
       />
 
@@ -504,9 +557,9 @@ onBeforeUnmount(leave)
           class="practice-end-body"
         />
         <!-- an offer only: reaching the end never moves the piece to Done;
-             while it shows, Library takes its own row -->
+             while it or Add to library shows, Library or Back takes its own row -->
         <GridLayout
-          v-if="inLibrary && piece?.stage !== 'done'"
+          v-if="!inLibrary || piece?.stage !== 'done'"
           columns="*, *"
           rows="auto, auto"
           class="practice-end-actions"
@@ -519,6 +572,16 @@ onBeforeUnmount(leave)
             @press="session?.play()"
           />
           <Button
+            v-if="!inLibrary"
+            col="1"
+            kind="ghost"
+            :label="addFailed ? 'Try again' : 'Add to library'"
+            :loading="!!adding"
+            class="practice-end-right"
+            @press="addToLibrary"
+          />
+          <Button
+            v-else
             col="1"
             kind="ghost"
             label="Mark as done"
@@ -561,7 +624,13 @@ onBeforeUnmount(leave)
           @press="followAgain"
         />
         <StatusPill
-          v-if="shown && drawing"
+          v-if="shown && held"
+          :label="`Measure ${bar?.label}`"
+          horizontalAlignment="center"
+          class="practice-wait"
+        />
+        <StatusPill
+          v-else-if="shown && drawing"
           icon="repeat"
           accent
           :label="drawing"
@@ -601,6 +670,7 @@ onBeforeUnmount(leave)
         />
         <PlayerPanel
           v-if="shown && session && score"
+          v-model:held="held"
           row="2"
           :session="session"
           :state="state"
@@ -768,8 +838,14 @@ onBeforeUnmount(leave)
         v-if="piece"
         v-model:open="about"
         :piece="piece"
+        :guest="!inLibrary"
         :duration-ms="score?.playback.durationMs"
+        :adding="!!adding"
+        :add-failed="!!addFailed"
         :keep="save"
+        @add="addToLibrary"
+        @corrected="correctPiece"
+        @editor="editHere"
       />
     </GridLayout>
   </Page>

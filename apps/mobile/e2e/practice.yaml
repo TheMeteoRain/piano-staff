@@ -88,7 +88,7 @@ appId: fi.akash.piano.mobile
 # slower
 - tapOn: 'Tempo, .*'
 - waitForAnimationToEnd
-- tapOn: 'Decrease'
+- tapOn: 'Slower'
 - assertVisible: '95% of .*'
 - tapOn: 'Close'
 - waitForAnimationToEnd
@@ -98,7 +98,7 @@ appId: fi.akash.piano.mobile
 - waitForAnimationToEnd
 - assertVisible: 'Hear'
 - tapOn: 'Left'
-- tapOn: 'Close'
+- tapOn: 'Done'
 - waitForAnimationToEnd
 - assertVisible: 'Hands, LH only'
 

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // What a practice tool's bottom sheet holds (Penpot "Phone / Practice · loop
-// tool"): the loop's bars with steppers and "Set at playhead", its switch,
-// the empty measure before each round and the transport; the tempo with − and + in steps of 5%, counted in the
-// score's beat unit; the hands, worded by what the learner does (Hear, or
+// tool"): the loop's bars with steppers and "At playhead", its switch,
+// the empty measure before each round and the transport; the tempo on a slider
+// with − and + in steps of 5%, counted in the score's beat unit; the
+// hands, worded by what the learner does (Hear, or
 // with wait mode on, You play), with the wait mode switch where the phone
 // has MIDI. Bar numbers are the score's own.
 import { computed } from 'nativescript-vue'
@@ -69,10 +70,11 @@ const leadIn = usePreference('loopLeadIn')
 
 // --- tempo
 const percent = computed(() => Math.round(props.state.tempo * 100))
-const tempo = computed({
-  get: () => percent.value,
-  set: (v: number) => props.session.setTempo(v / 100),
-})
+/** The slider counts in steps, as Android's has whole numbers only. */
+function slide(steps: number) {
+  if (steps !== Math.round(props.state.tempo / TEMPO_STEP))
+    props.session.setTempo(steps * TEMPO_STEP)
+}
 
 // --- metronome
 const clicks = computed({
@@ -173,10 +175,10 @@ const caption = computed(() => {
       />
       <Label
         col="2"
-        text="Set at playhead"
+        text="At playhead"
         class="ts-link"
         accessibilityRole="button"
-        :accessibilityLabel="`Set the ${row === 'from' ? 'start' : 'end'} bar at the playhead`"
+        :accessibilityLabel="`Set the ${row === 'from' ? 'start' : 'end'} measure at the playhead`"
         @tap="
           row === 'from'
             ? (from = Math.min(playheadBar(), to))
@@ -270,15 +272,46 @@ const caption = computed(() => {
         />
       </StackLayout>
     </GridLayout>
-    <GridLayout columns="100, auto" class="ts-row">
-      <Label col="0" text="Speed" class="ts-row-label" />
-      <Stepper
-        v-model="tempo"
-        col="1"
-        :min="TEMPO_MIN * 100"
-        :max="TEMPO_MAX * 100"
-        :step="TEMPO_STEP * 100"
-        :format="(n: number) => `${n}%`"
+    <GridLayout columns="44, *, 44" class="ts-speed">
+      <Button
+        kind="icon-plain"
+        icon="minus"
+        label="Slower"
+        :disabled="percent <= TEMPO_MIN * 100"
+        @press="session.setTempo(state.tempo - TEMPO_STEP)"
+      />
+      <StackLayout col="1">
+        <Slider
+          :value="Math.round(state.tempo / TEMPO_STEP)"
+          :minValue="Math.round(TEMPO_MIN / TEMPO_STEP)"
+          :maxValue="Math.round(TEMPO_MAX / TEMPO_STEP)"
+          accessibilityLabel="Tempo"
+          class="ts-slider"
+          @valueChange="slide(Math.round($event.value))"
+        />
+        <GridLayout columns="*, *, *" class="ts-scale">
+          <Label :text="`${TEMPO_MIN * 100}%`" class="ts-mark" />
+          <Label
+            col="1"
+            :text="`${((TEMPO_MIN + TEMPO_MAX) / 2) * 100}%`"
+            textAlignment="center"
+            class="ts-mark"
+          />
+          <Label
+            col="2"
+            :text="`${TEMPO_MAX * 100}%`"
+            textAlignment="right"
+            class="ts-mark"
+          />
+        </GridLayout>
+      </StackLayout>
+      <Button
+        col="2"
+        kind="icon-plain"
+        icon="plus"
+        label="Faster"
+        :disabled="percent >= TEMPO_MAX * 100"
+        @press="session.setTempo(state.tempo + TEMPO_STEP)"
       />
     </GridLayout>
   </StackLayout>
@@ -292,6 +325,7 @@ const caption = computed(() => {
       class="ts-hands"
     />
     <Label :text="clicksLine" textWrap="true" class="ts-meta ts-note" />
+    <Button kind="ghost" label="Done" class="ts-done" @press="emit('done')" />
   </StackLayout>
 
   <StackLayout v-else>
@@ -337,6 +371,7 @@ const caption = computed(() => {
         verticalAlignment="center"
       />
     </GridLayout>
+    <Button kind="ghost" label="Done" class="ts-done" @press="emit('done')" />
   </StackLayout>
 </template>
 
@@ -417,6 +452,25 @@ const caption = computed(() => {
   font-family: Figtree-SemiBold;
   font-size: 13;
   color: var(--ink);
+}
+.ts-speed {
+  margin-bottom: 8;
+}
+.ts-slider {
+  height: 44;
+  color: var(--accent);
+  background-color: var(--accent);
+}
+.ts-scale {
+  margin: 0 16;
+}
+.ts-mark {
+  font-size: 11;
+  color: var(--ink-2);
+}
+.ts-done {
+  margin-top: 16;
+  horizontal-align: right;
 }
 .ts-hands {
   margin-top: 12;

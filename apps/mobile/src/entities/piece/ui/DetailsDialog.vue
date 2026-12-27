@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// A piece's details, to correct what was read or typed, as on the web phone
-// but with Save alone (the phone has no editor): a full-screen dialog with
+// A piece's details, to correct what was read or typed, as on the web phone:
+// a full-screen dialog with
 // Title, Composer and Arranger, then Key, and Time and Tempo side by side,
 // over one full-width Save. (Not a bottom sheet: its height changes with the
 // keyboard, which leaves the old frame drawn behind it on Android.) The fields start with what
 // the piece has, and Save hands over only what differs. A value that can't
 // be read is marked under its field and nothing is saved; a time some
-// measures no longer add up to is said first, then Save saves it anyway.
+// measures no longer add up to is said first, then Save saves it anyway, or
+// saves it and opens the editor. Edits not saved in the editor have to be
+// finished there before the score is corrected here.
 import { computed, ref, watch } from 'nativescript-vue'
 import { Utils, type PropertyChangeData } from '@nativescript/core'
 import {
@@ -28,6 +30,8 @@ const props = defineProps<{
   quarters?: number
   save: (changes: DetailChanges, anyway: boolean) => Promise<DetailsSaved>
 }>()
+/** the piece's score is wanted in the editor */
+const emit = defineEmits<{ editor: [] }>()
 const open = defineModel<boolean>('open', { required: true })
 
 const FIELDS: {
@@ -53,10 +57,18 @@ const changes = computed(() => detailChanges(was.value, typed.value, props.quart
 const tried = ref(false)
 const wrong = (field: string) => tried.value && changes.value.wrong.some((f) => f === field)
 const saving = ref(false)
-/** what Save said instead of saving */
-const notice = ref('')
-/** the notice is about the measures: Save again saves anyway */
-const warned = ref(false)
+/** what came of Save when it didn't save; after `off` it saves anyway */
+const result = ref<Exclude<DetailsSaved['kind'], 'saved'> | 'failed'>()
+const off = ref('')
+const notice = computed(() =>
+  result.value === 'off'
+    ? `${off.value} You can fix ${off.value.startsWith('1 ') ? 'it' : 'them'} in the editor.`
+    : result.value === 'unsaved-edits'
+      ? 'This score has changes in the editor that aren’t saved. Save or discard them there before you change its key, time or tempo.'
+      : result.value === 'failed'
+        ? 'The details couldn’t be saved. Nothing was changed.'
+        : '',
+)
 
 watch(
   open,
@@ -64,8 +76,7 @@ watch(
     if (!now) return
     was.value = typed.value = props.details
     tried.value = false
-    notice.value = ''
-    warned.value = false
+    result.value = undefined
   },
   { immediate: true },
 )
@@ -75,26 +86,31 @@ function type(field: keyof DetailTexts, e: PropertyChangeData) {
   if (typed.value[field] === value) return
   typed.value = { ...typed.value, [field]: value }
   // what was said holds for the details as they were then
-  notice.value = ''
-  warned.value = false
+  result.value = undefined
 }
 
-async function save() {
+function toEditor() {
+  open.value = false
+  emit('editor')
+}
+async function save(thenEdit = false) {
   if (saving.value) return
   tried.value = true
   if (changes.value.wrong.length) return
   Utils.dismissSoftInput()
   saving.value = true
   try {
-    const saved = await props.save(changes.value, warned.value)
-    if (saved.kind === 'saved') open.value = false
-    else if (saved.kind === 'off') {
-      warned.value = true
-      notice.value = offLine(saved.measures, saved.time)
-    } else notice.value = 'This score has changes that aren’t saved.'
+    const saved = await props.save(changes.value, result.value === 'off')
+    if (saved.kind === 'saved') {
+      if (thenEdit) toEditor()
+      else open.value = false
+      return
+    }
+    if (saved.kind === 'off') off.value = offLine(saved.measures, saved.time)
+    result.value = saved.kind
   } catch (error) {
     console.warn('Could not save the details', error)
-    notice.value = 'The details couldn’t be saved. Nothing was changed.'
+    result.value = 'failed'
   } finally {
     saving.value = false
   }
@@ -141,7 +157,22 @@ async function save() {
         <Icon col="0" name="triangle-alert" :size="18" class="piece-details-warn" />
         <Label col="1" :text="notice" textWrap="true" class="piece-details-said" />
       </GridLayout>
-      <Button label="Save" :loading="saving" class="piece-details-save" @press="save" />
+      <Button label="Save" :loading="saving" class="piece-details-save" @press="save()" />
+      <Button
+        v-if="result === 'off'"
+        kind="ghost"
+        label="Save and open editor"
+        :disabled="saving"
+        class="piece-details-editor"
+        @press="save(true)"
+      />
+      <Button
+        v-if="result === 'unsaved-edits'"
+        kind="ghost"
+        label="Open editor"
+        class="piece-details-editor"
+        @press="toEditor"
+      />
     </StackLayout>
   </Dialog>
 </template>
@@ -193,6 +224,9 @@ async function save() {
 .piece-details-said {
   font-size: 13;
   color: var(--ink);
+}
+.piece-details-editor {
+  margin-top: 10;
 }
 .piece-details-save {
   margin-top: 14;

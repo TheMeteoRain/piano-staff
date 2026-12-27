@@ -2,17 +2,15 @@
 // Profile's account: what one is for with Sign in and Create account, or,
 // signed in, how the sync is doing, Sign out and Delete account.
 import { computed, ref } from 'nativescript-vue'
-import { Utils } from '@nativescript/core'
 import { signInHere } from '@/features/account'
 import { syncNow, useSyncStatus } from '@/features/sync'
 import { useAdapters } from '@/shared/adapters'
 import { useAccountUser } from '@/shared/lib/account'
+import { openPage } from '@/shared/lib/navigation'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
-
-const PRIVACY = 'https://piano.akash.fi/settings/privacy'
 
 const { account } = useAdapters()
 const user = useAccountUser()
@@ -112,6 +110,7 @@ async function remove() {
           col="1"
           kind="ghost"
           label="Delete…"
+          class="account-delete"
           verticalAlignment="center"
           @press="askDelete"
         />
@@ -129,7 +128,7 @@ async function remove() {
             class="profile-row-label"
           />
           <Label
-            text="Sign in to sync your scores, collections and practice, and to have Maestro transcribe photos and PDFs. Everything else works without an account."
+            text="Sign in to sync your scores, collections and practice, and to turn photos into scores. Everything else works without an account."
             textWrap="true"
             class="profile-row-meta account-why"
           />
@@ -148,7 +147,7 @@ async function remove() {
         text="How your data is handled"
         accessibilityRole="link"
         class="account-link account-privacy"
-        @tap="Utils.openUrl(PRIVACY)"
+        @tap="openPage('privacy', 'library', { props: { from: 'Profile' } })"
       />
     </Panel>
     <Label
@@ -245,6 +244,9 @@ async function remove() {
 }
 .account-privacy {
   horizontal-align: left;
+}
+.account-delete .btn-label {
+  color: var(--warn);
 }
 .account-deleted {
   margin-top: 12;

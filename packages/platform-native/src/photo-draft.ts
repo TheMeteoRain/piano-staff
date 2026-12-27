@@ -14,12 +14,15 @@ export interface DraftPhoto {
  * Android may end the app while the camera, a picker or the browser is in
  * front. Their files are in the cache: when it was cleared, there is none. */
 export interface PhotoDraft {
-  load(): Promise<DraftPhoto[]>
+  /** `open`: the import was open */
+  load(): Promise<{ photos: DraftPhoto[]; open: boolean }>
   /** in place of any kept before; an empty list forgets it */
   keep(photos: readonly DraftPhoto[]): void
+  setOpen(open: boolean): void
 }
 
 const KEY = 'import-draft'
+const OPEN = 'import-draft-open'
 
 export const nativePhotoDraft = (): PhotoDraft => ({
   async load() {
@@ -30,7 +33,7 @@ export const nativePhotoDraft = (): PhotoDraft => ({
       ApplicationSettings.remove(KEY)
       // files no import has any more
       await importFolder().clear()
-      return []
+      return { photos: [], open: false }
     }
     const photos: DraftPhoto[] = []
     for (const { type, ...photo } of kept)
@@ -38,8 +41,9 @@ export const nativePhotoDraft = (): PhotoDraft => ({
         ...photo,
         image: new Blob([await bytesOf(photo.path)], { type }),
       })
-    return photos
+    return { photos, open: ApplicationSettings.getBoolean(OPEN, false) }
   },
+  setOpen: (open) => ApplicationSettings.setBoolean(OPEN, open),
   keep(photos) {
     if (!photos.length) return ApplicationSettings.remove(KEY)
     ApplicationSettings.setString(

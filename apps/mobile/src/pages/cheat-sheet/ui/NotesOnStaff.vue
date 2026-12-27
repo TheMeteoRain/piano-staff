@@ -11,7 +11,7 @@
 // the landmark. The settings: open or filled notes, which of them are named
 // and where, and how far the notes go from middle C.
 // The chart scrolls sideways inside its panel, starting at middle C; the
-// clefs stay at its left edge.
+// clefs stay at its left edge. Print prints the staff alone, on white paper.
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'nativescript-vue'
 import type { ScrollView } from '@nativescript/core'
 import {
@@ -45,6 +45,8 @@ import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
 import { PianoKeyboard } from '@/shared/ui/piano-keyboard'
 import { SegmentedControl } from '@/shared/ui/segmented'
+import LookButton from './LookButton.vue'
+import RangeSlider from './RangeSlider.vue'
 
 const props = defineProps<{ topic?: DrillId }>()
 
@@ -67,7 +69,7 @@ const PLACES = [
   { value: 'under' as const, label: 'Under the notes' },
 ]
 
-const { preferences, thumbnails } = useAdapters()
+const { preferences, printer, thumbnails } = useAdapters()
 const { dark, paperClass } = useNotationPaper()
 const staff = usePreference('notesSheetStaff')
 const asked = props.topic && drillStaff(props.topic)
@@ -105,6 +107,7 @@ const setting = <T extends string>(
   label,
   disabled,
   value: options.find((o) => o.value === model.value)!.label,
+  changed: model.value !== options[0]!.value,
   items: options.map((o) => ({
     label: o.label,
     checked: o.value === model.value,
@@ -160,6 +163,35 @@ const heads = computed<SnippetHead[]>(() =>
     ...(inside.value && named(note) && { letter: note[0]! }),
   })),
 )
+
+// the printed sheet: every note on one staff as wide as the page, as close as
+// they go, so as large as the paper lets them
+const PRINTED_WIDTH = 1030
+const printing = ref(false)
+async function print() {
+  printing.value = true
+  try {
+    const { src } = await thumbnails.snippet(
+      staffChartMei(staff.value, marks.value, notes.value, 8),
+      PRINTED_WIDTH,
+      {
+        crop: true,
+        heads: heads.value.map((head, i) => {
+          const note = notes.value[i]!
+          return {
+            ...head,
+            ...(!inside.value && named(note) && { name: note }),
+          }
+        }),
+      },
+    )
+    printer.print('Notes on the staff', src)
+  } catch (error) {
+    console.warn('Could not print the staff', error)
+  } finally {
+    printing.value = false
+  }
+}
 const clefs = computed<Clef[]>(() =>
   staff.value === 'both' ? ['treble', 'bass'] : [staff.value],
 )
@@ -281,42 +313,43 @@ function left(i: number) {
       accessibilityLabel="Staff"
     />
 
-    <GridLayout columns="*, 8, *" rows="auto, 8, auto" class="chart-settings">
-      <Button
-        v-for="(s, i) in settings"
+    <WrapLayout class="chart-settings">
+      <LookButton
+        v-for="s in settings"
         :key="s.label"
-        :row="i < 2 ? 0 : 2"
-        :col="(i % 2) * 2"
-        kind="ghost"
-        :label="`${s.label}: ${s.value}`"
+        :label="s.label"
+        :value="s.value"
+        :changed="s.changed"
         :disabled="s.disabled"
         @press="pick(s)"
       />
-      <Button
-        row="2"
-        col="2"
-        kind="ghost"
-        :label="`Range: ${range}`"
+      <LookButton
+        label="Range"
+        :value="range"
+        :changed="reach !== RANGE.max"
         @press="ranging = true"
       />
-    </GridLayout>
+      <Button
+        kind="ghost"
+        label="Print"
+        :loading="printing"
+        horizontalAlignment="left"
+        class="chart-print"
+        @press="print"
+      />
+    </WrapLayout>
     <ChoiceSheet
       v-model:open="pickOpen"
       :title="picking?.label"
       :items="picking?.items ?? []"
     />
     <BottomSheet v-model:open="ranging" title="Range">
-      <StackLayout>
-        <Label :text="range" class="chart-range" />
-        <Slider
-          :value="reach"
-          :minValue="RANGE.min"
-          :maxValue="RANGE.max"
-          accessibilityLabel="How far the notes go from middle C"
-          class="chart-slider"
-          @valueChange="reach = Math.round($event.value)"
-        />
-      </StackLayout>
+      <RangeSlider
+        v-model="reach"
+        :first="notes[0]!"
+        :last="notes.at(-1)!"
+        :both="staff === 'both'"
+      />
     </BottomSheet>
 
     <Panel class="chart-panel" testID="staff-chart">
@@ -507,7 +540,7 @@ function left(i: number) {
 
 <style>
 .chart-panel {
-  margin-top: 16;
+  margin-top: 8;
   padding: 12;
 }
 .chart-paper {
@@ -538,16 +571,8 @@ function left(i: number) {
 .chart-settings {
   margin-top: 12;
 }
-.chart-range {
-  font-family: Figtree-Bold;
-  font-size: 17;
-  color: var(--ink);
-  text-align: center;
-}
-.chart-slider {
-  margin: 12 0;
-  color: var(--accent);
-  background-color: var(--accent);
+.chart-print {
+  margin-bottom: 8;
 }
 .chart-clefs {
   border-top-left-radius: var(--rounded-control);

@@ -4,8 +4,9 @@
 // unless Settings has the music match the theme.
 import type { Piece } from '@piano-staff/core'
 import { usePicture } from '../model/picture'
+import MarkedLabel from './MarkedLabel.vue'
 
-const props = defineProps<{ piece: Piece; width: number; height: number }>()
+const props = defineProps<{ piece: Piece; width: number; height: number; words?: string[] }>()
 const { src, paperClass } = usePicture(() => props.piece, 'page')
 </script>
 
@@ -17,8 +18,8 @@ const { src, paperClass } = usePicture(() => props.piece, 'page')
     :class="['first-page', paperClass]"
     accessibilityHidden="true"
   >
-    <Label :text="piece.title" textWrap="true" maxLines="2" class="first-page-title" />
-    <Label row="1" :text="piece.composer" maxLines="1" class="first-page-composer" />
+    <MarkedLabel :text="piece.title" :words="words" textWrap="true" maxLines="2" class="first-page-title" />
+    <MarkedLabel row="1" :text="piece.composer" :words="words" maxLines="1" class="first-page-composer" />
     <!-- lets the page run past the frame and be cut off -->
     <AbsoluteLayout row="2" clipToBounds="true">
       <Image v-if="src" :src="src" :width="width - 18" stretch="aspectFit" loadMode="async" left="8" top="4" />

@@ -71,3 +71,39 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     visible: 'More for Scheiden und Meiden'
     timeout: 20000
+
+# from practice too, at the measure played; back there the edit shows
+- tapOn: 'Scheiden und Meiden, .*'
+- tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 60000
+- tapOn: 'Next measure'
+- extendedWaitUntil:
+    visible: 'Measure 2 of 23'
+    timeout: 10000
+- tapOn: 'More'
+- waitForAnimationToEnd
+- tapOn: 'Edit this score, Opens the editor at measure 2'
+- extendedWaitUntil:
+    visible: 'Editing · no changes yet'
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: 'Engraving the score…'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: editor-from-practice
+- tapOn:
+    point: '9%,15%'
+- tapOn: 'E4'
+- extendedWaitUntil:
+    visible: 'Editing · unsaved changes'
+    timeout: 10000
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Measure 2 of 23'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 60000
+- takeScreenshot: editor-back-in-practice

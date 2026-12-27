@@ -39,7 +39,8 @@ const SECTIONS: {
     title: 'Get to know the app',
     icon: 'user-round',
     name: 'Profile',
-    about: 'Your name and how much you have practised lately.',
+    about:
+      'Your first steps to try one by one, how much you have practised lately, and your account.',
     open: () => openPage('profile', 'library'),
   },
 ]

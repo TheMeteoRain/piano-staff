@@ -179,6 +179,13 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Filters, 1 on'
 - waitForAnimationToEnd
 - tapOn: 'Clear all'
+# one search over every filter
+- tapOn: 'Find any filter'
+- inputText: 'brahms'
+- hideKeyboard
+- tapOn: 'Johannes Brahms, Composer · 1'
+- assertVisible: 'Show 1 score'
+- tapOn: 'Clear all'
 - tapOn: 'Show 2 scores'
 - waitForAnimationToEnd
 

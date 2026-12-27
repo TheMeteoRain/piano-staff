@@ -19,9 +19,9 @@ import { FirstPage } from '@/entities/piece'
 import {
   openCollection,
   openNewCollection,
+  StarButton,
   useCollections,
 } from '@/features/collections'
-import { } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import { activeTab } from '@/shared/lib/navigation'
@@ -31,7 +31,7 @@ import { Icon } from '@/shared/ui/icon'
 import { ScreenTitle } from '@/shared/ui/screen-title'
 
 const { scores } = useAdapters()
-const { list: collections, loaded, star } = useCollections()
+const { list: collections, loaded } = useCollections()
 const { pressed: newPressed, onTouch: onNewTouch } = usePressed()
 
 // the pieces in the library, so a row counts only the scores still there
@@ -159,28 +159,12 @@ const summary = computed(() => collectionsSummary(collections.value.length))
                     <Label :text="scoreCount(count(c))" class="collections-meta" />
                   </StackLayout>
                 </GridLayout>
-                <GridLayout
-                  row="1"
-                  class="collections-star"
-                  accessible="true"
-                  accessibilityRole="button"
-                  :accessibilityLabel="`Star ${c.name}`"
-                  :accessibilityState="c.starredAt ? 'checked' : 'unchecked'"
-                  @tap="star(c, !c.starredAt)"
-                >
-                  <Image
-                    v-if="c.starredAt"
-                    src="~/images/star-filled.png"
-                    class="collections-star-filled"
-                  />
-                  <Icon v-else name="star" :size="20" class="collections-star-off" />
-                </GridLayout>
+                <StarButton row="1" :collection="c" />
               </GridLayout>
             </GridLayout>
           </StackLayout>
         </StackLayout>
       </ScrollView>
-      <!-- a collection deleted on its page, which has gone back here -->
     </GridLayout>
   </Page>
 </template>
@@ -287,24 +271,5 @@ const summary = computed(() => collectionsSummary(collections.value.length))
   margin-top: 2;
   font-size: 13;
   color: var(--ink-2);
-}
-.collections-star {
-  width: 44;
-  height: 44;
-  border-radius: 8;
-  horizontal-align: right;
-  vertical-align: top;
-}
-.collections-star-off {
-  horizontal-align: center;
-  vertical-align: center;
-  color: var(--ink-2);
-}
-.collections-star-filled {
-  width: 20;
-  height: 20;
-  horizontal-align: center;
-  vertical-align: center;
-  tint-color: var(--accent);
 }
 </style>

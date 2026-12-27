@@ -31,6 +31,8 @@ export const sessionFetch =
     const cookies = Object.entries({ session: keeper.read(), link: link() })
       .filter(([, value]) => value)
       .map(([name, value]) => `${name}=${value}`)
+    // signed out on this phone even when the backend can't be reached
+    if (String(url).endsWith('/sign-out')) keeper.write(undefined)
     const response = await fetch(url, {
       ...init,
       headers: {

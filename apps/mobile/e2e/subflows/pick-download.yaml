@@ -9,7 +9,7 @@ appId: fi.akash.piano.mobile
     when:
       visible: 'Take photos.*'
     commands:
-      - tapOn: 'Choose a file.*'
+      - tapOn: 'Choose files.*'
       - waitForAnimationToEnd
 - retry:
     maxRetries: 3

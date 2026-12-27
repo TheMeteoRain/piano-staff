@@ -1,0 +1,51 @@
+# Several score files chosen at once: each is previewed and added in turn.
+# Push the test scores first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+#   adb push packages/engine/test/fixtures/schumann-op25-18-venetianische-lieder-2.mxl /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
+- waitForAnimationToEnd
+- tapOn: 'Choose files.*'
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: 'Show roots'
+      - waitForAnimationToEnd
+      - tapOn: 'Downloads'
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: 'brahms-op19-2-scheiden-und-meiden.mxl'
+          timeout: 10000
+- longPressOn: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- scrollUntilVisible:
+    element: 'schumann-op25-18-venetianische-lieder-2.mxl'
+    timeout: 10000
+- tapOn: 'schumann-op25-18-venetianische-lieder-2.mxl'
+- tapOn: '(?i)select|open'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- takeScreenshot: several-first
+- tapOn: 'Add to library'
+# it is in the Library, and the sheet goes on with the next file
+- extendedWaitUntil:
+    visible: 'schumann.*'
+    timeout: 30000
+- assertVisible: 'Add to library'
+- takeScreenshot: several-second
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden, .*'
+    timeout: 30000
+- assertVisible: '.*Venetian.*'

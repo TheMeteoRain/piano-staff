@@ -1,2 +1,2 @@
 export { default as Icon } from './Icon.vue'
-export type { IconName } from './glyphs'
+export { GLYPHS, type IconName } from './glyphs'

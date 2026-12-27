@@ -29,7 +29,12 @@ import { PracticePage } from '@/pages/practice'
 import { ProfilePage } from '@/pages/profile'
 import { ProgressPage } from '@/pages/progress'
 import { ResultsPage } from '@/pages/results'
-import { LicencesPage, SettingsPage } from '@/pages/settings'
+import {
+  LicencesPage,
+  PrivacyPage,
+  SettingsPage,
+  UpdateLogPage,
+} from '@/pages/settings'
 import { SharedPage } from '@/pages/shared'
 import { UiKitPage } from '@/pages/ui-kit'
 import type { ScriptRunner } from '@piano-staff/platform-native'
@@ -48,6 +53,8 @@ registerPages({
   profile: ProfilePage,
   settings: SettingsPage,
   licences: LicencesPage,
+  privacy: PrivacyPage,
+  updates: UpdateLogPage,
   practice: PracticePage,
   editor: EditorPage,
   collection: LibraryPage,

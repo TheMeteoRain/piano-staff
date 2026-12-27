@@ -47,7 +47,12 @@ export interface Adapters {
   }
   thumbnails: ThumbnailImages
   exporter: ScoreExporter
+  /** Prints a picture (an image source) alone, at the top of an A4 page. */
+  printer: { print(name: string, picture: string): void }
   files: FilePicker
+  /** Calls `onFile` with each score file another app opens this one with, and
+   * at once with those that came before. Returns a function that stops it. */
+  openedFiles(onFile: (file: ChosenFile) => void): () => void
   photoReader: PhotoReader
   photos: PhotoPicker
   pdfRenderer: PagesRenderer
@@ -107,9 +112,11 @@ export interface PhotoPicker {
 /** Keeps the photos and pages not transcribed yet, as the system may end the
  * app while the camera or a picker is in front of it. */
 export interface PhotoDraft {
-  load(): Promise<DraftPhoto[]>
+  /** `open`: the import was open */
+  load(): Promise<{ photos: DraftPhoto[]; open: boolean }>
   /** in place of any kept before; an empty list forgets it */
   keep(photos: readonly DraftPhoto[]): void
+  setOpen(open: boolean): void
 }
 export interface DraftPhoto extends PickedPhoto {
   pdf?: {

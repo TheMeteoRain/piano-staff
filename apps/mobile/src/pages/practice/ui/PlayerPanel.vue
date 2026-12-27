@@ -30,6 +30,13 @@ const props = defineProps<{
   marked?: MarkedBeat
 }>()
 const emit = defineEmits<{ open: [tool: Tool] }>()
+/** the playhead is held on the timeline */
+const held = defineModel<boolean>('held', { required: true })
+function hold(on: boolean) {
+  held.value = on
+  if (on) props.session.scrubStart()
+  else props.session.scrubEnd()
+}
 
 const hasHands = computed(
   () => props.score.parts.includes('rh') && props.score.parts.includes('lh'),
@@ -89,6 +96,8 @@ const pressed = [0, 1, 2, 3, 4].map(() => usePressed())
       :score="score.playback"
       :state="state"
       @seek-bar="session.seekBar"
+      @grab="hold(true)"
+      @release="hold(false)"
     />
     <GridLayout columns="*, auto, auto, auto, *" class="player-transport">
       <Button

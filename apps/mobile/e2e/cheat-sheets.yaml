@@ -20,8 +20,12 @@ appId: fi.akash.piano.mobile
 - assertVisible:
     id: 'staff-chart'
 - assertVisible: '.*middle C, treble G'
-- assertVisible: '.*E G B D F'
+- scrollUntilVisible:
+    element: '.*E G B D F'
 - takeScreenshot: notes-on-the-staff
+- scrollUntilVisible:
+    element: 'Bass'
+    direction: UP
 - tapOn: 'Bass'
 - assertVisible: 'Bass staff notes'
 - assertVisible: '.*G B D F A'

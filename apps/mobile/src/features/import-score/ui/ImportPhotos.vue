@@ -6,7 +6,8 @@
 // photos and choosing photos (Android's photo picker). Photos and pages go
 // through signing in (Maestro reads on the backend), Arrange (a full-height sheet: the
 // pages and photos in reading order with their quality hints, a page with no
-// music left out unless included, the AI model field and Transcribe), and
+// music left out unless included, the AI model field where there is a choice,
+// and Transcribe), and
 // the reading,
 // which runs at app level (model/photos.ts) and carries on when the sheet
 // closes; the Library's card shows where it is. At Ready, Open score adds
@@ -37,6 +38,7 @@ import {
   seenLines,
   timeLeftLabel,
   transcriptionOf,
+  waitingLabel,
   withTypedDetails,
   type ImportFailure,
   type ChosenFile,
@@ -50,6 +52,8 @@ import { SegmentedControl } from '@/shared/ui/segmented'
 import MaestroAtWork from './MaestroAtWork.vue'
 import ScoreDetails from './ScoreDetails.vue'
 import {
+  importOpen,
+  isPdf,
   photoName,
   pickedUpDraft,
   usePhotoImport,
@@ -63,8 +67,10 @@ defineProps<{
 const emit = defineEmits<{
   /** Write from scratch: a new score in the editor */
   write: []
-  /** a score file was chosen */
-  score: [file: ChosenFile]
+  /** files were chosen, of any kind */
+  files: [files: ChosenFile[]]
+  /** a picture couldn't be opened */
+  unreadable: [file: ChosenFile]
   imported: [piece: Piece]
   /** Open score: the piece read from photos was added, to open */
   open: [piece: Piece]
@@ -119,10 +125,27 @@ const fullHeight = Screen.mainScreen.heightDIPs - 56 - 28 - 23 - 34
 
 function close() {
   cancel?.abort()
-  // photos not yet sent to the reader go with the sheet; a reading stays
-  if (!busy.value && state.value.kind !== 'reading') clear()
   state.value = { kind: 'idle' }
 }
+
+// Photos not transcribed yet stay until Cancel. Closed, the next Import
+// shows them again; open as Android ended the app, it opens again by itself.
+/** the camera, a picker or the sign-in sheet is in front of the import */
+const away = ref(false)
+async function inFront<T>(show: () => Promise<T>): Promise<T> {
+  away.value = true
+  try {
+    return await show()
+  } finally {
+    away.value = false
+  }
+}
+const holding = computed(
+  () =>
+    away.value ||
+    ['sign-in', 'arrange', 'opening', 'cant-open'].includes(state.value.kind),
+)
+watch(holding, (now) => (importOpen.value = now))
 
 // ---- Maestros ----
 
@@ -146,10 +169,11 @@ function pick(n: number) {
 
 // ---- the way in ----
 
-/** Import's choice. While a reading is under way it takes no photos. */
+/** Import's choice, or the photos not transcribed yet. While a reading is
+ * under way it takes no photos. */
 function entry() {
   cancel?.abort()
-  if (!busy.value) clear()
+  if (photos.value.length && !busy.value) return void withReader('arrange')
   state.value = { kind: 'entry' }
 }
 /** "Maestro is busy with Transcribing 4 photos. Finish or remove it first." */
@@ -198,8 +222,8 @@ async function addPhotos(how: 'camera' | 'choose', replace?: number) {
   try {
     got =
       how === 'camera'
-        ? await adapters.photos.take(replace !== undefined)
-        : await adapters.photos.choose()
+        ? await inFront(() => adapters.photos.take(replace !== undefined))
+        : await inFront(() => adapters.photos.choose())
   } catch (error) {
     console.warn('Could not take or choose photos', error)
   }
@@ -214,18 +238,19 @@ async function addPhotos(how: 'camera' | 'choose', replace?: number) {
 async function choosePdf() {
   if (busy.value) return
   cancel?.abort()
-  if (state.value.kind !== 'arrange') clear()
   state.value = { kind: 'idle' }
   let chosen: { name: string; file: Blob } | undefined
   try {
-    chosen = await adapters.photos.pdf()
+    chosen = await inFront(() => adapters.photos.pdf())
   } catch (error) {
     console.warn('Could not choose a PDF', error)
   }
-  if (chosen) return openPdf(chosen)
-  if (photos.value.length) state.value = { kind: 'arrange' }
+  if (chosen && !(await openPdf(chosen))) return
+  if (photos.value.length) await withReader('arrange')
 }
 
+/** Draws a PDF's pages into the import; false when it was cancelled or can't
+ * be opened. */
 async function openPdf(chosen: { name: string; file: Blob }) {
   const signal = (cancel = new AbortController()).signal
   const { name, file } = chosen
@@ -240,32 +265,47 @@ async function openPdf(chosen: { name: string; file: Blob }) {
       },
       signal,
     )
-    if (!signal.aborted) await withReader('arrange')
+    return !signal.aborted
   } catch (error) {
     console.warn('Could not open the PDF', error)
     if (!signal.aborted) state.value = { kind: 'cant-open', name }
+    return false
   }
 }
 
-/** Choose files: a score file goes on to its preview, a PDF or a picture to
- * Arrange. While a reading is under way only score files are taken. */
+/** Choose files: of any kind, and several at once. */
 async function chooseFiles() {
   state.value = { kind: 'idle' }
-  const file = await adapters.files.pick()
-  if (!file) return
-  const image = /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(file.name)
-  if (busy.value || (!image && !/\.pdf$/i.test(file.name)))
-    return emit('score', file)
-  clear()
-  if (!image)
-    return openPdf({ name: file.name, file: new Blob([await file.read()]) })
-  try {
-    add([await adapters.photos.from(file)])
-    await withReader('arrange')
-  } catch (error) {
-    console.warn('Could not open the picture', error)
-    emit('score', file)
+  const files = await adapters.files.pickSeveral()
+  if (files.length) emit('files', files)
+}
+
+/** Adds photos and PDFs (their pages drawn first) to the import, then goes
+ * on to Arrange. While a reading is kept, Import says why it takes none. */
+async function addFiles(files: ChosenFile[]) {
+  if (busy.value) {
+    state.value = { kind: 'entry' }
+    return
   }
+  for (const file of files.filter((f) => !isPdf(f.name)))
+    try {
+      add([await adapters.photos.from(file)])
+    } catch (error) {
+      console.warn('Could not open the picture', error)
+      return emit('unreadable', file)
+    }
+  for (const file of files.filter((f) => isPdf(f.name))) {
+    let pdf: Blob
+    try {
+      pdf = new Blob([await file.read()])
+    } catch (error) {
+      console.warn('Could not read the PDF', error)
+      state.value = { kind: 'cant-open', name: file.name }
+      return
+    }
+    if (!(await openPdf({ name: file.name, file: pdf }))) return
+  }
+  await withReader('arrange')
 }
 
 // back in Arrange when Android ended the app meanwhile
@@ -286,11 +326,14 @@ function backOrClose() {
   else close()
 }
 
-/** Not now: back to Arrange when it was for reading, else closed */
+/** Not now: back to Arrange when it was for reading, else closed, without
+ * the photos */
 function notNow() {
   if (state.value.kind === 'sign-in' && state.value.next === 'read')
     state.value = { kind: 'arrange' }
-  else close()
+  // a kept reading that waits for the sign-in keeps its photos
+  else if (busy.value) close()
+  else cancelPhotos()
 }
 
 async function signIn() {
@@ -299,7 +342,7 @@ async function signIn() {
   // the sign-in sheet takes this one's place
   state.value = { kind: 'idle' }
   try {
-    await reader.signIn()
+    await inFront(() => reader.signIn())
     if (reader.signedIn()) await goOn(next)
     else state.value = { kind: 'sign-in', next }
   } catch (error) {
@@ -402,12 +445,11 @@ const readingLine = computed(() => {
   if (j?.status !== 'ready') {
     if (noRoom.value)
       return 'There’s no room to keep this reading on the device, so keep the app open until it’s done.'
-    const picked = j?.status === 'reading' ? j.pickedUp : undefined
-    if (picked)
-      return picked.lines
-        ? `Picked up where it left off: ${picked.lines === 1 ? '1 line was' : `${picked.lines} lines were`} kept.`
-        : 'Picked up where it left off.'
-    return 'Close this any time: the Library shows where it is. If the app closes, Maestro carries on from here next time.'
+    const waits = j?.status === 'reading' ? waitingLabel(j.progress) : ''
+    if (waits) return `${waits}. It goes on by itself; you can close this.`
+    if (j?.status === 'reading' && j.pickedUp)
+      return 'Maestro went on while the app was closed.'
+    return 'Close this any time, or the whole app: Maestro goes on, and the Library shows where it is.'
   }
   const marked = seenLines(j.progress).reduce(
     (sum, l) => sum + (l.off?.length ?? 0),
@@ -507,7 +549,8 @@ const shownDetail = (field: 'title' | 'composer') =>
   detailView(typed.value[field], readDetails.value[field], false).value
 
 /** Open score: adds the score read to the library with its Score details
- * as typed or read (an untitled one as "Untitled score"; key, time and
+ * as typed or read (an untitled one by its PDF's name or as "Untitled
+ * score"; key, time and
  * tempo at measure 1), and its lines for checking later. */
 const opening = ref(false)
 async function openScore() {
@@ -515,7 +558,10 @@ async function openScore() {
   if (current?.status !== 'ready' || !sent.value || opening.value) return
   const { reading, maestro } = current
   const details = {
-    title: shownDetail('title').trim() || 'Untitled score',
+    title:
+      shownDetail('title').trim() ||
+      sent.value.source.pdfs[0]?.replace(/\.pdf$/i, '').trim() ||
+      'Untitled score',
     composer: shownDetail('composer').trim(),
   }
   const musicxml = new TextEncoder().encode(
@@ -613,7 +659,7 @@ const step = computed<Step | undefined>(() => {
         }
       : {
           title: 'Sign in to transcribe',
-          body: 'Maestro, our AI model, reads your photos and PDFs on our server and deletes them once they’re read.',
+          body: 'Maestro, our AI model, reads your photos and PDFs on our server and deletes them once they’re read. Photos you’ve added wait here while you sign in.',
           primary: { label: 'Sign in', run: signIn },
           ghost: { label: 'Not now', run: notNow },
         }
@@ -623,6 +669,7 @@ const step = computed<Step | undefined>(() => {
     const readPages = read.filter((p) => p.pdf).length
     return {
       title: countLabel({ pages, photos: n - pages }),
+      note: 'Read on our server, then deleted',
       primary: {
         label: `Transcribe ${countLabel({ pages: readPages, photos: read.length - readPages })} with ${maestroName(chosen.value)}`,
         run: startReading,
@@ -647,14 +694,17 @@ const step = computed<Step | undefined>(() => {
         title: `${maestroName(j.maestro)} couldn’t transcribe these photos`,
         icon: 'triangle-alert',
         warn: true,
-        body: 'Something went wrong while transcribing. Your photos are kept, so you can try again.',
+        body:
+          j.error instanceof Error && j.error.message.includes('reached')
+            ? 'Maestro can’t be reached right now. Your photos are kept, so you can try again in a while.'
+            : 'Something went wrong while transcribing. Your photos are kept, so you can try again.',
         primary: { label: 'Try again', run: startReading },
         ghost: { label: 'Back to photos', run: backToPhotos },
       }
     if (j?.status === 'ready')
       return {
         title: 'Ready',
-        note: `${maestroName(j.maestro)} · read on our server, then deleted`,
+        note: `${maestroName(j.maestro)} · your photos are deleted from our server`,
         primary: {
           label: 'Open score',
           run: () => void openScore(),
@@ -662,7 +712,8 @@ const step = computed<Step | undefined>(() => {
         },
         full: { back: 'Close', run: close },
       }
-    const title = `Transcribing ${typed.value.title?.trim() || (sent.value ? countLabel(sent.value.source) : '')}`
+    // the title, typed or read, names the reading
+    const title = `Transcribing ${shownDetail('title').trim() || (sent.value ? countLabel(sent.value.source) : '')}`
     if (confirmStop.value) {
       const k = linesRead.value
       return {
@@ -678,7 +729,7 @@ const step = computed<Step | undefined>(() => {
     }
     return {
       title,
-      note: `${maestroName(j?.maestro ?? chosen.value)} · read on our server, then deleted`,
+      note: `${maestroName(j?.maestro ?? chosen.value)} · photos are deleted once they’re read`,
       ghost: { label: 'Stop transcribing', run: stopReading },
       full: { back: 'Close', run: close },
     }
@@ -710,7 +761,6 @@ const open = computed({
     if (value) return
     if (state.value.kind === 'arrange' && state.value.picking)
       state.value = { kind: 'arrange' }
-    else if (step.value?.full) step.value.full.run()
     else close()
   },
 })
@@ -723,8 +773,8 @@ const OPTIONS: {
 }[] = [
   {
     icon: 'file-text',
-    label: 'Choose a file',
-    help: 'A score file (MusicXML or .mxl), a PDF or a picture',
+    label: 'Choose files',
+    help: 'Scores (MusicXML or .mxl), PDFs or pictures',
     run: () => void chooseFiles(),
   },
   {
@@ -754,6 +804,7 @@ defineExpose({
   entry,
   chooseFrom: () => withReader('choose'),
   choosePdf,
+  addFiles,
   openReading,
   openScore,
   signInToCarryOn,
@@ -1132,7 +1183,10 @@ defineExpose({
         row="2"
         :class="['photos-foot', { 'photos-foot-ready': step.primary?.ready }]"
       >
-        <StackLayout v-if="state.kind === 'arrange'" class="maestro-field-wrap">
+        <StackLayout
+          v-if="state.kind === 'arrange' && maestros.length > 1"
+          class="maestro-field-wrap"
+        >
           <Label text="AI model" class="maestro-field-label" />
           <GridLayout
             columns="*, auto"

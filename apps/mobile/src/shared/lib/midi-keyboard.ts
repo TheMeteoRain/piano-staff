@@ -44,7 +44,9 @@ export function useMidiKeyboard(onNote?: (event: MidiNoteEvent) => void) {
     names.value = []
     seen.value = false
   }
-  onMounted(() => wanted.value && void start())
+  /** Listens again after a page over this one took the notes. */
+  const resume = () => wanted.value && void start()
+  onMounted(resume)
   watch(wanted, (on) => (on ? void start() : stop()))
   onUnmounted(stop)
 
@@ -55,5 +57,6 @@ export function useMidiKeyboard(onNote?: (event: MidiNoteEvent) => void) {
     name: computed(() => names.value[0]),
     disconnected: computed(() => seen.value && !names.value.length),
     check,
+    resume,
   }
 }

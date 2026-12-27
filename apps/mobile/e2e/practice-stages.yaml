@@ -51,7 +51,7 @@ appId: fi.akash.piano.mobile
 # More's other sheets: a new collection with the piece in it, then what is
 # known of the piece
 - tapOn: 'More'
-- tapOn: 'Add to collection, In no collection yet'
+- tapOn: 'Add to collection, Not in a collection'
 - waitForAnimationToEnd
 - assertVisible: 'New collection…'
 - back

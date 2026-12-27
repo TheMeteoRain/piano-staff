@@ -1,6 +1,8 @@
 import {
+  androidOpenedFiles,
   androidPdfRenderer,
   androidPhotoPicker,
+  androidPrinter,
   documentFilePicker,
   httpSharedScores,
   insomniaKeepAwake,
@@ -60,7 +62,9 @@ export const adapters: Adapters = {
     scoreFile(piece, { scores, shared, exporter }, options),
   ),
   exporter,
+  printer: androidPrinter(),
   files: documentFilePicker(),
+  openedFiles: androidOpenedFiles(),
   // Maestro reads photos and PDFs on the backend, for signed-in people
   photoReader: nativePhotoReader({
     get api() {

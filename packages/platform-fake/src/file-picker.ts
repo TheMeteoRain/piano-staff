@@ -14,6 +14,10 @@ export function fakeFilePicker(): FakeFilePicker {
       picker.next = undefined
       return file
     },
+    async pickSeveral() {
+      const file = await picker.pick()
+      return file ? [file] : []
+    },
   }
   return picker
 }

@@ -95,7 +95,7 @@ appId: fi.akash.piano.mobile
 - pressKey: Enter
 - tapOn: 'Save'
 - extendedWaitUntil:
-    visible: '\d+ measures no longer add up to 2/4\.'
+    visible: '\d+ measures no longer add up to 2/4\..*'
     timeout: 30000
 - takeScreenshot: details-off
 - tapOn: 'Save'
@@ -110,6 +110,22 @@ appId: fi.akash.piano.mobile
     visible: 'Tempo, 72'
     timeout: 60000
 - takeScreenshot: details-practice
+
+# corrected again from About this score, which the title opens; the open
+# score follows
+- tapOn: 'Parting, About this score'
+- waitForAnimationToEnd
+- tapOn: 'Edit details'
+- waitForAnimationToEnd
+- tapOn:
+    id: 'details-tempo'
+- eraseText: 10
+- inputText: '60'
+- pressKey: Enter
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Tempo, 60'
+    timeout: 60000
 - tapOn: 'Back to Library'
 
 # kept over a restart

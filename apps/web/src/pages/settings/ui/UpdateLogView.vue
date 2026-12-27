@@ -5,7 +5,7 @@
 import { RouterLink } from 'vue-router'
 import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
-import { UPDATE_LOG } from '../model/update-log'
+import { UPDATE_LOG } from '@piano-staff/core/about'
 </script>
 
 <template>

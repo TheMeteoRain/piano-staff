@@ -2,7 +2,7 @@
 # straight away and are kept after a restart (a drill asks as many questions
 # as Round length says); the MIDI keyboard, tips and AI models have their
 # rows (midi.yaml plays a keyboard); the search and the category chips narrow the page;
-# About lists the open-source licences. Screenshots of the dark theme with
+# About opens the update log, privacy and the open-source licences. Screenshots of the dark theme with
 # Match theme are kept for a look (Maestro cannot read colours).
 appId: fi.akash.piano.mobile
 ---
@@ -17,7 +17,10 @@ appId: fi.akash.piano.mobile
 
 # the profile's name, kept after the restart below
 - tapOn: 'Edit profile'
+- waitForAnimationToEnd
+- assertVisible: 'Your initials show as your avatar.'
 - inputText: 'Akash Singh'
+- hideKeyboard
 - tapOn: 'Save'
 - assertVisible: 'Akash Singh'
 
@@ -66,7 +69,7 @@ appId: fi.akash.piano.mobile
 - waitForAnimationToEnd
 - tapOn: 'Play'
 - extendedWaitUntil:
-    visible: 'Question 1 of 10'
+    visible: 'Question \d+ of 10'
     timeout: 30000
 - tapOn: 'Close drill'
 - tapOn: 'Library'
@@ -106,6 +109,20 @@ appId: fi.akash.piano.mobile
     end: '10%,24%'
 - tapOn:
     id: 'chip-about'
+- tapOn: 'Update log'
+- extendedWaitUntil:
+    visible: 'Version 1.0.0-beta2'
+    timeout: 10000
+- takeScreenshot: update-log
+- tapOn: 'Settings'
+- tapOn: 'Privacy'
+- extendedWaitUntil:
+    visible: 'Last changed .*'
+    timeout: 10000
+- takeScreenshot: privacy
+- scrollUntilVisible:
+    element: '.*about anything on this page.'
+- tapOn: 'Settings'
 - tapOn: 'Open-source licences'
 - assertVisible: 'Open-source licences'
 - scrollUntilVisible:

@@ -24,16 +24,24 @@
 // Library (the pieces already in it show checked and can't be changed).
 // A collection is renamed in the platform's own prompt; Export… opens the app's
 // export sheet, and choosing ends once the chosen pieces' export starts.
-// Open score at the end of a reading of photos opens the piece in Practice:
-// the phone has no editor, so it has no Edit and no New piece either.
+// Open score at the end of a reading of photos opens the piece in the editor,
+// as does a piece's Edit. A long list sorted by title or composer has the
+// alphabet at its side.
 import {
   computed,
+  nextTick,
   onMounted,
   onUnmounted,
   ref,
   watch,
 } from 'nativescript-vue'
-import { Application, Dialogs, type AndroidActivityBackPressedEventData } from '@nativescript/core'
+import {
+  Application,
+  Dialogs,
+  type AndroidActivityBackPressedEventData,
+  type ScrollView,
+  type StackLayout,
+} from '@nativescript/core'
 import {
   collectionNames,
   collectionNamed,
@@ -43,6 +51,7 @@ import {
   countLabel,
   detailTexts,
   dismissGuide,
+  fileLetter,
   find,
   findable,
   holds,
@@ -69,6 +78,7 @@ import { readMissingFacts, saveDetails } from '@piano-staff/core/score-edit'
 import { DetailsDialog, PieceTile } from '@/entities/piece'
 import {
   collectionChoices,
+  StarButton,
   useCollections,
 } from '@/features/collections'
 import {
@@ -90,11 +100,13 @@ import {
 import {
   BrowseTools,
   FilterSheet,
+  LetterStrip,
   PAGES_ACROSS,
   PAGE_TILE,
   PiecePreview,
   PlaceSwitch,
   PlayerBar,
+  ScoreUpdate,
   SharedAdd,
   SharedWhich,
   useListen,
@@ -212,6 +224,7 @@ const inView = computed(() =>
 const facets = ref<Facets>({})
 const filtering = computed(() => Object.keys(facets.value).length > 0)
 const searching = computed(() => search.value.trim() !== '')
+const searched = computed(() => searchWords(search.value))
 /** the pieces as the search and the filters see them */
 const entries = computed(() =>
   inView.value.map((piece) => ({
@@ -274,7 +287,7 @@ const reason = (piece: Piece) =>
   searching.value
     ? matchReason(
         findable(piece, collectionNames(collections.value, piece.id)),
-        searchWords(search.value),
+        searched.value,
       )
     : undefined
 
@@ -334,6 +347,17 @@ watch(
     }
   },
 )
+/** where the learner is in a piece, for its preview */
+function whereIn(piece: Piece) {
+  const record = records.value.get(piece.id)
+  return record ? `Measure ${record.bar} of ${record.lastBar}` : 'Not started yet'
+}
+const pickedStageSheet = ref(false)
+const pickedStages = computed(() =>
+  picked.value
+    ? stageChoices(picked.value.stage, (to) => void moveTo([picked.value!], to))
+    : [],
+)
 function pick(piece: Piece) {
   if (listen.now.value !== piece.id) listen.stop()
   pickedId.value = piece.id
@@ -381,6 +405,30 @@ onMounted(() =>
 )
 watch([stage, search, facets, sort], () => (drawn.value = FIRST_ROWS))
 onUnmounted(() => clearTimeout(moreRows))
+
+/** the letter each piece files under, for jumping through a long list */
+const letters = computed(() => {
+  const by = sort.value
+  return (by === 'title' || by === 'composer') && shown.value.length > 40
+    ? shown.value.map((p) => fileLetter(findable(p), by))
+    : []
+})
+const scroller = ref<{ nativeView: ScrollView }>()
+const listed = ref<{ nativeView: StackLayout }>()
+let jumped = 0
+/** Brings a place in the list to the top, drawing the rows up to it first. */
+async function jumpTo(at: number) {
+  const mine = ++jumped
+  drawn.value = Math.max(drawn.value, at + FIRST_ROWS)
+  await nextTick()
+  // once the new rows are laid out
+  setTimeout(() => {
+    const view = scroller.value?.nativeView
+    const row = listed.value?.nativeView.getChildAt(Math.floor(at / across.value))
+    const place = view && mine === jumped && row?.getLocationRelativeTo(view)
+    if (place) view.scrollToVerticalOffset(view.verticalOffset + place.y, false)
+  }, 100)
+}
 // how many of the open collection's pieces are in the library
 const collectionCount = computed(() =>
   collection.value
@@ -508,7 +556,7 @@ const moreItems = computed(() => [
   {
     icon: 'list-checks' as const,
     label: 'Select',
-    hint: selectHint.value ?? 'Move or collect several scores',
+    hint: selectHint.value ?? 'Move, collect or export several scores',
     disabled: !!selectHint.value,
     run: startChoosing,
   },
@@ -664,6 +712,22 @@ function edit(pieceId: string) {
     props: { pieceId, frame: props.frame },
   })
 }
+/** Write a new score; an empty library first hears of importing one. */
+async function write() {
+  const guide = 'new-piece-empty-library'
+  if (pieces.value.length === 0 && mayShowGuide(preferences, guide)) {
+    dismissGuide(preferences, guide)
+    const bring = await Dialogs.confirm({
+      title: 'Bring in a score to practise',
+      message:
+        'New score is for writing music from scratch in the editor. To learn a score you already have, import it from a MusicXML file, photos of printed music or a PDF.',
+      okButtonText: 'Import a score',
+      cancelButtonText: 'Write a new score anyway',
+    })
+    if (bring) return choose()
+  }
+  edit('new')
+}
 // the piece whose details are open; kept while the dialog closes
 const detailing = ref<Piece>()
 const detailsOpen = ref(false)
@@ -724,7 +788,7 @@ const choose = () => importer.value?.choose()
     @navigatingFrom="onLeaving"
   >
     <GridLayout rows="*, auto">
-      <ScrollView>
+      <ScrollView ref="scroller">
         <StackLayout :class="['library', { 'library-choosing': choosing }]">
           <!-- a collection puts "‹ Collections" beside the buttons, and its
                name on a row of its own -->
@@ -748,14 +812,14 @@ const choose = () => importer.value?.choose()
               verticalAlignment="center"
               @go="openShared()"
             />
-            <ScreenTitle
-              v-else
-              :text="collection?.name ?? ''"
-              row="1"
-              colSpan="2"
-              textWrap="true"
-              verticalAlignment="center"
-            />
+            <GridLayout v-else row="1" colSpan="2" columns="*, auto">
+              <ScreenTitle
+                :text="collection?.name ?? ''"
+                textWrap="true"
+                verticalAlignment="center"
+              />
+              <StarButton v-if="collection" col="1" :collection="collection" />
+            </GridLayout>
 
             <Label
               v-if="choosing"
@@ -927,6 +991,7 @@ const choose = () => importer.value?.choose()
                  pieces; move to a ListView for thousands -->
             <StackLayout
               v-if="shown.length > 0"
+              ref="listed"
               :class="['library-list', `library-${look}`]"
               accessibilityLabel="Scores"
             >
@@ -957,6 +1022,7 @@ const choose = () => importer.value?.choose()
                   :held="held(piece)"
                   :collections="collectionNames(collections, piece.id)"
                   :found="reason(piece)"
+                  :words="searched"
                   @press="press(piece)"
                   @listen="hear(piece)"
                 >
@@ -1000,6 +1066,8 @@ const choose = () => importer.value?.choose()
                     :look="look === 'pages' ? 'lines' : look"
                     :owned="false"
                     :status="shared.levels(piece)"
+                    :versions="shared.choicesOf(piece).length"
+                    :words="searched"
                     :width="PAGE_TILE"
                     :playing="listen.now.value === shared.guest(piece).id"
                     :loading="listen.now.value === shared.guest(piece).id && listen.loading.value"
@@ -1013,29 +1081,27 @@ const choose = () => importer.value?.choose()
           </template>
         </StackLayout>
       </ScrollView>
+      <LetterStrip v-if="letters.length" :letters="letters" @jump="jumpTo" />
 
       <PiecePreview
         v-if="picked && previewing"
         :piece="picked"
         :at="pickedAt"
         :count="shown.length"
+        :where="pickedShared ? undefined : whereIn(picked)"
         @close="previewing = false"
       >
         <SharedWhich v-if="pickedShared" :piece="pickedShared" :shared="shared" />
-        <InlineNotice
-          v-else-if="updates.available(picked)"
-          heads-up
-          icon="rotate-cw"
-          title="Update available"
-          :body="
-            updates.failed.value === picked.id
-              ? 'It couldn’t be updated. Check your connection.'
-              : 'Shared has a newer version of this score. Your stage, collections and practice stay.'
-          "
-          :action="updates.failed.value === picked.id ? 'Try again' : 'Update'"
-          class="library-update"
-          @action="updates.update(picked)"
-        />
+        <ScoreUpdate v-else :piece="picked" />
+        <template #actions>
+          <Button
+            v-if="!pickedShared"
+            kind="ghost"
+            icon="folder-input"
+            label="Move"
+            @press="pickedStageSheet = true"
+          />
+        </template>
       </PiecePreview>
       <PlayerBar
         v-if="picked && !choosing"
@@ -1070,7 +1136,7 @@ const choose = () => importer.value?.choose()
         :write="!collectionId"
         @imported="onImported"
         @open="(piece: Piece) => edit(piece.id)"
-        @write="edit('new')"
+        @write="write"
       />
       <ChoiceSheet v-model:open="moreOpen" :items="moreItems" />
       <ChoiceSheet v-model:open="sortOpen" title="Sort by" :items="sortItems" />
@@ -1094,6 +1160,12 @@ const choose = () => importer.value?.choose()
         :subtitle="chosenLine"
         :items="chosenStages"
       />
+      <ChoiceSheet
+        v-model:open="pickedStageSheet"
+        title="Move to"
+        :subtitle="picked?.title"
+        :items="pickedStages"
+      />
       <PieceActions
         v-model:open="actionsOpen"
         :piece="acting"
@@ -1106,6 +1178,7 @@ const choose = () => importer.value?.choose()
         :details="detailTexts(detailing)"
         :quarters="detailing.facts?.tempo?.quarters"
         :save="correctDetails"
+        @editor="edit(detailing.id)"
       />
       <CollectionSheet
         v-if="collection"
@@ -1230,9 +1303,6 @@ const choose = () => importer.value?.choose()
 }
 .library-list.library-more-list {
   margin-top: 4;
-}
-.library-update {
-  margin-bottom: 12;
 }
 .library-first {
   margin-top: 28;

@@ -52,6 +52,8 @@ export interface SnippetHead {
   landmark: boolean
   /** written in the head */
   letter?: string
+  /** written under the staff, "C4" */
+  name?: string
 }
 
 export interface SnippetImage {

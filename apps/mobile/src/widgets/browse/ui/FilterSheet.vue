@@ -2,17 +2,17 @@
 // The filters behind the Library's Filters button, as on the web phone: a
 // sheet with each filter and what is chosen in it, which opens its choices
 // with a way back. Several choices of a filter can be on; the sheet stays
-// open for more. A search over the choices sits above long lists.
+// open for more. A search sits above the filters, over them and every choice
+// of them all, and above a filter's own long list.
 import { computed, ref, watch } from 'nativescript-vue'
 import {
   FACETS,
   facetChoices,
-  fold,
-  searchWords,
   type Facet,
   type Facets,
   type Findable,
 } from '@piano-staff/core'
+import { wordsIn } from '@/shared/lib/words-in'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
@@ -30,7 +30,10 @@ const open = defineModel<boolean>('open', { required: true })
 
 const inside = ref<Facet>()
 const looking = ref('')
-watch(open, () => (inside.value = undefined))
+watch(open, () => {
+  inside.value = undefined
+  looking.value = ''
+})
 watch(inside, () => (looking.value = ''))
 const name = (facet: Facet) => FACETS.find((f) => f.value === facet)!.label
 const chosenCount = computed(() => Object.keys(facets.value).length)
@@ -64,16 +67,31 @@ function chosenIn(facet: Facet) {
     : (of(facet).find((c) => c.value === on[0])?.label ?? on[0]!)
 }
 const LONG = 8
-const listed = computed(() => {
-  if (!inside.value) return []
-  const words = searchWords(looking.value)
-  return of(inside.value).filter((c) =>
-    words.every((w) => fold(c.label).includes(w)),
-  )
-})
+const matches = computed(() => wordsIn(looking.value))
+/** the filters to open: all of them, or those the search names */
+const named = computed(() => offered.value.filter((f) => matches.value(name(f))))
+// shortcut: one letter finds hundreds of composers in Shared, and every row is
+// a plain view; use a ListView if more than these have to show
+const MOST = 60
+/** the choices listed: the open filter's, or those of every filter that the
+ * search finds */
+const listed = computed(() =>
+  inside.value
+    ? of(inside.value)
+        .filter((c) => matches.value(c.label))
+        .map((c) => ({ ...c, facet: inside.value!, detail: String(c.count) }))
+    : looking.value.trim()
+      ? offered.value
+          .flatMap((facet) =>
+            of(facet)
+              .filter((c) => matches.value(c.label))
+              .map((c) => ({ ...c, facet, detail: `${name(facet)} · ${c.count}` })),
+          )
+          .slice(0, MOST)
+      : [],
+)
 /** Turns a choice on or off; none given takes them all off. */
-function pick(choice?: string) {
-  const facet = inside.value!
+function pick(facet: Facet, choice?: string) {
   const { [facet]: on = [], ...others }: Facets = facets.value
   const next =
     choice === undefined
@@ -105,70 +123,66 @@ function pick(choice?: string) {
       </GridLayout>
 
       <SearchField
-        v-if="inside && of(inside).length > LONG"
+        v-if="!inside || of(inside).length > LONG"
         v-model="looking"
-        :placeholder="`Find a ${name(inside).toLowerCase()}`"
+        :placeholder="inside ? `Find a ${name(inside).toLowerCase()}` : 'Find any filter'"
         class="filter-search"
       />
       <ScrollView class="filter-list">
         <StackLayout>
-          <template v-if="inside">
-            <GridLayout
-              v-if="!looking.trim()"
-              columns="*, auto"
-              class="filter-row"
-              accessible="true"
-              accessibilityRole="checkbox"
-              :accessibilityLabel="`Any ${name(inside).toLowerCase()}`"
-              :accessibilityState="facets[inside] ? 'unchecked' : 'checked'"
-              @tap="pick()"
-            >
-              <Label :text="`Any ${name(inside).toLowerCase()}`" class="filter-name" />
-              <Icon v-if="!facets[inside]" col="1" name="check" :size="18" class="filter-check" />
-            </GridLayout>
-            <GridLayout
-              v-for="c in listed"
-              :key="c.value"
-              columns="*, auto, 30"
-              class="filter-row"
-              accessible="true"
-              accessibilityRole="checkbox"
-              :accessibilityLabel="`${c.label}, ${c.count}`"
-              :accessibilityState="facets[inside]?.includes(c.value) ? 'checked' : 'unchecked'"
-              @tap="pick(c.value)"
-            >
-              <Label :text="c.label" class="filter-name" />
-              <Label col="1" :text="String(c.count)" class="filter-detail" />
-              <Icon
-                v-if="facets[inside]?.includes(c.value)"
-                col="2"
-                name="check"
-                :size="18"
-                class="filter-check"
-              />
-            </GridLayout>
-            <Label v-if="listed.length === 0" text="No matches" class="filter-none" />
-          </template>
-          <template v-else>
-            <GridLayout
-              v-for="f in offered"
-              :key="f"
-              columns="auto, *, auto"
-              class="filter-row"
-              accessible="true"
-              accessibilityRole="button"
-              :accessibilityLabel="`${name(f)}, ${chosenIn(f)}`"
-              @tap="inside = f"
-            >
-              <Label :text="name(f)" class="filter-name" />
-              <Label
-                col="1"
-                :text="chosenIn(f)"
-                :class="['filter-detail filter-chosen', { on: facets[f] }]"
-              />
-              <Icon col="2" name="chevron-right" :size="18" class="filter-detail" />
-            </GridLayout>
-          </template>
+          <GridLayout
+            v-if="inside && !looking.trim()"
+            columns="*, auto"
+            class="filter-row"
+            accessible="true"
+            accessibilityRole="checkbox"
+            :accessibilityLabel="`Any ${name(inside).toLowerCase()}`"
+            :accessibilityState="facets[inside] ? 'unchecked' : 'checked'"
+            @tap="pick(inside)"
+          >
+            <Label :text="`Any ${name(inside).toLowerCase()}`" class="filter-name" />
+            <Icon v-if="!facets[inside]" col="1" name="check" :size="18" class="filter-check" />
+          </GridLayout>
+          <GridLayout
+            v-for="f in inside ? [] : named"
+            :key="f"
+            columns="auto, *, auto"
+            class="filter-row"
+            accessible="true"
+            accessibilityRole="button"
+            :accessibilityLabel="`${name(f)}, ${chosenIn(f)}`"
+            @tap="inside = f"
+          >
+            <Label :text="name(f)" class="filter-name" />
+            <Label
+              col="1"
+              :text="chosenIn(f)"
+              :class="['filter-detail filter-chosen', { on: facets[f] }]"
+            />
+            <Icon col="2" name="chevron-right" :size="18" class="filter-detail" />
+          </GridLayout>
+          <GridLayout
+            v-for="c in listed"
+            :key="`${c.facet}=${c.value}`"
+            columns="*, auto, 30"
+            class="filter-row"
+            accessible="true"
+            accessibilityRole="checkbox"
+            :accessibilityLabel="`${c.label}, ${c.detail}`"
+            :accessibilityState="facets[c.facet]?.includes(c.value) ? 'checked' : 'unchecked'"
+            @tap="pick(c.facet, c.value)"
+          >
+            <Label :text="c.label" class="filter-name" />
+            <Label col="1" :text="c.detail" class="filter-detail" />
+            <Icon
+              v-if="facets[c.facet]?.includes(c.value)"
+              col="2"
+              name="check"
+              :size="18"
+              class="filter-check"
+            />
+          </GridLayout>
+          <Label v-if="listed.length === 0 && (inside || named.length === 0)" text="No matches" class="filter-none" />
         </StackLayout>
       </ScrollView>
       <GridLayout columns="*, 8, *" class="filter-actions">

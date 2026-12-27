@@ -54,7 +54,8 @@ export { webViewListening } from './listening'
 export { webViewThumbnailImages } from './thumbnail-images'
 // Shared is read with fetch, which the app has too
 export { httpSharedScores } from '@piano-staff/platform-web/shared-scores'
-export { documentFilePicker } from './file-picker'
+export { androidOpenedFiles, documentFilePicker } from './file-picker'
+export { androidPrinter, type Printer } from './printer'
 export { webViewScoreExporter } from './score-exporter'
 export {
   androidPhotoPicker,

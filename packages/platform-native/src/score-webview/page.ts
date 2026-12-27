@@ -232,7 +232,8 @@ const score = {
    * `width` CSS px wide, each note coloured by its state class as the web
    * app's drill staff does. `crop` trims it to the music (thumbnails);
    * otherwise it keeps the game's fixed room and says where each note sits,
-   * as fractions of the image. `heads` take the noteheads' place. */
+   * as fractions of the image. `heads` take the noteheads' place, and their
+   * names go under the staff. */
   async snippetPng(
     mei: string,
     width: number,
@@ -258,33 +259,38 @@ const score = {
       '</style>',
       `${states}</style>`,
     )
-    let positions = notePositions(svg)
-    if (crop) {
-      // the notes' places move with the view box, into the cropped one
-      const [, , fullW, fullH] = viewBox(drawn)
-      drawn = cropped(drawn)
-      const [x0, y0, cw, ch] = viewBox(drawn)
-      positions = Object.fromEntries(
-        Object.entries(positions).map(([id, p]) => [
-          id,
-          { x: (p.x * fullW - x0) / cw, y: (p.y * fullH - y0) / ch },
-        ]),
-      )
-    }
+    const [, , fullW, fullH] = viewBox(drawn)
+    const at = Object.fromEntries(
+      Object.entries(notePositions(svg)).map(([id, p]) => [
+        id,
+        { x: p.x * fullW, y: p.y * fullH },
+      ]),
+    )
     if (heads) {
-      const [, , w, h] = viewBox(drawn)
       const [paper, onAccent] = notationRoles(dark, '--thumb', '--on-accent')
       const over = heads.map((head) => {
-        const at = positions[head.id]
-        if (!at) return ''
+        const place = at[head.id]
+        if (!place) return ''
         const ink = head.landmark ? accent : note
-        return headSvg(head, at.x * w, at.y * h, { ink, paper, onAccent })
+        return headSvg(head, place.x, place.y, { ink, paper, onAccent })
       })
       drawn = drawn
-        .replace('</style>', `#${id} .notehead{visibility:hidden}</style>`)
+        .replace(
+          '</style>',
+          `#${id} .notehead,#${id} .flag{visibility:hidden}</style>`,
+        )
         .replace(/<\/svg>\s*$/, `${over.join('')}</svg>`)
     }
-    const [, , w, h] = viewBox(drawn)
+    if (crop) drawn = cropped(drawn)
+    if (heads?.some((head) => head.name))
+      drawn = namesUnder(drawn, heads, at, dark)
+    const [x0, y0, w, h] = viewBox(drawn)
+    const positions = Object.fromEntries(
+      Object.entries(at).map(([id, p]) => [
+        id,
+        { x: (p.x - x0) / w, y: (p.y - y0) / h },
+      ]),
+    )
     return { png: await toPng(drawn, width), ratio: h / w, positions }
   },
 }
@@ -310,6 +316,28 @@ function headSvg(
     ? `<text text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="10.5" font-weight="700" fill="${landmark ? onAccent : filled ? paper : ink}">${letter}</text>`
     : ''
   return `<g color="${ink}" transform="translate(${x} ${y}) scale(${SPACE / 14.5})">${stem}<ellipse rx="9.2" ry="6.2" transform="rotate(-16)" stroke="currentColor" stroke-width="1.6" fill="${filled ? ink : paper}"/>${text}</g>`
+}
+
+/** The SVG with a row under it for the names of the notes that show one, the
+ * landmarks' in the accent. */
+function namesUnder(
+  svg: string,
+  heads: SnippetHead[],
+  at: Record<string, { x: number; y: number }>,
+  dark: boolean,
+) {
+  const [ink, ink2, accent] = notationRoles(dark, '--ink', '--ink-2', '--accent')
+  const [x0, y0, w, h] = viewBox(svg)
+  const xs = heads.flatMap((head) => at[head.id]?.x ?? [])
+  const size = ((Math.max(...xs) - Math.min(...xs)) / (xs.length - 1)) * 0.42
+  const names = heads.map(({ id, name, landmark }) =>
+    name && at[id]
+      ? `<text x="${at[id].x}" y="${y0 + h + size}" text-anchor="middle" font-family="sans-serif" font-size="${size}" font-weight="700" fill="${landmark ? accent : ink}">${name[0]}<tspan font-size="${size * 0.72}" font-weight="600" fill="${ink2}">${name.slice(1)}</tspan></text>`
+      : '',
+  )
+  return svg
+    .replace(/viewBox="[^"]+"/, `viewBox="${x0} ${y0} ${w} ${h + size * 1.3}"`)
+    .replace(/<\/svg>\s*$/, `${names.join('')}</svg>`)
 }
 
 /** Role colours as White Paper declares them (DESIGN.md), or as the dark

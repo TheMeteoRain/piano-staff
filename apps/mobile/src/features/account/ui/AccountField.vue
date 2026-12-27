@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One field of the account sheet: its label, the field, and under it what is
+// One field of the account sheet, or of Edit profile's: its label, the field, and under it what is
 // wrong with it or else a hint. A password can be shown.
 import { ref, watch } from 'nativescript-vue'
 import type {

@@ -13,6 +13,7 @@ import {
 } from '@nativescript/core'
 import {
   find,
+  searchWords,
   sortShared,
   type Facet,
   type Facets,
@@ -20,8 +21,8 @@ import {
   type SharedSort,
 } from '@piano-staff/core'
 import { holdPictures, PieceTile } from '@/entities/piece'
-import { } from '@/features/move-stage'
 import {
+  BrowseSkeleton,
   BrowseTools,
   FilterSheet,
   PAGES_ACROSS,
@@ -73,6 +74,7 @@ const sortOpen = ref(false)
 const filtersOpen = ref(false)
 const filters = computed(() => Object.keys(facets.value).length)
 const searching = computed(() => search.value.trim() !== '')
+const searched = computed(() => searchWords(search.value))
 const front = computed(() => !searching.value && !filters.value && !all.value)
 
 const shared = useShared(() => facets.value)
@@ -145,6 +147,8 @@ const tile = (piece: SharedPiece) => {
   return {
     piece: score,
     owned: own,
+    versions: shared.choicesOf(piece).length,
+    words: searched.value,
     status: own ? 'In library' : shared.levels(piece),
     playing: listen.now.value === score.id,
     loading: listen.now.value === score.id && listen.loading.value,
@@ -251,7 +255,7 @@ function onLeaving() {
         class="shared-empty"
         @action="shared.load()"
       />
-      <Label v-else-if="status !== 'ready'" row="1" text="Loading…" class="shared-loading" />
+      <BrowseSkeleton v-else-if="status !== 'ready'" row="1" />
       <ScrollView v-else-if="front" row="1">
         <SharedFront :pieces="pieces" @narrow="narrow" @composers="composers" @see="see" />
       </ScrollView>
@@ -361,12 +365,6 @@ function onLeaving() {
 }
 .shared-empty {
   margin-top: 40;
-}
-.shared-loading {
-  margin-top: 40;
-  text-align: center;
-  font-size: 15;
-  color: var(--ink-2);
 }
 /* the list runs from edge to edge */
 .shared-list {

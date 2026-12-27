@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // The phone's floating top bar (Penpot "Phone / Practice · controls"):
 // back, the title with "Bar n of N" centred, the icon-only Sheet | Falling
-// notes toggle and More (zoom and Page/Continuous).
+// notes toggle and More (zoom and Page/Continuous). The title opens About
+// this score.
 import { Button } from '@/shared/ui/button'
+import { GLYPHS } from '@/shared/ui/icon'
 import { SegmentedControl } from '@/shared/ui/segmented'
 
 export type PracticeView = 'sheet' | 'falling'
@@ -15,6 +17,7 @@ defineProps<{
 }>()
 const emit = defineEmits<{
   back: []
+  about: []
   more: []
   'update:view': [view: PracticeView]
 }>()
@@ -39,7 +42,15 @@ const VIEWS = [
       label="Back to Library"
       @press="emit('back')"
     />
-    <StackLayout col="1" class="topbar-title">
+    <!-- the whole block opens About, the measure line too -->
+    <StackLayout
+      col="1"
+      class="topbar-title"
+      accessible="true"
+      accessibilityRole="button"
+      :accessibilityLabel="`${title}, About this score`"
+      @tap="emit('about')"
+    >
       <Label class="topbar-bar">
         <FormattedString>
           <Span text="Measure " />
@@ -47,7 +58,12 @@ const VIEWS = [
           <Span :text="` of ${lastBar}`" />
         </FormattedString>
       </Label>
-      <Label :text="title" class="topbar-name" />
+      <Label maxLines="1" class="topbar-name">
+        <FormattedString>
+          <Span :text="title" />
+          <Span :text="`  ${GLYPHS.info}`" class="icon topbar-info" />
+        </FormattedString>
+      </Label>
     </StackLayout>
     <SegmentedControl
       col="2"
@@ -94,5 +110,9 @@ const VIEWS = [
   font-size: 15;
   color: var(--ink);
   text-align: center;
+}
+.topbar-info {
+  font-size: 14;
+  color: var(--ink-2);
 }
 </style>

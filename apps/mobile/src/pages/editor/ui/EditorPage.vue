@@ -13,7 +13,12 @@ import { libraryChanges } from '@/shared/lib/library-changes'
 import { activeTab, fullScreen, goBack, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 
-const props = defineProps<{ pieceId: string; frame: string }>()
+const props = defineProps<{
+  pieceId: string
+  frame: string
+  /** opens at this measure, as written; the first when left out */
+  measure?: string
+}>()
 
 const { scores, practice, preferences, exporter, midi } = useAdapters()
 const { themeDark } = useNotationPaper()
@@ -70,6 +75,7 @@ function onLoaded(e: { object: object }) {
     'start',
     JSON.stringify({
       piece: props.pieceId,
+      measure: props.measure,
       dark: themeDark.value,
       midi: midi.supported,
       preferences: (Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]).map(
@@ -92,6 +98,8 @@ function onShown() {
   editing.value = true
 }
 function onLeft() {
+  // before the page behind listens to the keyboard again
+  midi.stop()
   taskIn.value = undefined
   editing.value = false
   libraryChanges.value++
@@ -99,7 +107,6 @@ function onLeft() {
 onBeforeUnmount(() => {
   Application.android?.off('activityBackPressed', onBack)
   page = undefined
-  midi.stop()
 })
 </script>
 

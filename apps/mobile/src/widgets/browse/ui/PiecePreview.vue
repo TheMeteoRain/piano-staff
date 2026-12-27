@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // The picked piece in place of the list, as on the web phone: its first
 // page, with the others to turn to (each drawn only when asked for), then
-// all that is known of it. The slot comes first. Its head says which piece of the list it is.
+// all that is known of it. The slot comes first. Its head says where
+// the learner is in it (`where`) and which piece of the list it is, and holds
+// the `actions` slot.
 import { computed, ref, watch } from 'nativescript-vue'
 import { Screen } from '@nativescript/core'
 import type { Fact, Piece } from '@piano-staff/core'
@@ -9,7 +11,7 @@ import { FactList, loadFacts, usePicture } from '@/entities/piece'
 import { useAdapters } from '@/shared/adapters'
 import { Button } from '@/shared/ui/button'
 
-const props = defineProps<{ piece: Piece; at: number; count: number }>()
+const props = defineProps<{ piece: Piece; at: number; count: number; where?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const adapters = useAdapters()
 const { src: first, failed, dark, paperClass } = usePicture(
@@ -78,13 +80,16 @@ const label = computed(() =>
 
 <template>
   <GridLayout rows="auto, *" class="glance" :accessibilityLabel="`Preview of ${piece.title}`">
-    <GridLayout columns="*, auto" class="glance-bar">
+    <GridLayout columns="*, auto, auto, auto" class="glance-bar">
+      <Label v-if="where" :text="where" maxLines="1" class="glance-where" />
       <Label
+        :col="where ? 1 : 0"
         :text="at >= 0 ? `${at + 1} of ${count}` : ''"
         class="glance-which"
       />
+      <GridLayout col="2" class="glance-actions"><slot name="actions" /></GridLayout>
       <Button
-        col="1"
+        col="3"
         kind="icon-plain"
         icon="x"
         label="Close preview"
@@ -160,6 +165,16 @@ const label = computed(() =>
 .glance-bar {
   height: 52;
   margin: 0 8 0 16;
+}
+.glance-where {
+  vertical-align: center;
+  font-family: Figtree-SemiBold;
+  font-size: 14;
+  color: var(--ink);
+}
+.glance-actions {
+  margin-left: 8;
+  vertical-align: center;
 }
 .glance-which {
   vertical-align: center;

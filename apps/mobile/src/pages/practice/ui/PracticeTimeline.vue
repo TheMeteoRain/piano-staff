@@ -5,14 +5,10 @@
 // at either end (Android clips what reaches past a view). Under it the first and last
 // bars' numbers, the current bar's in indigo under the knob (kept inside the
 // line at either end) and the loop's bars; a number gives way when another
-// would cover it. Tapping or dragging on it moves the playhead to that bar.
+// would cover it. Pressing or dragging on it moves the playhead to that bar,
+// between `grab` and `release` (playback is silent while it moves).
 import { computed, ref } from 'nativescript-vue'
-import {
-  Utils,
-  type PanGestureEventData,
-  type TapGestureEventData,
-  type View,
-} from '@nativescript/core'
+import { Utils, type TouchGestureEventData, type View } from '@nativescript/core'
 import {
   barAt,
   barSpan,
@@ -22,7 +18,11 @@ import {
 } from '@piano-staff/core'
 
 const props = defineProps<{ score: PlaybackScore; state: PracticeState }>()
-const emit = defineEmits<{ seekBar: [index: number] }>()
+const emit = defineEmits<{
+  seekBar: [index: number]
+  grab: []
+  release: []
+}>()
 
 const width = ref(0)
 // a dot every 6pt across the timeline
@@ -76,15 +76,11 @@ function seekAt(x: number) {
   const at = Math.min(0.999, Math.max(0, (x - INSET) / width.value))
   emit('seekBar', Math.floor(at * count.value) + 1)
 }
-// a drag starts where the finger went down (the last tap's place)
-let downAt = 0
-function onTap(e: TapGestureEventData) {
-  downAt = e.getX()
-  seekAt(downAt)
-}
-const onPan = (e: PanGestureEventData) => seekAt(downAt + e.deltaX)
-const onTouch = (e: { action: string; getX(): number }) => {
-  if (e.action === 'down') downAt = e.getX()
+function onTouch(e: TouchGestureEventData) {
+  if (e.action === 'down') emit('grab')
+  if (e.action === 'cancel') return emit('release')
+  seekAt(e.getX())
+  if (e.action === 'up') emit('release')
 }
 // the line's width, inside the timeline's insets
 const INSET = 9
@@ -102,8 +98,6 @@ const onLayout = (e: { object: View }) =>
       accessibilityRole="adjustable"
       accessibilityLabel="Position"
       :accessibilityValue="`Measure ${bar.label} of ${score.measures.at(-1)!.label}`"
-      @tap="onTap"
-      @pan="onPan"
       @touch="onTouch"
       @layoutChanged="onLayout"
     >

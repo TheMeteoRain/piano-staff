@@ -5,13 +5,8 @@
 // practice records (time, the current streak and drill rounds, as the web
 // phone layout keeps them), a link to Progress, the row to Settings, the
 // account, and First steps.
-// The name is edited in the platform's own prompt.
-import {
-  Dialogs,
-  type EventData,
-  type ScrollView,
-  type View,
-} from '@nativescript/core'
+// The name is edited in a sheet; signed in, the account's email is under it.
+import type { EventData, ScrollView, View } from '@nativescript/core'
 import { computed, ref, watch } from 'nativescript-vue'
 import {
   initials,
@@ -36,12 +31,13 @@ import {
 } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
 import { Avatar } from '@/shared/ui/avatar'
+import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { Panel } from '@/shared/ui/panel'
 import AccountSection from './AccountSection.vue'
-import { signInHere } from '@/features/account'
+import { AccountField, signInHere } from '@/features/account'
 import FirstSteps from './FirstSteps.vue'
 
 const { collections, drillResults, midi, practice, preferences, scores } =
@@ -106,16 +102,16 @@ function openProgress() {
   activeTab.value = 'progress'
 }
 
-async function edit() {
-  const answer = await Dialogs.prompt({
-    title: 'Edit profile',
-    message: 'Your name',
-    defaultText: name.value,
-    okButtonText: 'Save',
-    cancelButtonText: 'Cancel',
-  })
-  const next = answer.text?.trim().slice(0, 40) ?? ''
-  if (answer.result && next !== name.value) renameProfile(preferences, next)
+const editing = ref(false)
+const draft = ref('')
+function edit() {
+  draft.value = name.value
+  editing.value = true
+}
+function save() {
+  const next = draft.value.trim()
+  if (next !== name.value) renameProfile(preferences, next)
+  editing.value = false
 }
 </script>
 
@@ -138,6 +134,12 @@ async function edit() {
             />
             <StackLayout col="1" class="profile-title">
               <Label :text="name || 'Profile'" class="display" />
+              <Label
+                v-if="user"
+                :text="user.email"
+                textWrap="true"
+                class="profile-email"
+              />
             </StackLayout>
             <Button
               col="2"
@@ -217,6 +219,25 @@ async function edit() {
           />
         </StackLayout>
       </ScrollView>
+      <BottomSheet v-model:open="editing" title="Edit profile">
+        <StackLayout>
+          <AccountField
+            v-model="draft"
+            label="Name"
+            hint="Your initials show as your avatar."
+            first
+            :maxLength="40"
+            @enter="save"
+          />
+          <Button label="Save" @press="save" />
+          <Button
+            kind="ghost"
+            label="Cancel"
+            class="profile-cancel"
+            @press="editing = false"
+          />
+        </StackLayout>
+      </BottomSheet>
     </StackLayout>
   </Page>
 </template>
@@ -228,6 +249,14 @@ async function edit() {
 .profile-title {
   margin-left: 14;
   vertical-align: center;
+}
+.profile-email {
+  margin-top: 8;
+  font-size: 15;
+  color: var(--ink-2);
+}
+.profile-cancel {
+  margin-top: 8;
 }
 .profile-section {
   margin-top: 24;

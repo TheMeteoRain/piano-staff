@@ -63,7 +63,7 @@ appId: fi.akash.piano.mobile
     times: 10
     commands:
       - tapOn:
-          text: 'Decrease'
+          text: 'Slower'
           waitToSettleTimeoutMs: 100
 - assertVisible: '50% of .*'
 - tapOn: 'Close'

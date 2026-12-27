@@ -1,5 +1,5 @@
 # A PDF imported on the phone: signing in from the import, its page drawn and
-# checked, arranged after the app was ended, transcribed, and opened. The test
+# checked, kept while the import is closed and after the app was ended, transcribed, and opened. The test
 # backend (see account.yaml) stands in for Maestro. Needs in Downloads:
 #   adb push e2e/fixtures/schumann-op48-04-page-1.pdf /sdcard/Download/
 appId: fi.akash.piano.mobile
@@ -46,6 +46,16 @@ appId: fi.akash.piano.mobile
     visible: '2 lines detected'
     timeout: 30000
 - takeScreenshot: photos-arrange
+
+# closed, the next Import shows the page again
+- back
+- extendedWaitUntil:
+    notVisible: '2 lines detected'
+    timeout: 10000
+- tapOn: 'Import'
+- extendedWaitUntil:
+    visible: '2 lines detected'
+    timeout: 10000
 
 # the app ended: the page is still there
 - killApp

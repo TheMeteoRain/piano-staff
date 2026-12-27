@@ -5,8 +5,8 @@
 // builds) that picks what the column shows, and grouped lists of only what
 // changes something real here (PRODUCT.md): drill rounds and how fast the
 // note drills go, note sounds, the MIDI keyboard, appearance, the scores on
-// this phone, the tips, saving and restoring a backup, the music readers, and
-// what version this is.
+// this phone, the tips, saving and restoring a backup, and about the app: the
+// update log with its version, privacy and the open-source licences.
 // Typing selects All, and clearing returns to the category picked before.
 // Choices and numbers open the platform's action sheet; every change is
 // saved through the Preferences port as it is made.
@@ -29,11 +29,11 @@ import {
   searchSettings,
   SETTINGS,
   SETTINGS_CATEGORIES,
-  SOURCE_REPOSITORY,
   type SettingsCategory,
 } from '@piano-staff/core'
 import { BackupSheets } from '@/features/backup'
 import { useAdapters } from '@/shared/adapters'
+import { useAccountUser } from '@/shared/lib/account'
 import { tried } from '@/shared/lib/first-steps'
 import { goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
@@ -53,6 +53,7 @@ import SettingsRow from './SettingsRow.vue'
 const DEVELOPMENT_TOOLS = __DEVELOPMENT_TOOLS__
 const adapters = useAdapters()
 const { scores, preferences } = adapters
+const user = useAccountUser()
 
 const roundLength = usePreference('roundLength')
 const weightMisses = usePreference('weightMisses')
@@ -93,6 +94,7 @@ const PHONE_ROWS = new Set([
   'reset',
   'delete-all',
   'version',
+  'privacy',
   'licences',
   'notice',
   ...(DEVELOPMENT_TOOLS ? ['developer-pages'] : []),
@@ -110,14 +112,14 @@ const rows = computed(() =>
     if (s.id === 'stored')
       return {
         ...s,
-        help: 'Kept on this phone only. Uninstalling the app removes them.',
+        help: user.value
+          ? 'Your online account keeps a copy too.'
+          : 'Kept on this phone only. Uninstalling the app removes them.',
       }
+    if (s.id === 'delete-all' && user.value)
+      return { ...s, help: `${s.help} Your online account keeps its copy.` }
     if (s.id === 'version')
-      return {
-        ...s,
-        label: `Version ${__APP_VERSION__}`,
-        help: `Build ${__APP_BUILD__} · release notes on GitHub`,
-      }
+      return { ...s, help: `This is version ${__APP_VERSION__}` }
     if (s.id === 'developer-pages')
       return { ...s, help: 'UI kit and notation proof' }
     if (s.id === 'licences')
@@ -183,7 +185,7 @@ const shows = (id: SettingsCategory) =>
   (!search.value || !!search.value.counts[id])
 const searching = computed(() => !!search.value)
 /** The shown rows of a group, in order, for its dividers. */
-const shown = (ids: string[]) => ids.filter((id) => row(id))
+const shown = <T extends string>(ids: T[]) => ids.filter((id) => row(id))
 
 interface Choice<T> {
   value: T
@@ -328,12 +330,15 @@ async function askDelete() {
     practice.list(),
     drillResults.list(),
   ])
-  deleteLine.value = deleteAllLine({
-    pieces: pieces.length,
-    collections: sets.length,
-    practised: practised.length,
-    drills: drills.length,
-  })
+  deleteLine.value = deleteAllLine(
+    {
+      pieces: pieces.length,
+      collections: sets.length,
+      practised: practised.length,
+      drills: drills.length,
+    },
+    !!user.value,
+  )
   deleting.value = 'no'
   deleteOpen.value = true
 }
@@ -354,7 +359,6 @@ async function deleteEverything() {
 }
 
 const open = (url: string) => Utils.openUrl(url)
-const RELEASE = `${SOURCE_REPOSITORY}/releases/tag/v${__APP_VERSION__}`
 
 const DRILL_ROWS = [
   'round-length',
@@ -376,7 +380,9 @@ const NOTE = [
   'Those are free today too, but might become paid in the future. Everything else will always be free.',
   'If Musical Sight has helped you on your musical journey and you are financially secure, you are free to support the project with a small donation.',
 ]
-const ABOUT_ROWS = ['version', 'licences']
+/** About's rows and the page each opens */
+const ABOUT = { version: 'updates', privacy: 'privacy', licences: 'licences' }
+const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
 </script>
 
 <template>
@@ -641,19 +647,9 @@ const ABOUT_ROWS = ['version', 'licences']
                     :row="row(id)!"
                     :divider="i > 0"
                     :button="row(id)!.label"
-                    @tap="
-                      id === 'version'
-                        ? open(RELEASE)
-                        : openPage('licences', 'library')
-                    "
+                    @tap="openPage(ABOUT[id], 'library')"
                   >
-                    <Icon
-                      :name="
-                        id === 'licences' ? 'chevron-right' : 'external-link'
-                      "
-                      :size="16"
-                      class="row-chevron"
-                    />
+                    <Icon name="chevron-right" :size="16" class="row-chevron" />
                   </SettingsRow>
                 </template>
               </StackLayout>

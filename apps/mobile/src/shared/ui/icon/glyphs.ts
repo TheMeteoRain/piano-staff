@@ -76,6 +76,7 @@ export const GLYPHS = {
   'file-archive': '\u{e30d}',
   'code-xml': '\u{e206}',
   image: '\u{e0f6}',
+  info: '\u{e0f9}',
   camera: '\u{e064}',
   'grip-vertical': '\u{e0eb}',
 } as const

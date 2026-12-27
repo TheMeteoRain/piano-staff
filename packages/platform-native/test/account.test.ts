@@ -34,6 +34,13 @@ it('keeps the sign-in an answer sets, sends it, and forgets it on signing out', 
   expect(kept).toBe('abc')
   await ask('https://api.test/sign-out')
   expect(kept).toBeUndefined()
+
+  // without a connection too, though the backend is asked with the sign-in
+  kept = 'abc'
+  asked.mockRejectedValueOnce(new TypeError('no connection'))
+  await expect(ask('https://api.test/sign-out')).rejects.toThrow()
+  expect(asked.mock.lastCall![1]!.headers).toEqual({ cookie: 'session=abc' })
+  expect(kept).toBeUndefined()
 })
 
 const API = 'https://api.test'

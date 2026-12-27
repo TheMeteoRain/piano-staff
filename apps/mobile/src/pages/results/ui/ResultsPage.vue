@@ -38,12 +38,14 @@ const props = defineProps<{ id: string }>()
 const { drillResults } = useAdapters()
 const weightMisses = usePreference('weightMisses')
 const all = ref<DrillResult[]>([])
+const loaded = ref(false)
 const everyOpen = ref(false)
 const { pressed: everyPressed, onTouch: onEveryTouch } = usePressed()
 
 async function shown() {
   fullScreen.value = true
   all.value = await drillResults.list()
+  loaded.value = true
 }
 
 const result = computed(() => all.value.find((r) => r.id === props.id))
@@ -85,7 +87,7 @@ const back = () => goBack('exercises')
       <GameBar
         row="0"
         :title="drill.title"
-        subtitle="Drill finished"
+        :subtitle="`Drill finished · ${plural(result.asked, 'question')}`"
         @close="back"
       />
       <ScrollView row="1">
@@ -265,10 +267,24 @@ const back = () => goBack('exercises')
         </WrapLayout>
       </BottomSheet>
     </GridLayout>
+    <StackLayout v-else-if="loaded">
+      <GameBar title="Results" @close="back" />
+      <Label
+        text="This result isn’t on this device any more."
+        textWrap="true"
+        class="results-gone"
+      />
+    </StackLayout>
   </Page>
 </template>
 
 <style>
+.results-gone {
+  margin: 64 16 0 16;
+  text-align: center;
+  font-size: 15;
+  color: var(--ink-2);
+}
 .results {
   padding: 8 16 16 16;
 }

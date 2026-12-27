@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./score-edit": "./src/score-edit/index.ts",
+    "./about": "./src/about/index.ts",
     "./at-work": "./src/at-work/index.ts"
   },
   "dependencies": {
