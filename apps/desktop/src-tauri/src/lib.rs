@@ -13,6 +13,8 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     // links to other sites open in the person's browser
     .plugin(tauri_plugin_opener::init())
+    // reports to Grafana; capabilities/default.json has the one address
+    .plugin(tauri_plugin_http::init())
     .manage(account::Account::default())
     .manage(midi::Devices::default())
     .manage(saving::Savings::default())

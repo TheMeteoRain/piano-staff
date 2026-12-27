@@ -3,13 +3,24 @@ import './style.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { cleanUpDeleted } from '@piano-staff/core'
-import { getWebInstrumentations, initializeFaro } from '@grafana/faro-web-sdk'
+import {
+  getWebInstrumentations,
+  initializeFaro,
+  NavigationInstrumentation,
+} from '@grafana/faro-web-sdk'
 import { TracingInstrumentation } from '@grafana/faro-web-tracing'
 
 import App from './App.vue'
 import { router } from './router'
 import { PWAServiceWorkerPlugin } from './pwa'
-import { countPages, leaveOutLoadedFiles, startCounting } from './telemetry'
+import {
+  batches,
+  countPages,
+  leaveOutLoadedFiles,
+  reportsTo,
+  reportSwitches,
+  startCounting,
+} from './telemetry'
 import { adaptersKey } from '@/shared/adapters'
 import { adapters } from 'virtual:adapters'
 import { startSync } from '@/features/sync'
@@ -38,27 +49,34 @@ async function main() {
   ) {
     const to = {
       url: import.meta.env.VITE_FARO_URL,
-      app: {
-        name: import.meta.env.VITE_FARO_APP_NAME,
-        version: versionInfo.version,
-        environment: 'production',
-        // the desktop app is this same build in a window
-        namespace: import.meta.env.MODE === 'tauri' ? 'desktop' : 'web',
-      },
+      through: adapters.sendReports,
     }
-    startCounting(to)
+    const app = {
+      name: import.meta.env.VITE_FARO_APP_NAME,
+      version: versionInfo.version,
+      environment: 'production',
+      // the desktop app is this same build in a window
+      namespace: import.meta.env.MODE === 'tauri' ? 'desktop' : 'web',
+    }
+    startCounting(app, to)
     initializeFaro({
-      ...to,
+      app,
+      transports: reportsTo(to),
+      batching: batches(to),
       beforeSend: leaveOutLoadedFiles,
       sessionTracking: { samplingRate: 1, persistent: true },
       instrumentations: [
-        ...getWebInstrumentations(),
+        // its own reporter of page switches misses the router's
+        ...getWebInstrumentations().filter(
+          (one) => !(one instanceof NavigationInstrumentation),
+        ),
         new TracingInstrumentation(),
       ],
     })
   }
 
   countPages(router)
+  reportSwitches(router)
   const app = createApp(App)
   app.provide(adaptersKey, adapters)
   app.use(createPinia())

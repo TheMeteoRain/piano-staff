@@ -16,6 +16,8 @@ export interface TauriBridge {
       handler: (event: { payload: T }) => void,
     ): Promise<() => void>
   }
+  /** tauri-plugin-http; only the desktop app has it, not a test's stand-in */
+  http?: { fetch: typeof fetch }
 }
 
 /** A message from the Rust MIDI bridge (`src-tauri/src/midi.rs`). */

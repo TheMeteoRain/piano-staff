@@ -1,7 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "the default permissions, printing a score (window.print), and opening links to other sites in the browser",
+  "description": "the default permissions, printing a score (window.print), reporting to Grafana, and opening links to other sites in the browser",
   "windows": ["main"],
-  "permissions": ["core:default", "core:webview:allow-print", "opener:allow-open-url", "opener:allow-default-urls"]
+  "permissions": [
+    "core:default",
+    "core:webview:allow-print",
+    "opener:allow-open-url",
+    "opener:allow-default-urls",
+    { "identifier": "http:default", "allow": [{ "url": "https://faro-collector-prod-eu-north-0.grafana.net/collect/*" }] }
+  ]
 }
