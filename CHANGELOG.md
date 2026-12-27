@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.0.0-beta4](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta3...v1.0.0-beta4) (2026-12-27)
+
+
+### Features
+
+* llms.txt tells language models what Musical Sight is, on both sites ([198d913](https://github.com/TheMeteoRain/piano-staff/commit/198d91357babea255b9065f1d3b74437cd364b92))
+
+
+### Bug Fixes
+
+* a missing file is not found, instead of the app's page ([5ede44a](https://github.com/TheMeteoRain/piano-staff/commit/5ede44a27d90d6d127dc2c49eda10cb6d00b6798))
+* signing in with Google works on the web with the service worker running ([05215d9](https://github.com/TheMeteoRain/piano-staff/commit/05215d90cb8c27e8d4281a930bd142493b1577d4))
+
 ## [1.0.0-beta3](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta2...v1.0.0-beta3) (2026-12-27)
 
 
