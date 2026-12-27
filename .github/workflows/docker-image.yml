@@ -103,6 +103,8 @@ jobs:
         with:
           context: .
           push: true
+          # shown in Grafana
+          labels: org.opencontainers.image.version=${{ needs.get-tag.outputs.tag }}
           tags: |
             ghcr.io/themeteorain/piano-staff/frontend:latest
             ghcr.io/themeteorain/piano-staff/frontend:${{ needs.get-tag.outputs.tag }}
@@ -141,6 +143,7 @@ jobs:
           # the page links to this release's files; the others don't use it
           build-args: VERSION=${{ needs.get-tag.outputs.tag }}
           push: true
+          labels: org.opencontainers.image.version=${{ needs.get-tag.outputs.tag }}
           # Kratos and the API's dependencies are built again only when they change
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
