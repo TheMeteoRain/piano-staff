@@ -9,7 +9,8 @@
 // 56px full-width card bar: ×, the title (16/700) over the save line
 // (12px), undo, ⋯ (a 260px menu: Redo, Listen and a Zoom row with the
 // stepper; Play it in there starts recording with the settings it has) and
-// Save at 36px. Save is disabled with nothing to save; a
+// Save at 36px. With nothing to save, Open stands in Save's place and opens
+// the score for practice (Save, disabled, for a new piece being set up); a
 // failed save turns the save line to warn (13/600). The title is a button
 // (a chevron shows on hover, always on touch) opening the title menu, a
 // 280px card menu: Details…, and after a divider Export… (the piece as last
@@ -35,6 +36,8 @@ defineProps<{
   saveLine: string
   saveFailed: boolean
   canSave: boolean
+  /** saved as it is, so it can be opened for practice */
+  canOpen: boolean
   saving: boolean
   canUndo: boolean
   canRedo: boolean
@@ -48,6 +51,7 @@ const emit = defineEmits<{
   redo: []
   cancel: []
   save: []
+  open: []
   listen: []
   details: []
   export: []
@@ -291,10 +295,18 @@ const size = computed(() =>
       />
     </template>
     <span
-      :title="canSave ? 'Save · Ctrl S' : 'No changes to save'"
+      :title="canOpen ? 'Practise this score' : canSave ? 'Save · Ctrl S' : 'No changes to save'"
       :class="['flex', layout === 'phone' && 'ms-1']"
     >
       <Button
+        v-if="canOpen"
+        label="Open"
+        :size="layout === 'phone' ? 'sm' : size"
+        data-testid="open"
+        @press="emit('open')"
+      />
+      <Button
+        v-else
         label="Save"
         :size="layout === 'phone' ? 'sm' : size"
         :disabled="!canSave"

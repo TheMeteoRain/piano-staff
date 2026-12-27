@@ -20,14 +20,14 @@ export const STEM = { x: 284, w: 30, h: 875 }
 </script>
 
 <script setup lang="ts">
-// A symbol of the input bar drawn with Bravura's SMuFL glyphs (SIL OFL) as
+// A note or symbol (the editor's input bar, the levels of Shared) drawn with Bravura's SMuFL glyphs (SIL OFL) as
 // paths, as Verovio engraves them: notes from 32nd to whole (notehead, stem
 // and flags), the augmentation dot, the quarter rest, a tie, and flat,
 // natural and sharp. Every symbol shares one frame, 1000 font units to a
 // notehead's height of four staff spaces, so they line up in a row.
 import { computed } from 'vue'
 
-export type InputSymbol =
+export type MusicSymbol =
   | 'whole'
   | 'half'
   | 'quarter'
@@ -41,7 +41,7 @@ export type InputSymbol =
   | 'natural'
   | 'sharp'
 
-const props = defineProps<{ symbol: InputSymbol }>()
+const props = defineProps<{ symbol: MusicSymbol }>()
 
 const OTHER = {
   rest: 'M107 292c-13 24 -30 49 -52 71c-1 1 0 2 0 3l-2 2c3 3 4 4 6 4c12 0 26 -7 40 -20s44 -40 89 -81c26 -24 28 -29 46 -47c4 -4 8 -9 10 -14c6 -8 8 -16 8 -27c0 -19 -12 -40 -36 -61c-28 -23 -49 -38 -61 -73c-4 -11 -7 -27 -10 -50c13 -43 34 -83 59 -121 c31 -47 59 -79 101 -129c-8 0 -26 7 -54 20l-62 29l-21 6l-23 1c-25 0 -45 -10 -60 -30l-4 -14l-1 -12c0 -33 20 -56 39 -78c8 -9 17 -18 26 -26c17 -15 27 -24 28 -30l-3 -3c-11 5 -19 10 -25 15c-9 3 -37 21 -45 26c-24 14 -45 32 -63 51c-19 21 -37 44 -37 71 c0 63 27 95 80 95c41 0 86 -18 136 -52c-19 26 -37 48 -55 66c-23 23 -48 44 -73 65c-28 23 -47 40 -58 53s-17 26 -18 39c75 64 113 125 113 183c0 27 -7 48 -18 68z',

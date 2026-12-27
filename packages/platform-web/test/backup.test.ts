@@ -117,10 +117,12 @@ describe('a file that can’t be restored', () => {
       (all) => (all.pieces[0].transcription.issues[0].line = 9),
       (all) => all.pieces.push(all.pieces[0]),
       (all) => (all.collections[0].pieceIds = [1]),
+      (all) => (all.collections[0].addedAt = {}),
       (all) => (all.collections[0].name = ' '),
       (all) => (all.drillResults[0].answers = [null]),
       (all) => (all.practice[0].playedMs = { today: 1 }),
       (all) => (all.practice[0].playedMs['2026-01-01'] = -5),
+      (all) => (all.practice[0].playedIn = { duets: { today: 1 } }),
       (all) => (all.newPiece = {}),
     ]
     for (const change of wrong)

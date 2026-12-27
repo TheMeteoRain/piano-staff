@@ -36,6 +36,7 @@ import {
   useShared,
 } from '@/widgets/browse'
 import SharedFront from './SharedFront.vue'
+import { ProfileButton } from '@/widgets/app-nav'
 import { activeTab, fullScreen, goBack } from '@/shared/lib/navigation'
 import { countText } from '@/shared/lib/count'
 import { usePreference } from '@/shared/lib/preferences'
@@ -149,7 +150,8 @@ const tile = (piece: SharedPiece) => {
     owned: own,
     versions: shared.choicesOf(piece).length,
     words: searched.value,
-    status: own ? 'In library' : shared.levels(piece),
+    status: own ? 'In library' : '',
+    level: shared.levels(piece),
     playing: listen.now.value === score.id,
     loading: listen.now.value === score.id && listen.loading.value,
     current: picked.value?.id === piece.id,
@@ -211,7 +213,7 @@ function onLeaving() {
   >
     <GridLayout rows="auto, *, auto">
       <StackLayout class="shared-head">
-        <GridLayout columns="*, auto">
+        <GridLayout columns="*, auto, auto">
           <PlaceSwitch place="shared" @go="goBack(frame)" />
           <StackLayout
             v-if="!front"
@@ -226,6 +228,7 @@ function onLeaving() {
             <Icon name="chevron-left" :size="16" class="shared-link" />
             <Label text="Categories" class="shared-link shared-link-label" />
           </StackLayout>
+          <ProfileButton col="2" />
         </GridLayout>
         <Label :text="summary" class="shared-summary" accessibilityLiveRegion="1" />
         <SearchField
@@ -342,6 +345,7 @@ function onLeaving() {
 }
 .shared-categories {
   height: 44;
+  margin-right: 12;
 }
 .shared-link {
   vertical-align: center;

@@ -130,6 +130,13 @@ test('deleting the account asks first and leaves the music here', async ({
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 })
 
+test('a link opens the privacy page at deleting an account', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.goto('/settings/privacy#deleting-your-account')
+  await expect(page.getByRole('heading', { name: 'Deleting your account' })).toBeInViewport()
+  await expect(page.getByText('sign in and choose Profile › Delete account')).toBeInViewport()
+})
+
 test('the privacy page has an address of its own and belongs to About', async ({
   page,
 }) => {

@@ -8,7 +8,7 @@ import {
   privacySections,
   strongParts,
 } from '@piano-staff/core/about'
-import { goBack } from '@/shared/lib/navigation'
+import { activeTab, goBack } from '@/shared/lib/navigation'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { ScreenTitle } from '@/shared/ui/screen-title'
 
@@ -27,7 +27,7 @@ const sections = privacySections(false)
 <template>
   <Page actionBarHidden="true">
     <StackLayout>
-      <NavBar :back="from" @back="goBack('library')" />
+      <NavBar :back="from" @back="goBack(activeTab)" />
       <ScrollView>
         <StackLayout class="privacy">
           <ScreenTitle text="Privacy" />

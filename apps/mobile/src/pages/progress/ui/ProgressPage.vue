@@ -21,8 +21,9 @@ import {
   type Piece,
   type PracticeRecord,
 } from '@piano-staff/core'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
-import { activeTab, fullScreen } from '@/shared/lib/navigation'
+import { activeTab, fullScreen, showTab } from '@/shared/lib/navigation'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
@@ -48,7 +49,6 @@ async function shown() {
 
 // the tab stays alive behind the others: read again each time it shows
 watch(activeTab, (tab) => tab === 'progress' && void shown())
-const show = (tab: string) => (activeTab.value = tab)
 
 const days = computed(() =>
   practiceDays(results.value, [...records.value.values()]),
@@ -92,7 +92,10 @@ const changeText = (change?: number) =>
   <Page actionBarHidden="true" @navigatedTo="shown">
     <ScrollView>
       <StackLayout class="progress">
-        <ScreenTitle text="Progress" />
+        <GridLayout columns="*, auto">
+          <ScreenTitle text="Progress" verticalAlignment="center" />
+          <ProfileButton col="1" />
+        </GridLayout>
         <Label :text="summary" textWrap="true" class="progress-summary" />
 
         <Label class="section" textWrap="true">
@@ -155,7 +158,7 @@ const changeText = (change?: number) =>
             v-if="pieces.length === 0"
             textWrap="true"
             class="list-empty"
-            @tap="show('library')"
+            @tap="showTab('library')"
           >
             <FormattedString>
               <Span text="No scores yet. " />
@@ -230,7 +233,7 @@ const changeText = (change?: number) =>
               kind="ghost"
               label="Exercises"
               class="list-empty-action"
-              @press="show('exercises')"
+              @press="showTab('exercises')"
             />
           </GridLayout>
         </Panel>

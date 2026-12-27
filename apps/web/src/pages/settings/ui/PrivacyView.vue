@@ -2,8 +2,8 @@
 // Settings › About › Privacy. /privacy and /privacy.html lead here: the
 // addresses given to others. In the Settings column from the rail width (back
 // to About); a page of its own on phone (back to Settings).
-import { h, type FunctionalComponent } from 'vue'
-import { RouterLink } from 'vue-router'
+import { h, onMounted, type FunctionalComponent } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import {
   PRIVACY_CHANGED,
   PRIVACY_CONTACT,
@@ -18,6 +18,10 @@ const monitored =
 const PrivacyText: FunctionalComponent<{ text: string }> = ({ text }) =>
   strongParts(text).map((part) => (part.strong ? h('b', part.text) : part.text))
 PrivacyText.props = ['text']
+
+// a link to one section opens at it
+const { hash } = useRoute()
+onMounted(() => hash && document.getElementById(hash.slice(1))?.scrollIntoView())
 const LINK =
   'font-semibold text-accent underline-offset-2 pointer-fine:hover:underline'
 </script>
@@ -50,7 +54,7 @@ const LINK =
         v-for="section in privacySections(monitored)"
         :key="section.title"
       >
-        <h2 v-if="section.title">{{ section.title }}</h2>
+        <h2 v-if="section.title" :id="section.id" class="scroll-mt-4">{{ section.title }}</h2>
         <template v-for="(block, i) in section.blocks" :key="i">
           <p v-if="typeof block === 'string'"><PrivacyText :text="block" /></p>
           <ul v-else>

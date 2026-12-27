@@ -23,21 +23,6 @@ export interface Entry {
   from: string
 }
 
-/** A score's level, 0 to 4, from its demands (facts.ts). The weights are a
- * least-squares fit to 73 well-known pieces whose difficulty is agreed on;
- * for those the level is right or one off for 70. */
-export function level(demands: number[]): number {
-  const [speed, chord, span, jump, black, length, hands] = demands as [number, number, number, number, number, number, number]
-  // with both hands on one staff the reaches of a hand can't be told
-  const reach = hands
-    ? 0.5 * Math.min(chord, 1) + 1.14 * Math.min(span, 1.2) + 0.73 * Math.min(jump, 0.5)
-    : chord < 0.05 ? -0.5 : 0.6
-  const raw =
-    0.6 * speed + reach + 0.54 * black + 0.2 * length + 0.43 * Math.max(0, speed - 3) - 0.81
-  // a fit pulls to the middle; this spreads it out again
-  return Math.max(0, Math.min(4, Math.round(2 + (raw - 2) * 1.25)))
-}
-
 const SMALL = /^(a|an|and|at|by|de|der|des|di|du|et|for|from|in|la|le|of|on|or|the|to|und|von|with)$/i
 
 /** A title as a printed list would have it: spaced catalogue numbers, no

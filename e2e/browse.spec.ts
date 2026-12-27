@@ -19,13 +19,13 @@ test.describe('desktop', () => {
     await page.setViewportSize({ width: 1180, height: 820 })
   })
 
-  test('pieces show as first lines, pages or names, and the choice stays', async ({ page }) => {
+  test('pieces show as pages, first lines or names, and the choice stays', async ({ page }) => {
     await page.goto('/')
     const look = (name: string) => page.getByRole('radio', { name })
-    await expect(look('First lines')).toBeChecked()
-    await expect(tile(page, short.title).locator('.first-line svg').first()).toBeVisible({ timeout: 30_000 })
-    await look('Pages').click()
+    await expect(look('Pages')).toBeChecked()
     await expect(tile(page, short.title).locator('img')).toBeVisible({ timeout: 30_000 })
+    await look('First lines').click()
+    await expect(tile(page, short.title).locator('.first-line svg').first()).toBeVisible({ timeout: 30_000 })
     await look('Names').click()
     await expect(tile(page, short.title)).toContainText('8 measures')
     await page.reload()
@@ -300,6 +300,8 @@ test('a first line of music is on white paper in dark mode, unless the music mat
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/shared')
+  await page.getByRole('button', { name: /^Beginner/ }).click()
+  await page.getByRole('radio', { name: 'First lines' }).click()
   const paper = page.locator('main .paper:has(.first-line svg)').first()
   await expect(paper).toHaveCSS('background-color', 'rgb(255, 255, 255)', { timeout: 15_000 })
   await page.evaluate(() => (document.documentElement.dataset.paper = 'match'))
@@ -312,6 +314,8 @@ test('the page of a piece shows what is known of it and its first page, and turn
   await player(page).getByRole('button', { name: 'Preview', exact: true }).click()
   const whole = pageOf(page, brahms.title)
   await expect(whole.getByRole('img')).toHaveAttribute('alt', /^The first page/, { timeout: 30_000 })
+  // the score is read: its rows change no more
+  await expect(whole.getByText('Duration', { exact: true }).locator('..')).toHaveText(/\d/, { timeout: 30_000 })
   // turning leaves the view where it is (scrolled far enough that Playwright
   // needn't scroll to the button itself)
   const view = whole.locator('.overflow-y-auto')

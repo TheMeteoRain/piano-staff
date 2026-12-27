@@ -35,7 +35,7 @@ import { BackupSheets } from '@/features/backup'
 import { useAdapters } from '@/shared/adapters'
 import { useAccountUser } from '@/shared/lib/account'
 import { tried } from '@/shared/lib/first-steps'
-import { goBack, openPage, taskIn } from '@/shared/lib/navigation'
+import { activeTab, goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
@@ -285,7 +285,7 @@ function onMidi(e: EventData) {
 }
 function onShown() {
   tried.add('settings')
-  taskIn.value = 'library'
+  taskIn.value = activeTab.value
   void readStored()
 }
 
@@ -388,7 +388,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
 <template>
   <Page actionBarHidden="true" @navigatedTo="onShown" @navigatedFrom="taskIn = undefined">
     <StackLayout>
-      <NavBar back="Profile" @back="goBack('library')" />
+      <NavBar back="Profile" @back="goBack(activeTab)" />
       <ScrollView @loaded="scroll = ($event as EventData).object as ScrollView">
         <StackLayout class="settings">
           <ScreenTitle text="Settings" />
@@ -647,7 +647,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     :row="row(id)!"
                     :divider="i > 0"
                     :button="row(id)!.label"
-                    @tap="openPage(ABOUT[id], 'library')"
+                    @tap="openPage(ABOUT[id], activeTab)"
                   >
                     <Icon name="chevron-right" :size="16" class="row-chevron" />
                   </SettingsRow>
@@ -684,7 +684,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                 <SettingsRow
                   :row="row('developer-pages')!"
                   button="Developer pages"
-                  @tap="openPage('developer', 'library')"
+                  @tap="openPage('developer', activeTab)"
                 >
                   <Icon name="chevron-right" :size="16" class="row-chevron" />
                 </SettingsRow>

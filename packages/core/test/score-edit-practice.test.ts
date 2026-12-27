@@ -38,6 +38,7 @@ const record = (
   progress: 0,
   loop: loop && { from: loop[0], to: loop[1], label: '' },
   playedMs: {},
+  playedIn: {},
   createdAt: '2026-10-28T10:00:00.000Z',
   updatedAt: '2026-10-28T10:00:00.000Z',
   deleted: false,

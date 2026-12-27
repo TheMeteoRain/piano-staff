@@ -23,6 +23,7 @@ import {
 import { FirstPage, pieceMusic } from '@/entities/music'
 import { openNewCollection, useCollections } from '@/features/collections'
 import { useDelete } from '@/features/move-stage'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import { useOnPhone } from '@/shared/lib/on-phone'
@@ -98,16 +99,21 @@ const menu = (c: Collection): MenuItem[] => [
   <div class="flex flex-col pb-4">
     <header class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
       <h1 class="col-start-1 text-display">Collections</h1>
-      <Button
-        v-if="collections.length > 0"
-        kind="primary"
-        size="touch"
-        icon="plus"
-        label="New collection"
-        class="col-start-2 row-start-1 @sidebar/shell:row-span-2 w-11 gap-0 px-0 @rail/shell:w-auto @rail/shell:gap-2 @rail/shell:px-4 @sidebar/shell:h-10 [&>span]:sr-only @rail/shell:[&>span]:not-sr-only"
-        @press="openNewCollection()"
-      />
-      <p v-if="loaded" class="col-start-1 mt-2 text-body text-ink-2">
+      <div
+        class="col-start-2 row-start-1 flex items-center gap-3 @sidebar/shell:row-span-2"
+      >
+        <ProfileButton />
+        <Button
+          v-if="collections.length > 0"
+          kind="primary"
+          size="touch"
+          icon="plus"
+          label="New collection"
+          class="w-11 gap-0 px-0 @rail/shell:w-auto @rail/shell:gap-2 @rail/shell:px-4 @sidebar/shell:h-10 [&>span]:sr-only @rail/shell:[&>span]:not-sr-only"
+          @press="openNewCollection()"
+        />
+      </div>
+      <p v-if="loaded" class="col-span-2 col-start-1 mt-2 text-body text-ink-2 @sidebar/shell:col-span-1">
         {{ collectionsSummary(collections.length) }}
       </p>
     </header>

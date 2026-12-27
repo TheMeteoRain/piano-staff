@@ -2,7 +2,7 @@
 // Settings › About › Update log on the phone, as on the web phone: what
 // changed in each version, newest first, a card per version.
 import { UPDATE_LOG } from '@piano-staff/core/about'
-import { goBack } from '@/shared/lib/navigation'
+import { activeTab, goBack } from '@/shared/lib/navigation'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { Panel } from '@/shared/ui/panel'
 import { ScreenTitle } from '@/shared/ui/screen-title'
@@ -11,7 +11,7 @@ import { ScreenTitle } from '@/shared/ui/screen-title'
 <template>
   <Page actionBarHidden="true">
     <StackLayout>
-      <NavBar back="Settings" @back="goBack('library')" />
+      <NavBar back="Settings" @back="goBack(activeTab)" />
       <ScrollView>
         <StackLayout class="updates">
           <ScreenTitle text="Update log" />

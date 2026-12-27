@@ -75,7 +75,7 @@ for (const [width, height] of [
       .getByRole('navigation', { name: 'Main' })
       .filter({ visible: true })
     // Developer sits in Settings, never in the navigation; the phone's
-    // Collections tab is a button that opens its sheet
+    // Collections tab is a button once a collection is starred
     const links = main.locator('a, button')
     await expect(links).toHaveCount(4)
     for (const [i, name] of ['Library', 'Exercises', 'Progress', 'Collections'].entries())

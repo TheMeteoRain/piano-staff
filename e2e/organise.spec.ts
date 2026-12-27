@@ -155,6 +155,9 @@ test.describe('desktop', () => {
     await page.mouse.down()
     const over = (await stage(page, /^Backlog/).boundingBox())!
     await page.mouse.move(over.x + 20, over.y + 10, { steps: 6 })
+    // a held drag goes on reporting itself in a browser, but not from a mouse
+    // that stands still here
+    await page.mouse.move(over.x + 24, over.y + 12)
     await expect(stage(page, /^Backlog/)).toHaveAttribute('aria-pressed', 'true')
     const [top, last] = (await titles(page)).filter((t) => t !== third) as [string, string]
     const spot = (await tile(page, last).boundingBox())!
@@ -304,8 +307,8 @@ const collectionsItem = (page: Page) =>
   nav(page)
     .getByRole('link', { name: /^Collections/ })
     .or(nav(page).getByRole('button', { name: 'Collections' }))
-/** On phone: the Collections tab's sheet, then All collections; with no
- * collections the tab goes straight to the screen. */
+/** On phone: the Collections tab's sheet, then All collections; with none
+ * starred the tab goes straight to the screen. */
 async function phoneCollectionsScreen(page: Page) {
   await collectionsItem(page).click()
   const sheet = page.getByRole('dialog', { name: 'Collections' })
@@ -622,6 +625,40 @@ test.describe('collections on desktop', () => {
     await expect(row(page, 'Warm-ups')).toContainText('3 scores')
   })
 
+  test('a score played from a collection counts for the collection too', async ({ page }) => {
+    await makeCollection(page, 'Duets')
+    await page.goto('/')
+    await pieceMenu(page, short.title)
+    await page.getByRole('menuitem', { name: 'Add to collection' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Duets' }).click()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await collectionsItem(page).click()
+    await page.getByRole('link', { name: /^Duets/ }).first().click()
+    await card(page, short.title).dblclick()
+    await expect(page).toHaveURL(/\/practice\/.+from=/)
+    const id = new URL(page.url()).searchParams.get('from')!
+    await page.getByRole('button', { name: 'Play', exact: true }).click({ timeout: 60_000 })
+    await page.waitForTimeout(700)
+    await page.getByRole('button', { name: 'Pause', exact: true }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(async (id) => {
+          const db = await new Promise<IDBDatabase>((resolve) => {
+            const open = indexedDB.open('musical-sight')
+            open.onsuccess = () => resolve(open.result)
+          })
+          const read = db.transaction('practice').objectStore('practice').getAll()
+          const [record] = await new Promise<{ playedIn: Record<string, object> }[]>(
+            (resolve) => (read.onsuccess = () => resolve(read.result)),
+          )
+          db.close()
+          return Object.values(record?.playedIn[id] ?? {}).length
+        }, id),
+      )
+      .toBe(1)
+  })
+
   test('a collection is renamed in place and deleted from its page, keeping its pieces', async ({
     page,
   }) => {
@@ -807,7 +844,7 @@ test.describe('collections on phone', () => {
     await expect(page.getByRole('dialog', { name: 'New collection' })).toBeVisible()
   })
 
-  test('with no collections the tab opens the Collections screen; with none starred its sheet says how to keep one there', async ({
+  test('with none starred the tab opens the Collections screen', async ({
     page,
   }) => {
     await page.goto('/')
@@ -819,13 +856,9 @@ test.describe('collections on phone', () => {
     await makeCollection(page, 'Duets')
     await page.goto('/')
     await collectionsItem(page).click()
-    const sheet = page.getByRole('dialog', { name: 'Collections' })
-    await expect(sheet.getByText('Star a collection to keep it here')).toBeVisible()
-    await expect(sheet.getByText('Starred', { exact: true })).toHaveCount(0)
-    await expect(sheet.getByRole('listitem')).toHaveCount(0)
-    await expect(sheet.getByRole('link', { name: /^All collections/ })).toContainText('1')
-    await expect(sheet.getByRole('button', { name: 'New collection…' })).toBeVisible()
-    await expect(page).toHaveURL(/\/$/)
+    await expect(page).toHaveURL(/\/collections$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Duets/ })).toBeVisible()
   })
 
   test('the Collections tab makes, opens and acts on a collection; the piece sheet and the choosing bar add to it', async ({

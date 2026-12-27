@@ -10,7 +10,7 @@ const PLACES = [
 </script>
 
 <template>
-  <nav aria-label="Library or Shared" class="flex gap-3.5 text-[26px] leading-[38px] font-bold tracking-[-0.025em] @rail/shell:gap-[18px] @rail/shell:text-display">
+  <nav aria-label="Library or Shared" class="flex gap-3.5 text-[clamp(20px,6.4vw,26px)] leading-[38px] font-bold tracking-[-0.025em] @rail/shell:gap-[18px] @rail/shell:text-display">
     <component
       :is="p.place === place ? 'h1' : RouterLink"
       v-for="p in PLACES"

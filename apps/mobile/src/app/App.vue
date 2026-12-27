@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// The phone shell: one Frame per tab, so each tab keeps its own back stack,
-// above the tab bar. Hidden tabs stay alive and keep their place. While the
+// The phone shell: one Frame per tab, so each tab has its own back stack,
+// above the tab bar. Hidden tabs stay alive at their first page (showTab). While the
 // keyboard is up the tab bar steps aside, as on web: the page then pads
 // itself above the keyboard on its own (the bar pads for it too, so with the
 // bar in place a page lost the keyboard's height twice).
 import { watch } from 'nativescript-vue'
 import { cleanUpDeleted } from '@piano-staff/core'
-import { activeTab, fullScreen, registerPages } from '@/shared/lib/navigation'
+import { activeTab, fullScreen, registerPages, showTab } from '@/shared/lib/navigation'
 import { keyboardUp, watchKeyboard } from '@/shared/lib/keyboard'
 import { usePreference } from '@/shared/lib/preferences'
 import { AppTabBar, TABS, type Tab } from '@/widgets/app-nav'
@@ -91,7 +91,6 @@ setTimeout(
     ),
   CLEAN_UP_AFTER_MS,
 )
-const select = (id: Tab['id']) => (activeTab.value = id)
 // a reading kept on the device carries on by itself, whichever tab is open
 usePickUpReading()
 startSync(adapters)
@@ -126,7 +125,7 @@ const deciding = useStepMessages()
       :visibility="fullScreen || keyboardUp ? 'collapse' : 'visible'"
       row="1"
       :active="activeTab as Tab['id']"
-      @select="select"
+      @select="showTab"
     />
     <!-- the New collection sheet, opened from any tab -->
     <NewCollection row="0" />

@@ -4,10 +4,11 @@
 // (or wait to be opened), a dot on the Library icon, away from the
 // Library itself (its pending card shows the reading there). Collections
 // opens its sheet over the page (the starred collections, All collections,
-// New collection…) and looks current while a collection route is open; while
-// there are no collections it goes to the Collections screen.
+// New collection…) and looks current while a collection route is open; with
+// none starred it goes to the Collections screen.
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { starredCollections } from '@piano-staff/core'
 import { useCollections } from '@/features/collections'
 import { usePhotoJob } from '@/features/import-score'
 import { MAIN_ITEMS } from '../model/items'
@@ -19,8 +20,8 @@ const COLLECTIONS = MAIN_ITEMS.find((i) => i.to === '/collections')!
 const route = useRoute()
 const inCollections = computed(() => route.path.startsWith('/collections'))
 const sheet = ref(false)
-const { list: collections, loaded } = useCollections()
-const none = computed(() => loaded.value && !collections.value.length)
+const { list: collections } = useCollections()
+const none = computed(() => !starredCollections(collections.value).length)
 const TAB =
   'flex min-h-11 flex-1 flex-col items-center justify-center gap-[3px] text-tab font-medium text-ink-2 transition-[color,background-color] duration-150 pointer-fine:not-aria-[current=page]:hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-accent'
 </script>

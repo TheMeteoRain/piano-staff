@@ -1,17 +1,15 @@
 <script setup lang="ts">
-// The ways into Shared, as on the web phone: the levels, each with a line of
-// music that hard, the styles, the composers with the most well-known
+// The ways into Shared, as on the web phone: the levels, each with its
+// note, the styles, the composers with the most well-known
 // scores, and the scores most people know. Then where the scores come from.
 import { computed } from 'nativescript-vue'
 import { Utils } from '@nativescript/core'
 import {
   facetChoices,
-  guestPiece,
   SHARED_SOURCES,
   type Facet,
   type SharedPiece,
 } from '@piano-staff/core'
-import { PieceThumbnail } from '@/entities/piece'
 import { countText } from '@/shared/lib/count'
 
 const props = defineProps<{ pieces: SharedPiece[] }>()
@@ -22,15 +20,10 @@ const emit = defineEmits<{
 }>()
 
 const choices = (facet: Facet) => facetChoices(props.pieces, '', {}, facet)
-const levels = computed(() =>
-  choices('level').map((c) => {
-    const piece = props.pieces.find((p) =>
-      p.versions.some((v) => String(v.level) === c.value),
-    )!
-    const version = piece.versions.find((v) => String(v.level) === c.value)!
-    return { ...c, piece: guestPiece({ piece, version }) }
-  }),
-)
+const levels = computed(() => choices('level'))
+// a note for each level, from Beginner: the harder the music, the shorter
+// (whole, half, quarter, eighth, sixteenth; fonts/MusicNotes.otf)
+const NOTES = ['\u{e1d2}', '\u{e1d3}', '\u{e1d5}', '\u{e1d7}', '\u{e1d9}']
 const composers = computed(() => choices('composer'))
 const known = computed(() => {
   const well = new Map<string, number>()
@@ -91,23 +84,22 @@ const rowsOf = (ways: Way[]) => Array(Math.ceil(ways.length / 2)).fill('auto').j
 <template>
   <StackLayout class="ways">
     <Label text="Level" class="ways-title" accessibilityRole="header" />
-    <ScrollView orientation="horizontal" scrollBarIndicatorVisible="false">
-      <StackLayout orientation="horizontal" class="ways-levels">
-        <StackLayout
-          v-for="level in levels"
-          :key="level.value"
-          class="ways-level"
-          accessible="true"
-          accessibilityRole="button"
-          :accessibilityLabel="`${level.label}, ${countText(level.count)}`"
-          @tap="emit('narrow', 'level', level.value)"
-        >
-          <PieceThumbnail :piece="level.piece" :height="60" />
-          <Label :text="level.label" class="ways-level-name" />
-          <Label :text="countText(level.count)" class="ways-count" />
-        </StackLayout>
+    <GridLayout columns="*, *, *, *, *" class="ways-levels">
+      <StackLayout
+        v-for="(level, i) in levels"
+        :key="level.value"
+        :col="i"
+        class="ways-level"
+        accessible="true"
+        accessibilityRole="button"
+        :accessibilityLabel="`${level.label}, ${countText(level.count)}`"
+        @tap="emit('narrow', 'level', level.value)"
+      >
+        <Label :text="NOTES[Number(level.value)]" class="ways-level-note" />
+        <Label :text="level.label" class="ways-level-name" />
+        <Label :text="countText(level.count)" class="ways-count ways-level-count" />
       </StackLayout>
-    </ScrollView>
+    </GridLayout>
     <template v-for="section in sections" :key="section.title">
       <Label :text="section.title" class="ways-title" accessibilityRole="header" />
       <GridLayout columns="*, *" :rows="rowsOf(section.ways)" class="ways-list">
@@ -162,26 +154,35 @@ const rowsOf = (ways: Way[]) => Array(Math.ceil(ways.length / 2)).fill('auto').j
   color: var(--ink);
 }
 .ways-levels {
-  padding: 0 12;
+  margin: 0 13;
 }
 .ways-level {
-  width: 144;
-  margin: 0 4;
-  padding: 8;
+  margin: 0 3;
+  padding: 10 0;
   border-radius: 12;
   border-width: 1;
   border-color: var(--hair);
   background-color: var(--card);
 }
+.ways-level-note {
+  font-family: MusicNotes;
+  font-size: 34;
+  text-align: center;
+  color: var(--accent);
+}
 .ways-level-name {
-  margin-top: 8;
+  margin-top: 6;
   font-family: Figtree-SemiBold;
-  font-size: 15;
+  font-size: 13;
+  text-align: center;
   color: var(--ink);
 }
 .ways-count {
   font-size: 13;
   color: var(--ink-2);
+}
+.ways-level-count {
+  text-align: center;
 }
 .ways-count-end {
   margin-left: 8;

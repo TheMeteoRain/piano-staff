@@ -27,7 +27,7 @@ import {
   type PieceNames,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
-import { activeTab, backToRoot, taskIn } from '@/shared/lib/navigation'
+import { backToRoot, showTab, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
@@ -184,8 +184,8 @@ async function importFiles(files: ChosenFile[]) {
 async function takeOpened(file: ChosenFile) {
   close()
   if (!(await importFile(file)) || taskIn.value) return
+  showTab('library')
   backToRoot('library')
-  activeTab.value = 'library'
 }
 let stopOpened: (() => void) | undefined
 onMounted(() => {

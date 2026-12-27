@@ -78,7 +78,7 @@ export function pieceFacts(
     Key: piece.facts?.keys.join(', '),
     Time: piece.facts?.time,
     Tempo: tempo(piece.facts),
-    Level: shared && LEVELS[shared.level],
+    Level: LEVELS[shared?.level ?? piece.facts?.level ?? -1],
     Style: shared?.style,
     Stage: stageLabel(piece.stage),
     Reached: record && `Measure ${record.bar} of ${record.lastBar}`,

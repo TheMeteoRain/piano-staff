@@ -3,7 +3,7 @@
 // states, for checking against Penpot in light and dark. Pressed states show
 // while a finger is down. The "Try it" controls are driven by e2e/ui-kit.yaml.
 import { ref } from 'nativescript-vue'
-import { goBack } from '@/shared/lib/navigation'
+import { activeTab, goBack } from '@/shared/lib/navigation'
 import { AnswerButton } from '@/shared/ui/answer-button'
 import { Avatar } from '@/shared/ui/avatar'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
@@ -64,7 +64,7 @@ const secondsText = (n: number) => `${n} s`
 <template>
   <Page actionBarHidden="true">
     <GridLayout rows="auto, *">
-      <NavBar row="0" back="Developer" @back="goBack('library')" />
+      <NavBar row="0" back="Developer" @back="goBack(activeTab)" />
       <ScrollView row="1">
         <StackLayout class="kit">
           <ScreenTitle text="UI kit" />

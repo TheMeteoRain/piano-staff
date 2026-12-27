@@ -13,7 +13,7 @@ import {
 } from '@nativescript/core'
 import type { AWebView } from '@nativescript-community/ui-webview'
 import { nativeScoreStore } from '@piano-staff/platform-native'
-import { goBack } from '@/shared/lib/navigation'
+import { activeTab, goBack } from '@/shared/lib/navigation'
 import { NavBar } from '@/shared/ui/nav-bar'
 
 type Mode = 'page' | 'thumbnails'
@@ -118,7 +118,7 @@ async function onThumbnailerLoaded(args: { object: AWebView }) {
 <template>
   <Page actionBarHidden="true">
     <GridLayout rows="auto, auto, auto, *">
-      <NavBar row="0" back="Developer" @back="goBack('library')" />
+      <NavBar row="0" back="Developer" @back="goBack(activeTab)" />
       <StackLayout row="1" orientation="horizontal" class="dev-modes">
         <Label
           text="Page"

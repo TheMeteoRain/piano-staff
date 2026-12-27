@@ -27,7 +27,7 @@ import { useOnPhone } from '@/shared/lib/on-phone'
 import { PopoverSheet } from '@/shared/ui/bottom-sheet'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { Icon } from '@/shared/ui/icon'
-import InputGlyph, { type InputSymbol } from './InputGlyph.vue'
+import { MusicGlyph, type MusicSymbol } from '@/shared/ui/music-glyph'
 
 export type InputAction =
   | { kind: 'length'; type: NoteType }
@@ -59,7 +59,7 @@ const LENGTHS = [
   { type: 'whole', key: '7', name: 'Whole note' },
 ] as const
 const MARKS: {
-  symbol: InputSymbol
+  symbol: MusicSymbol
   key: string
   name: string
   action: InputAction
@@ -69,7 +69,7 @@ const MARKS: {
   { symbol: 'tie', key: 'T', name: 'Tie', action: { kind: 'tie' } },
 ]
 const ACCIDENTALS: {
-  symbol: InputSymbol
+  symbol: MusicSymbol
   key: string
   name: string
   action: InputAction
@@ -132,7 +132,7 @@ function pickLength(type: NoteType) {
           ]"
           data-testid="length-button"
         >
-          <InputGlyph :symbol="chosen.type" />
+          <MusicGlyph :symbol="chosen.type" />
           <span class="self-end pb-2 text-[10px] leading-none font-semibold text-ink-2">{{
             chosen.key
           }}</span>
@@ -167,7 +167,7 @@ function pickLength(type: NoteType) {
           @click="pickLength(l.type)"
         >
           <span class="flex items-end gap-0.5">
-            <InputGlyph :symbol="l.type" />
+            <MusicGlyph :symbol="l.type" />
             <span class="pb-1 text-[10px] leading-none font-semibold opacity-70">{{ l.key }}</span>
           </span>
           <span class="text-label font-medium">{{ l.name }}</span>
@@ -187,7 +187,7 @@ function pickLength(type: NoteType) {
           ]"
           @click="emit('act', m.action)"
         >
-          <InputGlyph :symbol="m.symbol" />
+          <MusicGlyph :symbol="m.symbol" />
           {{ m.name }}
         </button>
       </div>
@@ -208,7 +208,7 @@ function pickLength(type: NoteType) {
         class="flex h-11 min-w-11 shrink-0 items-center gap-1 rounded-control ps-2.5 pe-1 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-[state=open]:bg-accent-soft data-[state=open]:text-accent"
         data-testid="accidental-button"
       >
-        <InputGlyph symbol="sharp" />
+        <MusicGlyph symbol="sharp" />
         <Icon name="chevron-down" :size="14" class="text-ink-2" />
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
@@ -223,7 +223,7 @@ function pickLength(type: NoteType) {
             :class="MENU_ITEM"
             @select="emit('act', a.action)"
           >
-            <span class="grid w-6 place-items-center"><InputGlyph :symbol="a.symbol" /></span>
+            <span class="grid w-6 place-items-center"><MusicGlyph :symbol="a.symbol" /></span>
             {{ a.name }}
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -236,7 +236,7 @@ function pickLength(type: NoteType) {
       :class="[ICON_BUTTON, dotted && 'bg-accent-soft text-accent']"
       @click="emit('act', { kind: 'dot' })"
     >
-      <InputGlyph symbol="dot" />
+      <MusicGlyph symbol="dot" />
     </button>
     <span class="min-w-0 flex-1" aria-hidden="true" />
     <slot />
@@ -291,7 +291,7 @@ function pickLength(type: NoteType) {
       :data-testid="`length-${l.type}`"
       @click="emit('act', { kind: 'length', type: l.type })"
     >
-      <InputGlyph :symbol="l.type" />
+      <MusicGlyph :symbol="l.type" />
       <span
         :class="[
           'input-key-hint',
@@ -317,7 +317,7 @@ function pickLength(type: NoteType) {
       ]"
       @click="emit('act', m.action)"
     >
-      <InputGlyph :symbol="m.symbol" />
+      <MusicGlyph :symbol="m.symbol" />
       <span
         :class="[
           'input-key-hint',
@@ -339,7 +339,7 @@ function pickLength(type: NoteType) {
       ]"
       @click="emit('act', a.action)"
     >
-      <InputGlyph :symbol="a.symbol" />
+      <MusicGlyph :symbol="a.symbol" />
       <span class="input-key-hint text-ink-2">{{ a.key }}</span>
     </button>
     <!-- portrait tablet: the hairline between the rows, then row 2 -->

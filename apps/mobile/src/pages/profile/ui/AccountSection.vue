@@ -6,7 +6,7 @@ import { signInHere } from '@/features/account'
 import { syncNow, useSyncStatus } from '@/features/sync'
 import { useAdapters } from '@/shared/adapters'
 import { useAccountUser } from '@/shared/lib/account'
-import { openPage } from '@/shared/lib/navigation'
+import { activeTab, openPage } from '@/shared/lib/navigation'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
@@ -147,7 +147,7 @@ async function remove() {
         text="How your data is handled"
         accessibilityRole="link"
         class="account-link account-privacy"
-        @tap="openPage('privacy', 'library', { props: { from: 'Profile' } })"
+        @tap="openPage('privacy', activeTab, { props: { from: 'Profile' } })"
       />
     </Panel>
     <Label

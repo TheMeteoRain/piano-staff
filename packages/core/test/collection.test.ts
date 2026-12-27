@@ -11,6 +11,7 @@ import {
   scoreCount,
   starredCollections,
   holds,
+  changedCollection,
   newCollection,
   newPiece,
   stageCounts,
@@ -30,6 +31,19 @@ describe('newCollection', () => {
       pieceIds: ['a', 'b'],
       deleted: false,
     })
+  })
+})
+
+describe('changedCollection', () => {
+  it('keeps when each piece was put in; one put back counts from then', () => {
+    const [mon, tue, wed] = [1, 2, 3].map((d) => new Date(`2026-06-0${d}T10:00:00Z`)) as [Date, Date, Date]
+    const made = newCollection('Duets', ['a', 'b'], mon)
+    const more = changedCollection(made, { pieceIds: ['c', 'b', 'a'] }, tue)
+    expect(more.addedAt).toEqual({ a: mon.toISOString(), b: mon.toISOString(), c: tue.toISOString() })
+    const less = changedCollection(more, { pieceIds: ['b'] }, tue)
+    expect(less.addedAt).toEqual({ b: mon.toISOString() })
+    expect(changedCollection(less, { pieceIds: ['b', 'a'] }, wed).addedAt.a).toBe(wed.toISOString())
+    expect(changedCollection(more, { name: ' Trios ' }, wed)).toMatchObject({ name: 'Trios', addedAt: more.addedAt })
   })
 })
 

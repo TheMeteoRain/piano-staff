@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Phone tab bar: the four places over the home indicator, as on web.
 // Collections opens its sheet over the page (the starred collections, All
-// collections, New collection…), or its page while there are none, and looks
+// collections, New collection…), or its page with none starred, and looks
 // current while the Collections tab shows.
 import { ref } from 'nativescript-vue'
+import { starredCollections } from '@piano-staff/core'
 import { useCollections } from '@/features/collections'
 import { Icon } from '@/shared/ui/icon'
 import { TABS, type Tab } from '../model/tabs'
@@ -15,7 +16,7 @@ const emit = defineEmits<{ select: [id: Tab['id']] }>()
 const sheet = ref(false)
 const { list: collections } = useCollections()
 const tap = (id: Tab['id']) =>
-  id === 'collections' && collections.value.length > 0
+  id === 'collections' && starredCollections(collections.value).length > 0
     ? (sheet.value = true) : emit('select', id)
 </script>
 

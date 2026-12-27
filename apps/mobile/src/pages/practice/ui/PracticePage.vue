@@ -79,6 +79,8 @@ const props = defineProps<{
   pieceId: string
   /** the tab's frame the page opened in, for going back */
   frame: string
+  /** the collection it was opened from */
+  collectionId?: string
 }>()
 
 // the controls leave this long after the last sign of the learner; tests may
@@ -108,7 +110,7 @@ const {
   open,
   gestured,
   playheadMoved,
-} = usePracticeSession()
+} = usePracticeSession(props.collectionId)
 const { themeDark, whitePaper } = useNotationPaper()
 const barNumbers = usePreference('barNumbers')
 
@@ -371,7 +373,7 @@ async function editHere() {
   more.value = false
   await rest()
   openPage('editor', props.frame, {
-    props: { pieceId: piece.value.id, frame: props.frame, measure: bar.value?.label },
+    props: { pieceId: piece.value.id, frame: props.frame, measure: bar.value?.label, fromPractice: true },
   })
 }
 /** Back from the editor: the score as saved there. */

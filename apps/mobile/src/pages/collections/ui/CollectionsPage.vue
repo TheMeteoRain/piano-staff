@@ -22,6 +22,7 @@ import {
   StarButton,
   useCollections,
 } from '@/features/collections'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import { activeTab } from '@/shared/lib/navigation'
@@ -78,11 +79,12 @@ const summary = computed(() => collectionsSummary(collections.value.length))
     <GridLayout>
       <ScrollView>
         <StackLayout class="collections">
-          <GridLayout columns="*, auto" rows="auto">
+          <GridLayout columns="*, auto, auto" rows="auto">
             <ScreenTitle text="Collections" col="0" verticalAlignment="center" />
+            <ProfileButton col="1" />
             <GridLayout
               v-if="collections.length > 0"
-              col="1"
+              col="2"
               :class="['collections-new', { pressed: newPressed }]"
               accessible="true"
               accessibilityRole="button"

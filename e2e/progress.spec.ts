@@ -150,6 +150,7 @@ test('a day’s minutes include the time pieces were played', async ({
       progress: 0,
       loop: null,
       playedMs: { '2026-10-23': 8 * 60_000 },
+      playedIn: {},
       createdAt: at,
       updatedAt: at,
       deleted: false,

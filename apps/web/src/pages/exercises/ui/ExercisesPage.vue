@@ -13,6 +13,7 @@ import {
   weakestDrill,
   type DrillResult,
 } from '@piano-staff/core'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import DrillTile from './DrillTile.vue'
 import SheetTile from './SheetTile.vue'
@@ -36,7 +37,10 @@ const suggested = computed(() => weakestDrill(results.value))
 <template>
   <div class="flex flex-col pb-4">
     <header>
-      <h1 class="text-display">Exercises</h1>
+      <div class="flex items-center justify-between gap-3">
+        <h1 class="text-display">Exercises</h1>
+        <ProfileButton />
+      </div>
       <p class="mt-2 text-body text-balance text-ink-2">{{ summary }}</p>
     </header>
 

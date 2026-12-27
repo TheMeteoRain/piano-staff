@@ -132,7 +132,7 @@ appId: fi.akash.piano.mobile
     visible: '2 scores'
     timeout: 30000
 - tapOn: 'Backlog 2'
-- assertVisible: 'Scheiden, Johannes Brahms, Added today, Private'
+- assertVisible: 'Scheiden, Johannes Brahms, Added today, Easy, Private'
 
 # a piece's sheet moves it to Learning, with a toast that undoes it
 - tapOn: 'More for Scheiden'
@@ -163,7 +163,7 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Search yours and shared'
 - inputText: 'd minor'
 - hideKeyboard
-- assertVisible: 'Scheiden, Johannes Brahms, Backlog, Private, .*D minor'
+- assertVisible: 'Scheiden, Johannes Brahms, Backlog, Easy, Private, .*D minor'
 - assertVisible: '1 of 2 scores'
 - tapOn: 'Clear search'
 
@@ -216,9 +216,10 @@ appId: fi.akash.piano.mobile
 - assertNotVisible: '1 selected'
 
 # the other looks
-- tapOn: 'Pages'
-- waitForAnimationToEnd
 - takeScreenshot: library-pages
+- tapOn: 'First lines'
+- waitForAnimationToEnd
+- takeScreenshot: library-lines
 - tapOn: 'Names'
 - waitForAnimationToEnd
 - takeScreenshot: library-names

@@ -127,13 +127,15 @@ function open({ piece, measure, dark, midi, preferences }: PhoneStart) {
     routes: [
       { path: '/edit/:piece', name: 'edit-piece', component: EditorPage, meta: { fullscreen: true } },
       { path: '/', name: 'library', component: EditorPage },
+      { path: '/practice/:piece', name: 'practice-piece', component: EditorPage },
       { path: '/:rest(.*)*', component: EditorPage },
     ],
   })
   // anywhere else is a screen of the phone's own
   router.beforeEach((to) => {
     if (to.name === 'edit-piece') return true
-    void call('editor', 'leave')
+    if (to.name === 'practice-piece') void call('editor', 'open', to.params.piece)
+    else void call('editor', 'leave')
     return false
   })
   const app = createApp(PhoneShell)

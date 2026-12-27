@@ -61,8 +61,10 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     notVisible: 'Undo'
     timeout: 25000
+# (none starred: the tab opens its page)
 - tapOn: 'Collections'
 - waitForAnimationToEnd
+- assertNotVisible: 'All collections, 1'
 - assertVisible: '1 collection · a score can be in several'
 - assertVisible: 'Recital in May, 1 score'
 - takeScreenshot: collections

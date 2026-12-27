@@ -33,9 +33,9 @@ const look = defineModel<BrowseLook>({ required: true })
         class="tools-filters-text tools-filters-label"
       />
     </GridLayout>
-    <StackLayout
+    <GridLayout
       col="1"
-      orientation="horizontal"
+      columns="*, auto"
       class="tools-sort"
       accessible="true"
       accessibilityRole="button"
@@ -43,8 +43,8 @@ const look = defineModel<BrowseLook>({ required: true })
       @tap="emit('sort')"
     >
       <Label :text="sort" class="tools-sort-label" />
-      <Icon name="chevron-down" :size="14" class="tools-sort-glyph" />
-    </StackLayout>
+      <Icon col="1" name="chevron-down" :size="14" class="tools-sort-glyph" />
+    </GridLayout>
     <SegmentedControl
       v-model="look"
       col="2"
@@ -81,10 +81,13 @@ const look = defineModel<BrowseLook>({ required: true })
 }
 .tools-sort {
   height: 44;
-  margin: 0 12;
-  horizontal-align: right;
+  margin: 0 8;
 }
+/* on a narrow phone it shortens, so the switch stays whole */
 .tools-sort-label {
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   vertical-align: center;
   font-family: Figtree-SemiBold;
   font-size: 13;

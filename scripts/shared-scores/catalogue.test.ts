@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { alike, cleanTitle, dates, fingerprint, group, level, setTitle, versionName, type Entry } from './catalogue'
+import { level } from '../../packages/core/src/level'
+import { alike, cleanTitle, dates, fingerprint, group, setTitle, versionName, type Entry } from './catalogue'
 
 const tune = Array.from({ length: 40 }, (_, i) => ((i * 7) % 11) - 5)
 const other = Array.from({ length: 40 }, (_, i) => ((i * 5) % 13) - 6)

@@ -43,5 +43,6 @@ date; that alone tells nobody anything, as the fingerprint has to differ too. Th
 `fflate` packs the same way: after upgrading it, check that `scores.<hash>.bin`
 keeps its name, or every score counts as updated.
 
-Levels are estimated from the notes (`level` in `catalogue.ts`): right or one
+Levels are estimated from the notes (`packages/core/src/level.ts`, which
+the learner's own scores use too): right or one
 off for 70 of the 73 well-known pieces they were fitted to.

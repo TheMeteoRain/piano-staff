@@ -113,7 +113,7 @@ export function useShared(facets: () => Facets = () => ({})) {
     pieceOf: (id: string) => byVersion.value.get(guestOf(id) ?? ''),
     /** the learner's own piece that came from this one */
     ownOf,
-    /** at the end of its line: how hard its scores are */
+    /** its tag: how hard its scores are */
     levels: (piece: SharedPiece) => levelRange(choicesOf(piece)),
     /** under its title in the player bar */
     line: (piece: SharedPiece) =>

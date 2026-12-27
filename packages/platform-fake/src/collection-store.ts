@@ -1,4 +1,5 @@
 import {
+  changedCollection,
   changeTime,
   collectionNamed,
   collectionToKeep,
@@ -29,20 +30,13 @@ export function memoryCollectionStore(): CollectionStore {
         throw new NameTaken(`There's already a collection called ${name.trim()}`)
       return save(newCollection(name, pieceIds))
     },
-    async update(id: string, { name, pieceIds, starred }: CollectionChanges) {
+    async update(id: string, changes: CollectionChanges) {
       const collection = collections.get(id)
       if (!collection || collection.deleted) throw new Error(`No collection ${id}`)
+      const { name } = changes
       if (name !== undefined && collectionNamed(live(), name, id))
         throw new NameTaken(`There's already a collection called ${name.trim()}`)
-      return save({
-        ...collection,
-        ...(name !== undefined && { name: name.trim() }),
-        ...(pieceIds && { pieceIds: [...new Set(pieceIds)] }),
-        ...(starred !== undefined && {
-          starredAt: starred ? (collection.starredAt ?? new Date().toISOString()) : null,
-        }),
-        updatedAt: new Date().toISOString(),
-      })
+      return save(changedCollection(collection, changes))
     },
     async remove(id: string) {
       const collection = collections.get(id)

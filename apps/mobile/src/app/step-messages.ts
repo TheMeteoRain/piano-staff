@@ -25,9 +25,9 @@ import { libraryChanges } from '@/shared/lib/library-changes'
 import { modalsOpen } from '@/shared/lib/modal'
 import {
   activeTab,
-  backToRoot,
   fullScreen,
   openPage,
+  showTab,
   taskIn,
 } from '@/shared/lib/navigation'
 
@@ -76,12 +76,11 @@ export function useStepMessages() {
   function see(group: FirstStepGroup['id']) {
     toast.value = undefined
     askedSteps.value = group
+    if (profileShown.value) return
     // what is open in another tab closes, as its tab bar comes back
-    if (fullScreen.value && activeTab.value !== 'library')
-      backToRoot(activeTab.value)
+    if (activeTab.value !== 'library') showTab('library')
     fullScreen.value = false
-    activeTab.value = 'library'
-    if (!profileShown.value) openPage('profile', 'library')
+    openPage('profile', 'library')
   }
   let shown = 0
   const show = (done: NonNullable<ReturnType<typeof completedSteps>>) =>

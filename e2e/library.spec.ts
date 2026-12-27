@@ -128,7 +128,8 @@ test('imports scores, lists them with title and composer, and searches', async (
   await expect(page.locator('select').filter({ visible: true })).toHaveValue(
     'practised',
   )
-  // the first line of the piece is engraved notation
+  // as first lines, the piece's is engraved notation
+  await page.getByRole('radio', { name: 'First lines' }).click()
   await expect(pieces.locator('svg .note').first()).toBeAttached({
     timeout: 30_000,
   })
@@ -374,6 +375,18 @@ test('phone width imports from the header and shows rows', async ({ page }) => {
   )
 })
 
+test('a narrow phone shows the whole header and the whole view switch', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 })
+  await page.goto('/')
+  await importFixture(page, 'brahms-op19-2-scheiden-und-meiden.mxl')
+  const box = async (at: ReturnType<Page['locator']>) => (await at.boundingBox())!
+  const shared = await box(page.getByRole('link', { name: 'Shared', exact: true }))
+  const profile = await box(page.getByRole('link', { name: 'Profile' }).first())
+  expect(shared.x + shared.width).toBeLessThanOrEqual(profile.x)
+  const names = await box(page.getByRole('radio', { name: 'Names' }))
+  expect(names.x + names.width).toBeLessThanOrEqual(360 - 16)
+})
+
 /** Practice records for stored pieces, by title: where each was left and
  * when, as practising saves them. */
 async function seedPractice(
@@ -408,6 +421,7 @@ async function seedPractice(
         progress: 0.25,
         loop: r.loop ?? null,
         playedMs: {},
+        playedIn: {},
         createdAt: at,
         updatedAt: at,
         deleted: false,
@@ -442,6 +456,18 @@ test('the player bar shows what the score states: composer, key, time and tempo'
   await expect(player(page)).toContainText('measures · D minor · 3/4 · 80 bpm')
 })
 
+test('an imported score gets a level from its notes, to filter by', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 820 })
+  await page.goto('/')
+  await importFixture(page, 'brahms-op19-2-scheiden-und-meiden.mxl')
+  await page.getByRole('button', { name: 'Level', exact: true }).click()
+  const level = page.getByRole('option', { name: /^(Beginner|Easy|Medium|Hard|Expert)/ })
+  await expect(level).toHaveCount(1)
+  await level.click()
+  await expect(level).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('list', { name: 'Scores', exact: true })).toContainText('Scheiden und Meiden')
+})
+
 test('a practised piece says where it was left, and Open takes the learner there', async ({
   page,
 }) => {
@@ -453,7 +479,7 @@ test('a practised piece says where it was left, and Open takes the learner there
   await page.reload()
   // the last practised comes first, with the day
   const pieces = page.getByRole('list', { name: 'Scores', exact: true }).getByRole('listitem')
-  await expect(pieces).toHaveText([/Scheiden und Meiden\s*Today/, /Wenn ich/])
+  await expect(pieces).toHaveText([/Scheiden und Meiden.*Today/, /Wenn ich/])
   await pieces.nth(1).getByRole('button', { name: /^Wenn ich/ }).click()
   await expect(player(page).getByRole('button', { name: 'Open', exact: true })).toBeVisible()
   await pieces.first().getByRole('button', { name: /^Scheiden/ }).click()

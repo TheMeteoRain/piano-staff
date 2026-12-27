@@ -6,8 +6,9 @@
 // jiti read.ts <list.json> <out.jsonl> <shard> <shards>
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { demands } from '../../packages/core/src/level'
 import { loadScore } from '../../packages/engine/src/index'
-import { demands, minorOrMajor, opening, tune } from './facts'
+import { minorOrMajor, opening, tune } from './facts'
 
 const require = createRequire(new URL('../../packages/platform-web/package.json', import.meta.url))
 const { unzipSync } = require('fflate')
@@ -53,7 +54,7 @@ for (const [i, { id, path }] of files.entries()) {
         notes: notes.length,
         durationMs,
         parts: score.parts.join(' '),
-        demands: demands(score),
+        demands: demands(notes, new Set(measures.map((m) => m.id)).size),
         tune: tune(notes),
         opening: start,
       })}\n`,

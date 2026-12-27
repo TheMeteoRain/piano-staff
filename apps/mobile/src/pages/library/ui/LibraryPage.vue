@@ -55,7 +55,6 @@ import {
   find,
   findable,
   holds,
-  initials,
   librarySummary,
   libraryView,
   practisedLabel,
@@ -113,6 +112,7 @@ import {
   useScoreUpdate,
   useShared,
 } from '@/widgets/browse'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { countText } from '@/shared/lib/count'
 import { libraryChanges } from '@/shared/lib/library-changes'
@@ -153,7 +153,6 @@ const props = withDefaults(
 
 const { scores, practice, preferences, exporter, photoReader } = useAdapters()
 const { deletePieces, deleteCollection: deleteOpenCollection } = useDelete()
-const profileName = usePreference('profileName')
 const importer = ref<{
   choose(): void
   chooseFile(): Promise<void>
@@ -703,13 +702,15 @@ const press = (piece: Piece) =>
   choosing.value ? toggle(piece) : pick(piece)
 function practise(piece: Piece) {
   openPage('practice', props.frame, {
-    props: { pieceId: piece.id, frame: props.frame },
+    props: { pieceId: piece.id, frame: props.frame, collectionId: props.collectionId },
   })
 }
 /** Opens a score, or `new`, in the editor. */
 function edit(pieceId: string) {
   openPage('editor', props.frame, {
-    props: { pieceId, frame: props.frame },
+    props: { pieceId, frame: props.frame, collectionId: props.collectionId },
+    // practice, opened from it, goes back here
+    passing: true,
   })
 }
 /** Write a new score; an empty library first hears of importing one. */
@@ -773,11 +774,6 @@ async function deleteCollection() {
   if (c) await deleteOpenCollection(c)
 }
 
-function openProfile() {
-  // Profile and Settings are pages of the Library tab
-  activeTab.value = 'library'
-  openPage('profile', 'library')
-}
 const choose = () => importer.value?.choose()
 </script>
 
@@ -830,20 +826,7 @@ const choose = () => importer.value?.choose()
               @tap="endChoosing"
             />
             <StackLayout v-else col="1" orientation="horizontal">
-              <!-- Profile (and Settings inside it) is reached from here -->
-              <StackLayout
-                class="avatar-button"
-                accessibilityLabel="Profile"
-                accessibilityRole="button"
-                @tap="openProfile"
-              >
-                <Label
-                  v-if="initials(profileName)"
-                  :text="initials(profileName)"
-                  class="avatar-initials-button"
-                />
-                <Icon v-else name="user-round" :size="20" class="avatar-icon" />
-              </StackLayout>
+              <ProfileButton />
               <GridLayout
                 :class="collection ? 'library-more-box' : 'library-more'"
                 accessible="true"
@@ -1065,7 +1048,8 @@ const choose = () => importer.value?.choose()
                     :piece="shared.guest(piece)"
                     :look="look === 'pages' ? 'lines' : look"
                     :owned="false"
-                    :status="shared.levels(piece)"
+                    status=""
+                    :level="shared.levels(piece)"
                     :versions="shared.choicesOf(piece).length"
                     :words="searched"
                     :width="PAGE_TILE"

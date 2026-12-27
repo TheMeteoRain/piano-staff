@@ -10,7 +10,7 @@ import { DEFAULT_PREFERENCES, pack, unpack, type PreferenceKey } from '@piano-st
 import { useAdapters } from '@/shared/adapters'
 import { editing } from '@/shared/lib/editing'
 import { libraryChanges } from '@/shared/lib/library-changes'
-import { activeTab, fullScreen, goBack, taskIn } from '@/shared/lib/navigation'
+import { activeTab, fullScreen, goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 
 const props = defineProps<{
@@ -18,6 +18,10 @@ const props = defineProps<{
   frame: string
   /** opens at this measure, as written; the first when left out */
   measure?: string
+  /** the practice page is behind it */
+  fromPractice?: boolean
+  /** the collection it was opened from, for practice opened from here */
+  collectionId?: string
 }>()
 
 const { scores, practice, preferences, exporter, midi } = useAdapters()
@@ -53,7 +57,16 @@ const PORTS: Record<string, Record<string, (...args: never[]) => unknown>> = {
     },
     stop: () => midi.stop(),
   },
-  editor: { leave: () => goBack(props.frame) },
+  editor: {
+    leave: () => goBack(props.frame),
+    // a score edited from practice is open there already
+    open: (pieceId: string) =>
+      props.fromPractice
+        ? goBack(props.frame)
+        : openPage('practice', props.frame, {
+            props: { pieceId, frame: props.frame, collectionId: props.collectionId },
+          }),
+  },
 }
 
 async function onCall(e: {

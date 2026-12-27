@@ -95,7 +95,6 @@ appId: fi.akash.piano.mobile
 - tapOn:
     id: 'tab-collections'
 - waitForAnimationToEnd
-- tapOn: 'All collections, 1'
 - waitForAnimationToEnd
 - tapOn: 'Recital in May, 1 score'
 - waitForAnimationToEnd

@@ -30,7 +30,8 @@ export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
  * Library opens the same way (openShared) and saves nothing until it is
  * added (keepAs), which then keeps this visit.
  */
-export function usePracticeSession() {
+/** `openedFrom` is the id of the collection the piece was opened from. */
+export function usePracticeSession(openedFrom?: string) {
   const {
     scores,
     notation,
@@ -174,6 +175,7 @@ export function usePracticeSession() {
       record,
       new Date(now),
       playedMs,
+      openedFrom,
     )
     await records.save(record)
   }

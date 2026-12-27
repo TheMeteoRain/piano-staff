@@ -20,14 +20,15 @@ import {
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
 import { useAccountUser } from '@/shared/lib/account'
+import { TABS } from '@/widgets/app-nav'
 import { profileShown, tried } from '@/shared/lib/first-steps'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import {
   activeTab,
-  backToRoot,
   fullScreen,
   goBack,
   openPage,
+  showTab,
 } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
 import { Avatar } from '@/shared/ui/avatar'
@@ -96,10 +97,11 @@ const stats = computed(() => {
   ]
 })
 
-// Progress is a tab: it shows there, and Profile leaves the Library's stack
+// the place Profile was opened from
+const from = TABS.find((t) => t.id === activeTab.value)!.label
+// Progress is a tab: it shows there, and Profile closes
 function openProgress() {
-  backToRoot('library')
-  activeTab.value = 'progress'
+  showTab('progress')
 }
 
 const editing = ref(false)
@@ -122,7 +124,7 @@ function save() {
     @navigatedFrom="profileShown = false"
   >
     <StackLayout>
-      <NavBar back="Library" @back="goBack('library')" />
+      <NavBar :back="from" @back="goBack(activeTab)" />
       <ScrollView @loaded="scroll = ($event as EventData).object as ScrollView">
         <StackLayout class="profile">
           <GridLayout columns="auto, *, auto" class="profile-head">
@@ -194,7 +196,7 @@ function save() {
               accessible="true"
               accessibilityRole="button"
               accessibilityLabel="Settings"
-              @tap="openPage('settings', 'library')"
+              @tap="openPage('settings', activeTab)"
             >
               <StackLayout col="0" verticalAlignment="center">
                 <Label text="Settings" class="profile-row-label" />

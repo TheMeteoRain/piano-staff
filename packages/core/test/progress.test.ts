@@ -83,6 +83,11 @@ it('adds the time pieces were played to each day', () => {
     '2026-10-20': 5 * 60_000,
     '2026-10-23': 13 * 60_000,
   })
+  // time from a collection counts for the piece and for the collection
+  const from = practiceRecord('a', score, state, piece, now, 60_000, 'duets')
+  expect(from.playedMs['2026-10-23']).toBe(14 * 60_000)
+  expect(from.playedIn).toEqual({ duets: { '2026-10-23': 60_000 } })
+  expect(practiceRecord('a', score, state, from, now, 60_000).playedIn).toEqual(from.playedIn)
   const other = practiceRecord('b', score, state, undefined, now, 60_000)
   const days = practiceDays(
     [played('notes-bass', '2026-10-23T09:00:00', 60, [true])],

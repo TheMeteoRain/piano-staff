@@ -85,7 +85,7 @@ test('the pointer shows the note a click adds; Shift-click adds to the chord, ri
   await page.keyboard.press('Control+z')
   await expect(staff(page, 2).locator('g.note')).toHaveCount(4)
   await page.keyboard.press('Control+z')
-  await expect(page.getByTestId('save')).toBeDisabled()
+  await expect(page.getByTestId('open')).toBeVisible()
 })
 
 test('a click selects a note; a drag selects measures, Ctrl every staff, Shift arrows extend', async ({

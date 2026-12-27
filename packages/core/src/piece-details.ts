@@ -4,6 +4,7 @@
 // what is read (DESIGN.md, Import from photos › Piece details).
 import { keyName } from './import-score'
 import { scoreKeys } from './keys'
+import { scoreLevel } from './level'
 import { instrumentName } from './instruments'
 import type { Piece, PieceFacts } from './piece'
 import { corrected, type CorrectKey, type Correction } from './score-edit/correct'
@@ -86,7 +87,8 @@ function arrangerName(xml: string) {
 /** What a MusicXML score states at its start: the arranger's name, the
  * first key and time signatures (as musicXmlDetails reads them), and the
  * first metronome mark in its beat unit, else the first sound tempo in
- * quarters. A beat unit with no note drawn for it counts in quarters. */
+ * quarters. A beat unit with no note drawn for it counts in quarters. Its
+ * level is estimated from the notes. */
 export function scoreFacts(xml: string): PieceFacts {
   const { key, time } = musicXmlDetails(xml)
   const arranger = arrangerName(xml)
@@ -103,12 +105,14 @@ export function scoreFacts(xml: string): PieceFacts {
       : sound > 0
         ? { bpm: Math.round(sound), quarters: 1 }
         : undefined
+  const level = scoreLevel(xml)
   return {
     ...(arranger && { arranger }),
     ...(key && { key }),
     keys: scoreKeys(xml),
     ...(time && { time }),
     ...(tempo && { tempo }),
+    ...(level !== undefined && { level }),
   }
 }
 

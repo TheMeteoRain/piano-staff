@@ -18,7 +18,12 @@ appId: fi.akash.piano.mobile
 - extendedWaitUntil:
     visible: '.* free scores'
     timeout: 30000
+# every level shows without scrolling
+- assertVisible: 'Beginner, .*'
+- assertVisible: 'Expert, .*'
 - assertVisible: 'Baroque, .*'
+- waitForAnimationToEnd
+- takeScreenshot: shared-levels
 
 # a way in gives the list; picking a score offers it in the player bar
 - tapOn: 'Beginner, .*'
@@ -49,7 +54,7 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Done'
 - back
 - back
-- assertVisible: '.*, In library'
+- assertVisible: '.*, In library, (Beginner|Easy|Medium|Hard|Expert).*'
 
 # back goes to the ways in, and then to the Library, where it is now
 - back
@@ -60,7 +65,7 @@ appId: fi.akash.piano.mobile
     timeout: 20000
 - tapOn: 'Library'
 - assertVisible: '1 score'
-- assertVisible: '.*, Backlog, Public'
+- assertVisible: '.*, Backlog, (Beginner|Easy|Medium|Hard|Expert), Public'
 
 # the Library's search finds what isn't in it yet
 - tapOn: 'Search yours and shared'

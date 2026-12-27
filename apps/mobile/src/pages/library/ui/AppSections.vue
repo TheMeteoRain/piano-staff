@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Under the empty library, as on the web phone: what the rest of the app is
 // for, a heading and one card for each place, which opens it.
-import { activeTab, openPage } from '@/shared/lib/navigation'
+import { openPage, showTab } from '@/shared/lib/navigation'
 import { Icon, type IconName } from '@/shared/ui/icon'
 
 const SECTIONS: {
@@ -17,7 +17,7 @@ const SECTIONS: {
     name: 'Exercises',
     about:
       'Short drills for notes, key signatures and chords, with flash cards and sheets to look things up.',
-    open: () => (activeTab.value = 'exercises'),
+    open: () => showTab('exercises'),
   },
   {
     title: 'Track your progress',
@@ -25,7 +25,7 @@ const SECTIONS: {
     name: 'Progress',
     about:
       'Your practice time day by day, your score in each drill and what you miss most.',
-    open: () => (activeTab.value = 'progress'),
+    open: () => showTab('progress'),
   },
   {
     title: 'Organise scores into collections',
@@ -33,7 +33,7 @@ const SECTIONS: {
     name: 'Collections',
     about:
       'Keep scores together, like a recital programme or everything for an exam. A score can be in several collections.',
-    open: () => (activeTab.value = 'collections'),
+    open: () => showTab('collections'),
   },
   {
     title: 'Get to know the app',

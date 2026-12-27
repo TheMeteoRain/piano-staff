@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The Collections tab's sheet, as on the web phone: the starred collections,
 // in the order they were starred, each with how many scores it holds; then
-// All collections (the Collections screen) and New collection…. With none
-// starred, a line says how to keep one here. Picking a row closes the sheet.
+// All collections (the Collections screen) and New collection…. It opens
+// only with a collection starred. Picking a row closes the sheet.
 import { computed, ref, watch } from 'nativescript-vue'
 import {
   collectionPieces,
@@ -17,7 +17,7 @@ import {
   useCollections,
 } from '@/features/collections'
 import { useAdapters } from '@/shared/adapters'
-import { activeTab, backToRoot } from '@/shared/lib/navigation'
+import { showTab } from '@/shared/lib/navigation'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Icon } from '@/shared/ui/icon'
 
@@ -38,8 +38,7 @@ function pick(c: Collection) {
 }
 function all() {
   open.value = false
-  activeTab.value = 'collections'
-  backToRoot('collections')
+  showTab('collections')
 }
 function newCollection() {
   open.value = false
@@ -50,42 +49,34 @@ function newCollection() {
 <template>
   <BottomSheet v-model:open="open" title="Collections">
     <StackLayout>
-      <template v-if="starred.length">
-        <Label text="Starred" class="cs-heading" />
-        <GridLayout
-          v-for="(c, i) in starred"
-          :key="c.id"
-          columns="36, *, auto"
-          :class="['cs-row', { 'cs-divider': i > 0 }]"
-          accessible="true"
-          accessibilityRole="button"
-          :accessibilityLabel="`${c.name}, ${scoreCount(collectionPieces(c, pieces).length)}`"
-          @tap="pick(c)"
-        >
-          <GridLayout col="0" class="cs-tile">
-            <Icon name="bookmark" :size="18" class="cs-tile-glyph" />
-          </GridLayout>
-          <StackLayout col="1" class="cs-text">
-            <Label
-              :text="c.name"
-              textWrap="true"
-              maxLines="2"
-              class="cs-name"
-            />
-            <Label
-              :text="scoreCount(collectionPieces(c, pieces).length)"
-              class="cs-meta"
-            />
-          </StackLayout>
-          <Icon col="2" name="chevron-right" :size="16" class="cs-chevron" />
+      <Label text="Starred" class="cs-heading" />
+      <GridLayout
+        v-for="(c, i) in starred"
+        :key="c.id"
+        columns="36, *, auto"
+        :class="['cs-row', { 'cs-divider': i > 0 }]"
+        accessible="true"
+        accessibilityRole="button"
+        :accessibilityLabel="`${c.name}, ${scoreCount(collectionPieces(c, pieces).length)}`"
+        @tap="pick(c)"
+      >
+        <GridLayout col="0" class="cs-tile">
+          <Icon name="bookmark" :size="18" class="cs-tile-glyph" />
         </GridLayout>
-      </template>
-      <Label
-        v-else
-        text="Star a collection to keep it here"
-        textWrap="true"
-        class="cs-empty"
-      />
+        <StackLayout col="1" class="cs-text">
+          <Label
+            :text="c.name"
+            textWrap="true"
+            maxLines="2"
+            class="cs-name"
+          />
+          <Label
+            :text="scoreCount(collectionPieces(c, pieces).length)"
+            class="cs-meta"
+          />
+        </StackLayout>
+        <Icon col="2" name="chevron-right" :size="16" class="cs-chevron" />
+      </GridLayout>
       <GridLayout
         columns="36, *, auto, auto"
         class="cs-row cs-all"
@@ -160,11 +151,6 @@ function newCollection() {
 .cs-chevron {
   color: var(--ink-2);
   vertical-align: center;
-}
-.cs-empty {
-  padding-bottom: 12;
-  font-size: 14;
-  color: var(--ink-2);
 }
 .cs-all {
   height: 56;

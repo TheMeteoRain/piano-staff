@@ -87,7 +87,7 @@ async function fill(page: Page) {
     const piece = (await all<{ id: string; title: string }>('pieces')).find((p) => p.title === title)!
     const [set] = await all<{ pieceIds: string[] }>('collections')
     const tx = db.transaction('collections', 'readwrite')
-    tx.objectStore('collections').put({ ...set!, pieceIds: [piece.id] })
+    tx.objectStore('collections').put({ ...set!, pieceIds: [piece.id], addedAt: { [piece.id]: piece.createdAt } })
     await new Promise((done) => (tx.oncomplete = done))
     db.close()
     return piece.id
@@ -108,6 +108,7 @@ async function fill(page: Page) {
     progress: 0.5,
     loop: null,
     playedMs: { [at.slice(0, 10)]: 600_000 },
+    playedIn: {},
     createdAt: at,
     updatedAt: at,
     deleted: false,

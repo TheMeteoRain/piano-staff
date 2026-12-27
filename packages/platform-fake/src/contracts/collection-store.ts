@@ -48,6 +48,8 @@ export function collectionStoreContract(
       expect(renamed).toMatchObject({ id: c.id, name: 'B', pieceIds: ['p1'] })
       const filled = await store.update(c.id, { pieceIds: ['p1', 'p2'] })
       expect(filled).toMatchObject({ name: 'B', pieceIds: ['p1', 'p2'] })
+      // when each was put in
+      expect(filled.addedAt).toEqual({ p1: c.createdAt, p2: filled.updatedAt })
       expect(await store.list()).toEqual([filled])
     })
 

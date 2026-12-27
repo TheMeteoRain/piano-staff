@@ -121,7 +121,7 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   notesSheetReach: 14,
   landmarksTreble: 'C4,G4',
   landmarksBass: 'F3,C4',
-  browseLook: 'lines',
+  browseLook: 'pages',
   ownOrder: '',
 }
 

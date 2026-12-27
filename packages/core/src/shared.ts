@@ -1,5 +1,5 @@
 // The free scores in Shared, and what adding one to the Library keeps.
-import { byComposer, byTitle, type Findable, type Version } from './browse'
+import { byComposer, byTitle, levelRange, type Findable, type Version } from './browse'
 import { newPiece, type Piece, type PieceSource } from './piece'
 
 /** One score of a piece in Shared. */
@@ -118,8 +118,8 @@ export function updateOf(piece: Piece, scores: Map<string, SharedScore>): Shared
     : undefined
 }
 
-/** A piece of the learner's as the search and the filters see it. Its level
- * and style are known when it came from Shared. */
+/** A piece of the learner's as the search and the filters see it. Its style
+ * is known when it came from Shared, and its level there comes first. */
 export function findable(
   piece: Piece,
   collections: string[] = [],
@@ -132,7 +132,13 @@ export function findable(
     keys: piece.facts?.keys,
     style: from?.style,
     visibility: [from ? 'Public' : 'Private'],
-    versions: [{ level: from?.level, bars: bars > 0 ? bars : undefined }],
+    versions: [{ level: from?.level ?? piece.facts?.level, bars: bars > 0 ? bars : undefined }],
     also: collections,
   }
+}
+
+/** The tags on a piece in the Library, how hard it is first. */
+export function pieceTags(piece: Piece): string[] {
+  const { versions, visibility = [] } = findable(piece)
+  return [levelRange(versions), ...visibility].filter(Boolean)
 }

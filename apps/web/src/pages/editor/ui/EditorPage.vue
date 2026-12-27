@@ -1297,6 +1297,19 @@ function back() {
   if (window.history.state?.back) router.back()
   else void router.push({ name: 'library' })
 }
+/** Opens the score for practice, where back goes on to where the editor was
+ * opened from; a score edited from practice is already open there. */
+function openScore() {
+  const from = window.history.state?.back as string | undefined
+  const was = from && router.resolve(from)
+  if (was && was.name === 'practice-piece') return back()
+  rec.cancel()
+  void router.replace({
+    name: 'practice-piece',
+    params: { piece: piece.value!.id },
+    query: { from: was && was.name === 'collection' ? was.params.collection : undefined },
+  })
+}
 onBeforeRouteLeave((to) => {
   if (leaving || !unsaved.value) return true
   going = to.fullPath
@@ -1624,6 +1637,7 @@ const sheetOpen = computed({
         :save-line="saveLine"
         :save-failed="saveState === 'failed'"
         :can-save="canSave && !playingIn"
+        :can-open="!!piece && !canSave && !playingIn"
         :saving="saveState === 'saving'"
         :can-undo="canUndo && !playingIn"
         :can-redo="canRedo && !playingIn"
@@ -1633,6 +1647,7 @@ const sheetOpen = computed({
         @back="back"
         @cancel="back"
         @save="saveAndLeave"
+        @open="openScore"
         @undo="session.undo()"
         @redo="session.redo()"
         @listen="session.listen()"

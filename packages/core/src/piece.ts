@@ -32,6 +32,9 @@ export interface PieceFacts {
   keys: string[]
   time?: string
   tempo?: { bpm: number; quarters: number }
+  /** how hard it is to play, an index of LEVELS, estimated from its notes
+   * (scoreLevel); none for a few measures */
+  level?: number
 }
 
 /** A score in the learner's library. Records are never hard-deleted so a sync

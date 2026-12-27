@@ -94,10 +94,10 @@ test('a click in select mode never writes; N turns on note input, then a click a
   await expect(page.getByTestId('ghost-card')).toBeHidden()
   await page.mouse.click(a5.x, a5.y)
   await expect(status(page)).toContainText('Measure 2 · beat 2')
-  await expect(page.getByTestId('save')).toBeDisabled()
+  await expect(page.getByTestId('open')).toBeVisible()
   // letters write nothing either
   await page.keyboard.press('d')
-  await expect(page.getByTestId('save')).toBeDisabled()
+  await expect(page.getByTestId('open')).toBeVisible()
 
   await page.keyboard.press('n')
   await expect(write).toHaveText(/Writing notes/)

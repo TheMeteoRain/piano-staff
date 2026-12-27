@@ -80,6 +80,8 @@
   --color-page-ink: var(--page-ink);
   --color-tag-private: var(--tag-private);
   --color-on-tag-private: var(--on-tag-private);
+  --color-tag-level: var(--tag-level);
+  --color-on-tag-level: var(--on-tag-level);
   --color-hand-left: var(--hand-left);
   --color-on-hand-left: var(--on-hand-left);
   --color-lane-loop: var(--lane-loop);

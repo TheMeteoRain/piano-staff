@@ -78,13 +78,22 @@ test('types notes at the caret, which replace what is there', async ({
   await expect(page.locator('.score-page .just-added')).toHaveCount(2)
 })
 
+test('with nothing to save, Open opens the score, and back there goes to the Library', async ({ page }) => {
+  await openEditor(page)
+  await page.getByTestId('open').click()
+  await expect(page).toHaveURL(/\/practice\//)
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Library')
+})
+
 test('undoes and redoes; Ctrl S saves and Save saves and leaves', async ({
   page,
 }) => {
   await openEditor(page)
   const save = page.getByTestId('save')
   await expect(saveLine(page)).toHaveText('Editing · no changes yet')
-  await expect(save).toBeDisabled()
+  await expect(page.getByTestId('open')).toBeVisible()
+  await expect(save).toHaveCount(0)
   await page.keyboard.press('4')
   await page.keyboard.press('n')
   await page.keyboard.press('d')
@@ -93,12 +102,14 @@ test('undoes and redoes; Ctrl S saves and Save saves and leaves', async ({
   // undoing back to the last save is nothing to save
   await page.keyboard.press('Control+z')
   await expect(rests(page)).toHaveCount(0)
-  await expect(save).toBeDisabled()
+  await expect(page.getByTestId('open')).toBeVisible()
+  await expect(save).toHaveCount(0)
   await page.getByRole('button', { name: 'Redo' }).click()
   await expect(rests(page)).toHaveCount(1)
   await page.keyboard.press('Control+s')
   await expect(saveLine(page)).toHaveText(/^Editing · saved at \d\d:\d\d$/)
-  await expect(save).toBeDisabled()
+  await expect(page.getByTestId('open')).toBeVisible()
+  await expect(save).toHaveCount(0)
   await page.reload()
   await expect(page.getByTestId('caret')).toBeVisible({ timeout: 60_000 })
   await expect(rests(page)).toHaveCount(1)
@@ -199,17 +210,17 @@ test('phone and portrait tablet top bars', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Back to Library' })).toHaveCount(0)
   const listen = page.getByRole('button', { name: 'Listen', exact: true })
   await expect(listen).toHaveText('')
-  for (const control of [listen, page.getByRole('button', { name: 'Undo' }), page.getByTestId('save')])
+  for (const control of [listen, page.getByRole('button', { name: 'Undo' }), page.getByTestId('open')])
     expect((await control.boundingBox())!.height).toBe(44)
   await expect(page.getByRole('group', { name: 'Zoom' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Cancel' })).toHaveText('Cancel')
 
-  // phone: ×, the title, undo, ⋯ and Save; Redo, Listen and Zoom in the menu
+  // phone: ×, the title, undo, ⋯ and Open; Redo, Listen and Zoom in the menu
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByRole('button', { name: 'Redo' })).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Zoom' })).toHaveCount(0)
-  expect((await page.getByTestId('save').boundingBox())!.height).toBe(36)
+  expect((await page.getByTestId('open').boundingBox())!.height).toBe(36)
   await page.keyboard.press('4')
   await page.keyboard.press('n')
   await page.keyboard.press('d')
@@ -521,6 +532,7 @@ test('the practice loop moves with its measures when one before it is deleted', 
       progress: 0.65,
       loop: { from: 4, to: 5, label: '4–5' },
       playedMs: {},
+      playedIn: {},
       createdAt: at,
       updatedAt: at,
       deleted: false,

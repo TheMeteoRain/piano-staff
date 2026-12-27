@@ -1,4 +1,4 @@
-import type { Fact, ReadScore, Visibility } from '@piano-staff/core'
+import type { Fact, ReadScore } from '@piano-staff/core'
 import type { Music } from '@/entities/music'
 
 /** A piece as the browsing lists show it. */
@@ -7,14 +7,14 @@ export interface BrowseItem {
   title: string
   composer: string
   music: Music
-  /** at the end of its line: "Today", "Backlog", "Easy to hard" */
+  /** at the end of its line: "Today", "Backlog", "In library" */
   status: string
   /** the status has a check before it: the learner has it already */
   checked?: boolean
   /** the status is that a newer score is there to take */
   update?: boolean
-  /** in the Library: who can see it (findable) */
-  tags?: Visibility[]
+  /** how hard it is, then in the Library who can see it (pieceTags) */
+  tags: string[]
   /** the names of the collections it is in */
   collections?: string[]
   key?: string

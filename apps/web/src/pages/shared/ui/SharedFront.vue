@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The ways into Shared: the levels, each with a line of music that hard, the
+// The ways into Shared: the levels, each with its note, the
 // styles, the composers with the most well-known pieces, and the pieces most
 // people know. Each says how many pieces it holds. Then where the scores
 // come from.
@@ -11,8 +11,7 @@ import {
   type Facet,
   type SharedPiece,
 } from '@piano-staff/core'
-import { FirstLine, sharedMusic } from '@/entities/music'
-import { useAdapters } from '@/shared/adapters'
+import { MusicGlyph, type MusicSymbol } from '@/shared/ui/music-glyph'
 
 const props = defineProps<{ pieces: SharedPiece[] }>()
 const emit = defineEmits<{
@@ -20,20 +19,11 @@ const emit = defineEmits<{
   composers: []
   see: [piece: SharedPiece]
 }>()
-const { shared } = useAdapters()
 
 const choices = (facet: Facet) => facetChoices(props.pieces, '', {}, facet)
-const levels = computed(() =>
-  choices('level').map((c) => ({
-    ...c,
-    music: sharedMusic(
-      props.pieces
-        .flatMap((p) => p.versions)
-        .find((v) => String(v.level) === c.value)!,
-      { shared },
-    ),
-  })),
-)
+const levels = computed(() => choices('level'))
+// a note for each level, from Beginner: the harder the music, the shorter
+const NOTES: MusicSymbol[] = ['whole', 'half', 'quarter', 'eighth', '16th']
 const styles = computed(() => choices('style'))
 const composers = computed(() => choices('composer'))
 const known = computed(() => {
@@ -56,18 +46,19 @@ const SECTION =
   <div class="mt-4 rounded-card border border-hair bg-card text-body shadow-rest">
     <section :class="SECTION" aria-labelledby="by-level">
       <h2 id="by-level" class="px-2 text-section @rail/shell:px-0">Level</h2>
-      <ul
-        class="-mx-3 grid grid-cols-[repeat(5,128px)] gap-2 overflow-x-auto px-3 [scrollbar-width:none] @rail/shell:mx-0 @rail/shell:grid-cols-5 @rail/shell:px-0"
-      >
+      <ul class="grid grid-cols-5 gap-1 @rail/shell:gap-2">
         <li v-for="level in levels" :key="level.value" class="min-w-0">
           <button
             type="button"
-            class="w-full rounded-control p-2 text-left transition-colors duration-150 pointer-fine:hover:bg-accent-soft"
+            class="flex w-full flex-col items-center rounded-control py-2.5 transition-colors duration-150 pointer-fine:hover:bg-accent-soft"
             @click="emit('narrow', 'level', level.value)"
           >
-            <FirstLine :music="level.music" class="mb-1.5 h-14 [--staff-space:3.6px]" />
-            <span class="block text-title text-ink">{{ level.label }}</span>
-            <span class="block text-meta text-ink-2">{{ level.count.toLocaleString('en') }}</span>
+            <MusicGlyph
+              :symbol="NOTES[Number(level.value)]!"
+              class="mb-2 h-10 w-auto text-accent @rail/shell:h-11"
+            />
+            <span class="text-meta font-semibold text-ink @rail/shell:text-title">{{ level.label }}</span>
+            <span class="text-meta text-ink-2">{{ level.count.toLocaleString('en') }}</span>
           </button>
         </li>
       </ul>

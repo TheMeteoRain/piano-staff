@@ -72,6 +72,22 @@ appId: fi.akash.piano.mobile
     visible: 'More for Scheiden und Meiden'
     timeout: 20000
 
+# with nothing changed Open goes on to practice, and back from there here
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Edit'
+- extendedWaitUntil:
+    visible: 'Editing · no changes yet'
+    timeout: 60000
+- tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Next measure'
+    timeout: 60000
+- back
+- extendedWaitUntil:
+    visible: 'More for Scheiden und Meiden'
+    timeout: 20000
+
 # from practice too, at the measure played; back there the edit shows
 - tapOn: 'Scheiden und Meiden, .*'
 - tapOn: 'Open'

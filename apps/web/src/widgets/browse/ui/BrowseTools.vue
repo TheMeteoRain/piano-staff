@@ -124,22 +124,23 @@ const OUT = 'invisible absolute top-0 left-0'
         Clear filters
       </button>
     </div>
-    <div v-if="offered.length" ref="folded" class="flex w-max gap-2" :class="!fold && OUT" :inert="!fold">
+    <div v-if="offered.length" ref="folded" class="flex w-max shrink-0 gap-2" :class="!fold && OUT" :inert="!fold">
       <!-- one press away also when the others fold; on a phone it is in Filters -->
       <div v-if="offered.includes('visibility')" class="hidden @rail/shell:block">
         <FilterMenu v-model="facets" facet="visibility" :offered="offered" :choices="of" :count="count" @update:open="menuOpen = $event" />
       </div>
       <FilterMenu v-model="facets" :offered="offered" :choices="of" :count="count" @update:open="menuOpen = $event" />
     </div>
-    <div ref="end" class="ms-auto flex shrink-0 items-center gap-2 @rail/shell:gap-3">
+    <!-- on a narrow phone the sort's name shortens, so the switch stays whole -->
+    <div ref="end" class="ms-auto flex min-w-0 items-center @rail/shell:shrink-0 gap-2 @rail/shell:gap-3">
       <label
         v-if="sorts"
-        class="relative inline-flex h-9 items-center text-meta font-semibold text-ink pointer-coarse:h-11"
+        class="relative inline-flex h-9 min-w-0 items-center text-meta font-semibold text-ink pointer-coarse:h-11"
       >
         <span class="sr-only">Sort by</span>
         <select
           v-model="sort"
-          class="h-full cursor-pointer appearance-none rounded-xs bg-transparent pr-5 [field-sizing:content]"
+          class="h-full min-w-0 cursor-pointer appearance-none rounded-xs bg-transparent pr-5 text-ellipsis [field-sizing:content]"
         >
           <option v-for="s in sorts" :key="s.value" :value="s.value">{{ s.label }}</option>
         </select>
@@ -151,7 +152,7 @@ const OUT = 'invisible absolute top-0 left-0'
         icons-only
         wide
         aria-label="Show as"
-        class="pointer-coarse:*:h-[38px]!"
+        class="shrink-0 pointer-coarse:*:h-[38px]!"
         @update:model-value="look = $event as BrowseLook"
       />
     </div>

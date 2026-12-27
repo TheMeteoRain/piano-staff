@@ -6,7 +6,7 @@
 // coordinates; the pointer never lands on it.
 import { computed } from 'vue'
 import type { NoteType } from '@piano-staff/core/score-edit'
-import { FLAG, HEAD, STEM } from './InputGlyph.vue'
+import { FLAG, HEAD, STEM } from '@/shared/ui/music-glyph'
 
 const props = defineProps<{
   /** the notehead's left edge */

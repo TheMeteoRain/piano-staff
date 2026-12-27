@@ -50,3 +50,11 @@ export const taskIn = ref<string>()
 /** The tab showing now. Tab pages stay alive when another tab shows, so a
  * page that must refresh on return watches this. */
 export const activeTab = ref('library')
+
+/** Shows a tab at its first page, as a link to that place does on web: what
+ * was open in the tab left closes, unseen, so it is not there on return. */
+export function showTab(id: string) {
+  const left = activeTab.value
+  activeTab.value = id
+  backToRoot(left)
+}

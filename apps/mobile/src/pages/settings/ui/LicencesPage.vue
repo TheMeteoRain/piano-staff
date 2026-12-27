@@ -5,7 +5,7 @@
 // name with its version under it, and the licence its package declares. The
 // licence texts ship with the app but the page doesn't show them.
 import { onMounted, ref } from 'nativescript-vue'
-import { goBack } from '@/shared/lib/navigation'
+import { activeTab, goBack } from '@/shared/lib/navigation'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { Panel } from '@/shared/ui/panel'
 import { ScreenTitle } from '@/shared/ui/screen-title'
@@ -27,7 +27,7 @@ onMounted(async () => {
 <template>
   <Page actionBarHidden="true">
     <StackLayout>
-      <NavBar back="Settings" @back="goBack('library')" />
+      <NavBar back="Settings" @back="goBack(activeTab)" />
       <ScrollView>
         <StackLayout class="licences">
           <ScreenTitle text="Open-source licences" />

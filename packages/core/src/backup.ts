@@ -436,22 +436,31 @@ export function collectionToKeep(
 
 /** The practice record to save, or undefined when the device's says it all:
  * the place in the piece is the newer record's, and the time played each day
- * is kept from both, the longer one where both have the day. */
+ * (in all, and from each collection) is kept from both, the longer one where
+ * both have the day. */
 export function practiceToKeep(
   here: PracticeRecord | undefined,
   backup: PracticeRecord,
 ): PracticeRecord | undefined {
   if (!here) return backup
   const base = newer(here, backup) ?? here
-  const playedMs = { ...base.playedMs }
   let more = false
-  for (const other of [here, backup])
-    for (const [day, ms] of Object.entries(other.playedMs))
-      if (ms > (playedMs[day] ?? 0)) {
-        playedMs[day] = ms
+  const longest = (all: Record<string, number>, days: Record<string, number> = {}) => {
+    for (const [day, ms] of Object.entries(days))
+      if (ms > (all[day] ?? 0)) {
+        all[day] = ms
         more = true
       }
-  if (more) return { ...base, playedMs, updatedAt: after(base.updatedAt) }
+    return all
+  }
+  const playedMs = { ...base.playedMs }
+  const playedIn = { ...base.playedIn }
+  for (const other of [here, backup]) {
+    longest(playedMs, other.playedMs)
+    for (const [id, days] of Object.entries(other.playedIn ?? {}))
+      playedIn[id] = longest({ ...playedIn[id] }, days)
+  }
+  if (more) return { ...base, playedMs, playedIn, updatedAt: after(base.updatedAt) }
   return base === here ? undefined : base
 }
 

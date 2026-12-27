@@ -24,6 +24,7 @@ import {
   useBrowse,
   useShared,
 } from '@/widgets/browse'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useWaitShown } from '@/shared/lib/wait-shown'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -107,6 +108,8 @@ function clear() {
 
 <template>
   <div class="flex flex-col" :class="!waiting && (front || status !== 'ready') ? 'min-h-full' : 'h-full'">
+    <!-- phone: Categories goes beside the count, as the title and Profile fill
+         the first line -->
     <header class="mb-4 flex shrink-0 flex-wrap items-center gap-x-3 @sidebar/shell:mb-5">
       <PlaceSwitch place="shared" class="me-auto" />
       <Button
@@ -115,10 +118,11 @@ function clear() {
         size="touch"
         icon="chevron-left"
         label="Categories"
-        class="@sidebar/shell:h-10"
+        class="order-2 mt-1 @rail/shell:order-none @rail/shell:mt-0 @sidebar/shell:h-10"
         @press="categories"
       />
-      <p class="mt-2 basis-full text-body text-ink-2" role="status">{{ summary }}</p>
+      <ProfileButton />
+      <p class="order-1 mt-2 min-w-0 grow basis-1/2 text-body text-ink-2 @rail/shell:basis-full" role="status">{{ summary }}</p>
     </header>
     <EmptyState
       v-if="status === 'failed'"

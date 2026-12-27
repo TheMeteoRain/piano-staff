@@ -8,7 +8,7 @@
 import { computed } from 'nativescript-vue'
 import {
   collectionMark,
-  findable,
+  pieceTags,
   type BrowseLook,
   type Piece,
 } from '@piano-staff/core'
@@ -40,16 +40,19 @@ const props = withDefaults(
     found?: string
     /** the words of the search, marked in its title and composer */
     words?: string[]
+    /** in Shared's list: how hard its scores are */
+    level?: string
     /** in Shared's list: how many scores of it there are */
     versions?: number
   }>(),
-  { selected: undefined, owned: undefined, collections: () => [], found: undefined, words: () => [], versions: undefined },
+  { selected: undefined, owned: undefined, collections: () => [], found: undefined, words: () => [], level: undefined, versions: undefined },
 )
 const emit = defineEmits<{ press: []; listen: [] }>()
 
-// who can see it: Public (taken from Shared) or Private (the learner's own)
+// how hard it is, then in the Library who can see it: Public (taken from
+// Shared) or Private (the learner's own)
 const tags = computed(() =>
-  props.owned === undefined ? (findable(props.piece).visibility ?? []) : [],
+  props.level === undefined ? pieceTags(props.piece) : [props.level].filter(Boolean),
 )
 const choosing = computed(() => props.selected !== undefined)
 const washed = computed(
@@ -107,7 +110,7 @@ const listenGlyph = computed(() =>
               v-for="tag in tags"
               :key="tag"
               :text="tag"
-              :class="['piece-tile-tag', { public: tag === 'Public' }]"
+              :class="['piece-tile-tag', { public: tag === 'Public', private: tag === 'Private' }]"
             />
           </StackLayout>
           <Checkbox v-if="choosing" :checked="!!selected" class="piece-tile-page-box" />
@@ -185,7 +188,7 @@ const listenGlyph = computed(() =>
               v-for="tag in tags"
               :key="tag"
               :text="tag"
-              :class="['piece-tile-tag', { public: tag === 'Public' }]"
+              :class="['piece-tile-tag', { public: tag === 'Public', private: tag === 'Private' }]"
             />
           </StackLayout>
           <StackLayout
@@ -280,6 +283,10 @@ const listenGlyph = computed(() =>
   vertical-align: center;
   font-family: Figtree-SemiBold;
   font-size: 12;
+  color: var(--on-tag-level);
+  background-color: var(--tag-level);
+}
+.piece-tile-tag.private {
   color: var(--on-tag-private);
   background-color: var(--tag-private);
 }
@@ -327,6 +334,10 @@ const listenGlyph = computed(() =>
   horizontal-align: left;
   vertical-align: bottom;
   margin-bottom: 6;
+}
+.piece-tile-page-tags .piece-tile-tag {
+  margin-top: 8;
+  horizontal-align: left;
 }
 .piece-tile-page-box {
   margin: 0 10 10 0;

@@ -13,7 +13,7 @@ import type { BrowseItem } from '../model/item'
 import CollectionMark from './CollectionMark.vue'
 import ListenButton from './ListenButton.vue'
 import MarkedText from './MarkedText.vue'
-import VisibilityTag from './VisibilityTag.vue'
+import PieceTag from './PieceTag.vue'
 
 // `selected` stays undefined when not given (not choosing), not false
 withDefaults(
@@ -79,8 +79,8 @@ const measures = (bars?: string) =>
         <template #composer><MarkedText :text="item.composer" :words="words" /></template>
       </FirstPage>
       <!-- on the page's bottom left corner, a little over its edge -->
-      <div class="pointer-events-none absolute top-2 left-1 flex h-[208px] flex-col items-start justify-end gap-1">
-        <VisibilityTag v-for="tag in item.tags" :key="tag" :tag="tag" class="shadow-rest" />
+      <div class="pointer-events-none absolute top-2 left-1 flex h-[208px] flex-col items-start justify-end gap-2">
+        <PieceTag v-for="tag in item.tags" :key="tag" :tag="tag" class="shadow-rest" />
       </div>
       <p class="flex items-baseline justify-between gap-2.5 px-0.5 pt-2 text-meta text-ink-2">
         <span :class="['flex min-w-0 items-center gap-1 truncate', item.update && 'font-semibold text-accent']">
@@ -129,7 +129,7 @@ const measures = (bars?: string) =>
                 · <mark class="rounded-[2px] bg-accent-soft-solid font-semibold text-accent">{{ item.found }}</mark></template
               >
             </p>
-            <VisibilityTag v-for="tag in item.tags" :key="tag" :tag="tag" />
+            <PieceTag v-for="tag in item.tags" :key="tag" :tag="tag" />
             <CollectionMark
               v-if="item.collections?.length"
               :names="item.collections"
@@ -172,17 +172,25 @@ const measures = (bars?: string) =>
           class="z-[2]"
           @click="emit('press')"
         />
-        <VisibilityTag v-for="tag in item.tags" :key="tag" :tag="tag" />
+        <template v-if="!narrow">
+          <PieceTag v-for="tag in item.tags" :key="tag" :tag="tag" />
+        </template>
       </span>
       <span
         :class="[
-          'truncate text-meta text-ink-2',
+          'flex min-w-0 items-center gap-2.5 text-meta text-ink-2',
           narrow && 'col-start-2 col-end-4 row-start-2',
         ]"
-        ><MarkedText :text="item.composer" :words="words" /><template v-if="item.found">
-          · <mark class="rounded-[2px] bg-accent-soft-solid font-semibold text-accent">{{ item.found }}</mark></template
-        ></span
       >
+        <span class="truncate empty:hidden"
+          ><MarkedText :text="item.composer" :words="words" /><template v-if="item.found">
+            · <mark class="rounded-[2px] bg-accent-soft-solid font-semibold text-accent">{{ item.found }}</mark></template
+          ></span
+        >
+        <template v-if="narrow">
+          <PieceTag v-for="tag in item.tags" :key="tag" :tag="tag" />
+        </template>
+      </span>
       <template v-if="!narrow">
         <span class="truncate text-meta text-ink-2">{{ item.key }}</span>
         <span class="truncate text-meta text-ink-2">{{

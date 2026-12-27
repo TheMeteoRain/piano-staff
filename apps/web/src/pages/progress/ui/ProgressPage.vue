@@ -22,6 +22,7 @@ import {
   type Piece,
   type PracticeRecord,
 } from '@piano-staff/core'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
@@ -66,7 +67,10 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
 
 <template>
   <div class="flex flex-col pb-4">
-    <h1 class="text-display">Progress</h1>
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-display">Progress</h1>
+      <ProfileButton />
+    </div>
     <p class="mt-2 text-body text-ink-2">{{ summary }}</p>
 
     <div

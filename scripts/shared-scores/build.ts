@@ -8,7 +8,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { createRequire } from 'node:module'
 import { fold } from '../../packages/core/src/browse'
 import { scoreKeys } from '../../packages/core/src/keys'
-import { cleanTitle, dates, fingerprint, group, level, setTitle, versionName, type Entry } from './catalogue'
+import { level } from '../../packages/core/src/level'
+import { cleanTitle, dates, fingerprint, group, setTitle, versionName, type Entry } from './catalogue'
 
 const require = createRequire(new URL('../../packages/platform-web/package.json', import.meta.url))
 const { deflateSync, strToU8, unzipSync, zipSync } = require('fflate')

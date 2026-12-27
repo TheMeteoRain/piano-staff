@@ -61,8 +61,8 @@ import {
   fileLetter,
   find,
   findable,
+  pieceTags,
   holds,
-  initials,
   librarySummary,
   matchReason,
   practisedLabel,
@@ -118,6 +118,7 @@ import {
   useShared,
   type BrowseItem,
 } from '@/widgets/browse'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { useGuides } from '@/shared/lib/guides'
 import { libraryChanges } from '@/shared/lib/library-changes'
@@ -143,7 +144,6 @@ import StageSwitch from './StageSwitch.vue'
 
 const { scores, practice, exporter, openedFiles, photoReader } = useAdapters()
 const { deletePieces, deleteCollection: deleteOpenCollection } = useDelete()
-const profileName = usePreference('profileName')
 const router = useRouter()
 const route = useRoute()
 const importer = useTemplateRef('importer')
@@ -290,7 +290,7 @@ const item = (piece: Piece): BrowseItem => ({
   music: pieceMusic(piece, { scores, exporter }),
   status: status(piece),
   update: updates.available(piece),
-  tags: findable(piece).visibility,
+  tags: pieceTags(piece),
   collections: collectionNames(collections.value, piece.id),
   key: piece.facts?.keys[0],
   bars: piece.bars,
@@ -666,7 +666,12 @@ function onPieceMenu(e: MouseEvent, { id }: BrowseItem) {
 }
 
 function practise(piece: Piece) {
-  void router.push({ name: 'practice-piece', params: { piece: piece.id } })
+  void router.push({
+    name: 'practice-piece',
+    params: { piece: piece.id },
+    // the time played counts for the collection too
+    query: { from: collection.value?.id },
+  })
 }
 function edit(piece: Piece) {
   void router.push({ name: 'edit-piece', params: { piece: piece.id } })
@@ -1020,23 +1025,9 @@ const choose = () => importer.value?.choose()
       </div>
       <div
         v-else
-        class="flex items-center gap-3 justify-self-end [grid-area:actions]"
+        class="flex items-center gap-3 max-[389px]:gap-2 justify-self-end [grid-area:actions]"
       >
-        <!-- phone: Profile (and Settings inside it) is reached from here;
-             elsewhere the sidebar has them -->
-        <RouterLink
-          v-if="phone"
-          to="/profile"
-          aria-label="Profile"
-          class="grid size-11 place-items-center rounded-full border border-hair-strong bg-thumb text-ink-2 pointer-fine:hover:bg-card-hover"
-        >
-          <span
-            v-if="initials(profileName)"
-            class="text-[15px] font-bold text-ink"
-            >{{ initials(profileName) }}</span
-          >
-          <Icon v-else name="user-round" :size="20" />
-        </RouterLink>
+        <ProfileButton />
         <!-- one column: in a collection the ⋯ holds the collection's actions -->
         <button
           v-if="collection && phone"

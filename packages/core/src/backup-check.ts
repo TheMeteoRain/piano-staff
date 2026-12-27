@@ -142,6 +142,7 @@ function checkFacts(value: unknown) {
   const f = fields(value)
   check([f.arranger, f.key, f.time].every((v) => orNone(v, isText)))
   check(every(f.keys, isText))
+  check(orNone(f.level, isNumber))
   if (f.tempo === undefined) return
   const tempo = fields(f.tempo)
   check(isNumber(tempo.bpm) && isNumber(tempo.quarters))
@@ -179,6 +180,8 @@ export function checkCollection(value: unknown): Collection {
   const c = value as Collection
   check(isText(c.name) && c.name.trim() !== '')
   check(every(c.pieceIds, isId))
+  const added = fields(c.addedAt)
+  check(c.pieceIds.every((id) => isTime(added[id])))
   check(c.starredAt === null || isTime(c.starredAt))
   return c
 }
@@ -211,7 +214,8 @@ export function checkPractice(value: unknown): PracticeRecord {
     const loop = fields(r.loop)
     check(isCount(loop.from) && isCount(loop.to) && isText(loop.label))
   }
-  for (const [day, ms] of Object.entries(fields(r.playedMs)))
-    check(/^\d{4}-\d\d-\d\d$/.test(day) && isNumber(ms))
+  for (const days of [r.playedMs, ...Object.values(fields(r.playedIn))])
+    for (const [day, ms] of Object.entries(fields(days)))
+      check(/^\d{4}-\d\d-\d\d$/.test(day) && isNumber(ms))
   return value as PracticeRecord
 }

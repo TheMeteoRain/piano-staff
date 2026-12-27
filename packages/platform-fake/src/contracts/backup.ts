@@ -45,6 +45,7 @@ const practised = (
     progress: 0.25,
     loop: { from: 1, to: 2, label: 'Measures 1–2' },
     playedMs,
+    playedIn: {},
     createdAt: at,
     updatedAt: at,
     deleted: false,
@@ -233,6 +234,7 @@ export function backupContract(name: string, make: () => LearnerData) {
       await to.practice.save({
         ...practised(a.id, 2, { '2026-01-01': 30_000, '2026-01-02': 5000 }),
         bar: '9',
+        playedIn: { duets: { '2026-01-02': 5000 } },
       })
       const backup = await backupOf(from)
       await restoreBackup(backup, to)
@@ -240,6 +242,7 @@ export function backupContract(name: string, make: () => LearnerData) {
       expect(kept).toMatchObject({
         bar: '9',
         playedMs: { '2026-01-01': 60_000, '2026-01-02': 5000 },
+        playedIn: { duets: { '2026-01-02': 5000 } },
       })
       expect((await restoreBackup(backup, to)).progress).toBe(0)
       expect(await to.practice.get(a.id)).toEqual(kept)

@@ -120,7 +120,7 @@ const {
   keepAs,
   correct,
   save,
-} = usePracticeSession()
+} = usePracticeSession(route.query.from?.toString())
 /** what is open: the learner's piece, or one of Shared */
 const named = computed(() => piece.value ?? guest.value?.piece)
 const { add, adding, failed: addFailed } = useAddShared()

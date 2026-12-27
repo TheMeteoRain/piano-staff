@@ -1,10 +1,16 @@
+<script lang="ts">
+// the place Profile was opened from, kept while Settings shows
+let from = { label: 'Library', to: '/' }
+</script>
+
 <script setup lang="ts">
 // Profile: the learner's profile (a name and its initials, or the generic
 // person avatar; the name syncs with an account) through the Preferences port, practice over
 // the last 14 days from drill results and pieces' practice records (time,
 // days, the current streak and drill rounds), the first steps, the sync account where there
 // is one, and Settings. On phone this
-// is also where Settings is reached, under a back link to the Library.
+// is also where Settings is reached, under a back link to the place it was
+// opened from.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -17,6 +23,7 @@ import {
   type DrillResult,
   type PracticeRecord,
 } from '@piano-staff/core'
+import { MAIN_ITEMS } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { usePreference } from '@/shared/lib/preferences'
@@ -32,6 +39,14 @@ const { account, drillResults, practice, preferences } = useAdapters()
 const user = ref<AccountUser | null>(account?.user() ?? null)
 onUnmounted(account?.watch((next) => (user.value = next)) ?? (() => {}))
 const onPhone = useOnPhone()
+// the page before this one, as vue-router keeps it
+const before = String(history.state?.back ?? '/')
+if (!before.startsWith('/settings')) {
+  const place = MAIN_ITEMS.find((i) => i.to !== '/' && before.startsWith(i.to))
+  if (before.startsWith('/shared')) from = { label: 'Shared', to: before }
+  else if (place?.to === '/collections') from = { label: place.label, to: before }
+  else from = place ?? { label: 'Library', to: '/' }
+}
 const name = usePreference('profileName')
 const results = ref<DrillResult[]>([])
 const records = ref<PracticeRecord[]>([])
@@ -87,13 +102,13 @@ function save() {
 
 <template>
   <div class="flex max-w-[660px] flex-col pb-4">
-    <!-- phone: Profile is reached from the Library -->
+    <!-- phone: back to the place Profile was opened from -->
     <RouterLink
       v-if="onPhone"
-      to="/"
+      :to="from.to"
       class="-ml-2 flex h-11 w-fit items-center gap-0.5 rounded-control pr-2 text-[17px] text-accent"
     >
-      <Icon name="chevron-left" :size="22" />Library
+      <Icon name="chevron-left" :size="22" />{{ from.label }}
     </RouterLink>
 
     <header class="flex items-center gap-3 @rail/shell:gap-[18px]">

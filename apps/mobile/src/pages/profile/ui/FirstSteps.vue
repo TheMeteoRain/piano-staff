@@ -18,7 +18,7 @@ import {
 import { openCollection } from '@/features/collections'
 import { useAdapters } from '@/shared/adapters'
 import { askedSteps } from '@/shared/lib/first-steps'
-import { activeTab, backToRoot, openPage } from '@/shared/lib/navigation'
+import { activeTab, openPage, showTab } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
@@ -87,10 +87,6 @@ const ICONS: Record<FirstStepGroup['id'], IconName> = {
   account: 'user-round',
 }
 
-function tab(id: string) {
-  backToRoot('library')
-  activeTab.value = id
-}
 // where a step is done: a score to play is the one being learned, else the
 // newest; a collection to fill is the first one
 const PLAYED = ['play', 'practise-10', 'practise-30', 'practise-60', 'week']
@@ -101,22 +97,24 @@ function go(step: FirstStep) {
     const piece =
       pieces.find((p) => p.stage === 'learning') ??
       [...pieces].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!
-    return openPage('practice', 'library', {
-      props: { pieceId: piece.id, frame: 'library' },
+    return openPage('practice', activeTab.value, {
+      props: { pieceId: piece.id, frame: activeTab.value },
     })
   }
-  if (step.id === 'shared')
+  if (step.id === 'shared') {
+    showTab('library')
     return openPage('shared', 'library', { props: { frame: 'library' } })
+  }
   if (step.id === 'sign-in') return emit('signIn')
   if (step.id === 'midi')
-    return openPage('settings', 'library', { props: { section: 'midi' } })
+    return openPage('settings', activeTab.value, { props: { section: 'midi' } })
   const group = groups.value.find((g) =>
     [...g.basics, ...g.optional].some((s) => s.id === step.id),
   )!.id
-  if (group === 'settings') return openPage('settings', 'library')
-  if (group === 'exercises') return tab('exercises')
-  if (group === 'scores') return tab('library')
-  tab('collections')
+  if (group === 'settings') return openPage('settings', activeTab.value)
+  if (group === 'exercises') return showTab('exercises')
+  if (group === 'scores') return showTab('library')
+  showTab('collections')
   if (step.id !== 'collection' && collections.length)
     openCollection(collections[0]!.id)
 }

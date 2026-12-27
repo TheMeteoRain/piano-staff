@@ -1,5 +1,6 @@
 # The phone shell: the four tabs (Library, Exercises, Progress, Collections),
-# the empty Collections page, and Library -> Profile -> Settings and back.
+# the empty Collections page, Library -> Profile -> Settings and back, Profile
+# from every tab, and a tab showing its own place after Settings was left open.
 # Run with an emulator or device connected: pnpm --filter mobile test:e2e
 appId: fi.akash.piano.mobile
 ---
@@ -31,3 +32,58 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'Profile'
 - back
 - assertVisible: 'Library'
+
+# Settings left for another tab is not there on return
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- assertVisible: 'Search settings'
+- tapOn:
+    id: 'tab-exercises'
+- assertNotVisible: 'Search settings'
+- tapOn:
+    id: 'tab-library'
+- assertVisible: 'Shared'
+- assertNotVisible: 'Search settings'
+# the tab that shows goes to its first page too
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- assertVisible: 'Search settings'
+- tapOn:
+    id: 'tab-library'
+- waitForAnimationToEnd
+- assertVisible: 'Shared'
+- assertNotVisible: 'Search settings'
+
+# Profile from the other places, and back to them
+- tapOn: 'Shared'
+- waitForAnimationToEnd
+- takeScreenshot: profile-shared
+- tapOn: 'Profile'
+- assertVisible: 'Practised'
+- back
+- assertVisible: 'Title, composer, key or style'
+- tapOn:
+    id: 'tab-exercises'
+- waitForAnimationToEnd
+- takeScreenshot: profile-exercises
+- tapOn: 'Profile'
+- assertVisible: 'Practised'
+- takeScreenshot: profile-back
+- back
+- assertVisible: 'Reading music'
+- tapOn:
+    id: 'tab-progress'
+- waitForAnimationToEnd
+- takeScreenshot: profile-progress
+- tapOn: 'Profile'
+- assertVisible: 'Practised'
+- back
+- assertVisible: 'Last 14 days.*'
+- tapOn:
+    id: 'tab-collections'
+- waitForAnimationToEnd
+- takeScreenshot: profile-collections
+- tapOn: 'Profile'
+- assertVisible: 'Practised'
+- back
+- assertVisible: 'No collections yet'

@@ -1,4 +1,5 @@
 import {
+  changedCollection,
   changeTime,
   collectionNamed,
   collectionToKeep,
@@ -35,23 +36,15 @@ export function indexedDbCollectionStore(name = 'musical-sight'): CollectionStor
       await store.put(collection)
       return collection
     },
-    async update(id: string, { name: title, pieceIds, starred }: CollectionChanges) {
+    async update(id: string, changes: CollectionChanges) {
       const store = (await open()).transaction('collections', 'readwrite').store
       const live = (await store.getAll()).filter((c) => !c.deleted)
       const collection = live.find((c) => c.id === id)
       if (!collection) throw new Error(`No collection ${id}`)
+      const { name: title } = changes
       if (title !== undefined && collectionNamed(live, title, id))
         throw taken(title)
-      const at = new Date().toISOString()
-      const updated = {
-        ...collection,
-        ...(title !== undefined && { name: title.trim() }),
-        ...(pieceIds && { pieceIds: [...new Set(pieceIds)] }),
-        ...(starred !== undefined && {
-          starredAt: starred ? (collection.starredAt ?? at) : null,
-        }),
-        updatedAt: at,
-      }
+      const updated = changedCollection(collection, changes)
       await store.put(updated)
       return updated
     },

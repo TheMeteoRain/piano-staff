@@ -16,6 +16,7 @@ import {
   type DrillResult,
 } from '@piano-staff/core'
 import { openTopic } from '@/entities/drill'
+import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { fullScreen, openPage } from '@/shared/lib/navigation'
 import { ScreenTitle } from '@/shared/ui/screen-title'
@@ -68,7 +69,10 @@ const rows = (items: DeckItem[]) =>
     <GridLayout @layoutChanged="onLayout">
       <ScrollView v-if="results && page">
         <StackLayout class="exercises">
-          <ScreenTitle text="Exercises" class="exercises-title" />
+          <GridLayout columns="*, auto" class="exercises-title">
+            <ScreenTitle text="Exercises" verticalAlignment="center" />
+            <ProfileButton col="1" />
+          </GridLayout>
           <Label :text="summary" textWrap="true" class="exercises-summary" />
           <StackLayout
             v-for="section in DECK_TOPICS"

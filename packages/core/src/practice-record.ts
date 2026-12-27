@@ -20,6 +20,9 @@ export interface PracticeRecord {
   /** time spent playing the piece each day, by the day in the device's
    * time zone ("2026-10-25") */
   playedMs: Record<string, number>
+  /** the part of that time it was opened from a collection, by the
+   * collection's id */
+  playedIn: Record<string, Record<string, number>>
   createdAt: string
   updatedAt: string
   deleted: boolean
@@ -33,7 +36,8 @@ export const dayKey = (d: Date) =>
 /** The record of a practice session, updating `previous` when there is one
  * so the record keeps its id. A loop that was on stays the last loop after
  * it is switched off. `playedMs`, the time played since `previous`, is
- * added to today's practice time. */
+ * added to today's practice time, and to that of the collection it was
+ * opened from. */
 export function practiceRecord(
   pieceId: string,
   score: PlaybackScore,
@@ -41,10 +45,13 @@ export function practiceRecord(
   previous?: PracticeRecord,
   now = new Date(),
   playedMs = 0,
+  collectionId?: string,
 ): PracticeRecord {
   const at = now.toISOString()
   const today = dayKey(now)
-  const played = { ...previous?.playedMs }
+  const plus = (days: Record<string, number> = {}) =>
+    playedMs > 0 ? { ...days, [today]: (days[today] ?? 0) + playedMs } : days
+  const playedIn = previous?.playedIn ?? {}
   return {
     id: previous?.id ?? crypto.randomUUID(),
     pieceId,
@@ -59,10 +66,11 @@ export function practiceRecord(
     loop: state.loop
       ? { ...state.loop, label: loopLabel(score, state.loop) }
       : (previous?.loop ?? null),
-    playedMs:
-      playedMs > 0
-        ? { ...played, [today]: (played[today] ?? 0) + playedMs }
-        : played,
+    playedMs: plus(previous?.playedMs),
+    playedIn:
+      collectionId && playedMs > 0
+        ? { ...playedIn, [collectionId]: plus(playedIn[collectionId]) }
+        : playedIn,
     createdAt: previous?.createdAt ?? at,
     updatedAt: at,
     deleted: false,

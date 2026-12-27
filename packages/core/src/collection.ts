@@ -1,4 +1,5 @@
 import type { Piece } from './piece'
+import type { CollectionChanges } from './ports/collection-store'
 
 // Version of the stored collection shape.
 export const COLLECTION_SCHEMA_VERSION = 1
@@ -14,6 +15,8 @@ export interface Collection {
   /** the pieces in it in the learner's order, a new one at the end; a deleted piece's id
    * stays, so it is back in its place when the deletion is undone */
   pieceIds: string[]
+  /** when each of them was put in it, by the piece's id */
+  addedAt: Record<string, string>
   /** when the learner starred it (it then lists under Collections in the
    * sidebar and rail), or null */
   starredAt: string | null
@@ -21,6 +24,34 @@ export interface Collection {
   updatedAt: string
   deleted: boolean
   schemaVersion: number
+}
+
+/** The pieces of a collection with when each was put in: `at` for those
+ * not in it before. One taken out and put back counts from then. */
+function holding(pieceIds: string[], at: string, before?: Collection['addedAt']) {
+  const ids = [...new Set(pieceIds)]
+  return {
+    pieceIds: ids,
+    addedAt: Object.fromEntries(ids.map((id) => [id, before?.[id] ?? at])),
+  }
+}
+
+/** A collection with these changes made to it now. */
+export function changedCollection(
+  collection: Collection,
+  { name, pieceIds, starred }: CollectionChanges,
+  now = new Date(),
+): Collection {
+  const at = now.toISOString()
+  return {
+    ...collection,
+    ...(name !== undefined && { name: name.trim() }),
+    ...(pieceIds && holding(pieceIds, at, collection.addedAt)),
+    ...(starred !== undefined && {
+      starredAt: starred ? (collection.starredAt ?? at) : null,
+    }),
+    updatedAt: at,
+  }
 }
 
 export function newCollection(
@@ -32,7 +63,7 @@ export function newCollection(
   return {
     id: crypto.randomUUID(),
     name: name.trim(),
-    pieceIds: [...new Set(pieceIds)],
+    ...holding(pieceIds, at),
     starredAt: null,
     createdAt: at,
     updatedAt: at,

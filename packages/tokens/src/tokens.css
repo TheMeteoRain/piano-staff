@@ -109,6 +109,8 @@
   --on-tooltip-key: var(--neutral-0);
   --tag-private: var(--field-mint-200);
   --on-tag-private: var(--neutral-800);
+  --tag-level: var(--field-lilac-200);
+  --on-tag-level: var(--neutral-800);
   --hand-left: var(--field-mint-700);
   --on-hand-left: var(--neutral-0);
   --lane-loop: rgba(64,88,208,.06);

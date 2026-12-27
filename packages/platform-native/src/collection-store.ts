@@ -1,4 +1,5 @@
 import {
+  changedCollection,
   changeTime,
   collectionNamed,
   collectionToKeep,
@@ -41,21 +42,13 @@ export function sqlCollectionStore(db: SqlDatabase): CollectionStore {
       if (collectionNamed(await live(), name)) throw taken(name)
       return save(newCollection(name, pieceIds))
     },
-    async update(id: string, { name, pieceIds, starred }: CollectionChanges) {
+    async update(id: string, changes: CollectionChanges) {
       const others = await live()
       const collection = others.find((c) => c.id === id)
       if (!collection) throw new Error(`No collection ${id}`)
+      const { name } = changes
       if (name !== undefined && collectionNamed(others, name, id)) throw taken(name)
-      const at = new Date().toISOString()
-      return save({
-        ...collection,
-        ...(name !== undefined && { name: name.trim() }),
-        ...(pieceIds && { pieceIds: [...new Set(pieceIds)] }),
-        ...(starred !== undefined && {
-          starredAt: starred ? (collection.starredAt ?? at) : null,
-        }),
-        updatedAt: at,
-      })
+      return save(changedCollection(collection, changes))
     },
     async remove(id: string) {
       const collection = (await live()).find((c) => c.id === id)

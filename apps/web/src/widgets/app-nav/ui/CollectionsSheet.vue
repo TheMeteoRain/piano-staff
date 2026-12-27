@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The phone Collections tab's sheet: the starred collections, in the order
 // they were starred, each with how many scores it holds; then All
-// collections (the Collections screen) and New collection…. With none
-// starred, a line says how to keep one here. Picking a row closes the sheet.
+// collections (the Collections screen) and New collection…. It opens only with
+// a collection starred. Picking a row closes the sheet.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -36,36 +36,31 @@ function newCollection() {
 
 <template>
   <BottomSheet v-model:open="open" title="Collections">
-    <template v-if="starred.length">
-      <p class="text-meta font-semibold text-ink-2">Starred</p>
-      <ul class="divide-y divide-hair">
-        <li v-for="c in starred" :key="c.id">
-          <RouterLink
-            :to="{ name: 'collection', params: { collection: c.id } }"
-            class="flex min-h-14 items-center gap-3 rounded-control py-1.5 transition-colors duration-150 active:bg-thumb"
-            @click="open = false"
+    <p class="text-meta font-semibold text-ink-2">Starred</p>
+    <ul class="divide-y divide-hair">
+      <li v-for="c in starred" :key="c.id">
+        <RouterLink
+          :to="{ name: 'collection', params: { collection: c.id } }"
+          class="flex min-h-14 items-center gap-3 rounded-control py-1.5 transition-colors duration-150 active:bg-thumb"
+          @click="open = false"
+        >
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft"
           >
-            <span
-              class="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft"
-            >
-              <Icon name="bookmark" :size="18" class="text-accent" />
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="line-clamp-2 text-title wrap-break-word text-ink">{{
-                c.name
-              }}</span>
-              <span class="block text-meta text-ink-2">{{
-                scoreCount(collectionPieces(c, pieces).length)
-              }}</span>
-            </span>
-            <Icon name="chevron-right" :size="16" class="shrink-0 text-ink-2" />
-          </RouterLink>
-        </li>
-      </ul>
-    </template>
-    <p v-else class="pb-3 text-control text-ink-2">
-      Star a collection to keep it here
-    </p>
+            <Icon name="bookmark" :size="18" class="text-accent" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="line-clamp-2 text-title wrap-break-word text-ink">{{
+              c.name
+            }}</span>
+            <span class="block text-meta text-ink-2">{{
+              scoreCount(collectionPieces(c, pieces).length)
+            }}</span>
+          </span>
+          <Icon name="chevron-right" :size="16" class="shrink-0 text-ink-2" />
+        </RouterLink>
+      </li>
+    </ul>
     <RouterLink
       to="/collections"
       class="flex h-14 items-center gap-3 border-t border-hair transition-colors duration-150 active:bg-thumb"

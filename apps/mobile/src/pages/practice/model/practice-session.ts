@@ -42,7 +42,8 @@ const WAIT_LEAD_MS = 120
  * (the falling view's lead-in measure not). A score of Shared (`guest`) is
  * practised the same; nothing is saved until it is in the Library (keepAs).
  */
-export function usePracticeSession() {
+/** `openedFrom` is the id of the collection the piece was opened from. */
+export function usePracticeSession(openedFrom?: string) {
   const {
     scores,
     shared,
@@ -198,6 +199,7 @@ export function usePracticeSession() {
       record,
       new Date(now),
       playedMs,
+      openedFrom,
     )
     await records.save(record)
   }
