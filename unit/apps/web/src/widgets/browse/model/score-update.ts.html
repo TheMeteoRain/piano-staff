@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/42</span>
+                <span class='fraction'>0/36</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/20</span>
+                <span class='fraction'>0/12</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/37</span>
+                <span class='fraction'>0/31</span>
             </div>
         
             
@@ -143,20 +143,7 @@
 <a name='L78'></a><a href='#L78'>78</a>
 <a name='L79'></a><a href='#L79'>79</a>
 <a name='L80'></a><a href='#L80'>80</a>
-<a name='L81'></a><a href='#L81'>81</a>
-<a name='L82'></a><a href='#L82'>82</a>
-<a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a>
-<a name='L85'></a><a href='#L85'>85</a>
-<a name='L86'></a><a href='#L86'>86</a>
-<a name='L87'></a><a href='#L87'>87</a>
-<a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a>
-<a name='L91'></a><a href='#L91'>91</a>
-<a name='L92'></a><a href='#L92'>92</a>
-<a name='L93'></a><a href='#L93'>93</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L81'></a><a href='#L81'>81</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -211,19 +198,8 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -253,8 +229,7 @@
 import { ref, shallowRef } from 'vue'
 import {
   scoresOf,
-  sha256,
-  sourceOf,
+  takeUpdate,
   updateOf,
   type Piece,
   type SharedScore,
@@ -298,24 +273,13 @@ export function <span class="fstat-no" title="function not covered" >useScoreUpd
 <span class="cstat-no" title="statement not covered" >    updating.value = id</span>
 <span class="cstat-no" title="statement not covered" >    failed.value = undefined</span>
 <span class="cstat-no" title="statement not covered" >    try {</span>
-      const piece = <span class="cstat-no" title="statement not covered" >await scores.get(id)</span>
-      const now = <span class="cstat-no" title="statement not covered" >piece &amp;&amp; updateOf(piece, known.value)</span>
-<span class="cstat-no" title="statement not covered" >      if (!now) <span class="cstat-no" title="statement not covered" >return false</span></span>
-      const edited = <span class="cstat-no" title="statement not covered" >piece.edits &gt; 0 || (await scores.draft(id))?.base === piece.edits</span>
-<span class="cstat-no" title="statement not covered" >      if (edited &amp;&amp; !anyway) {</span>
-<span class="cstat-no" title="statement not covered" >        asking.value = { piece, changed }</span>
+      const taken = <span class="cstat-no" title="statement not covered" >await takeUpdate(id, known.value, { scores, shared }, { anyway })</span>
+<span class="cstat-no" title="statement not covered" >      if (!taken) <span class="cstat-no" title="statement not covered" >return false</span></span>
+<span class="cstat-no" title="statement not covered" >      if ('edited' in taken) {</span>
+<span class="cstat-no" title="statement not covered" >        asking.value = { piece: taken.edited, changed }</span>
 <span class="cstat-no" title="statement not covered" >        return false</span>
       }
-      const { version } = <span class="cstat-no" title="statement not covered" >now</span>
-      const file = <span class="cstat-no" title="statement not covered" >await shared.file(version)</span>
-<span class="cstat-no" title="statement not covered" >      if (!(await sha256(file)).startsWith(version.hash))</span>
-<span class="cstat-no" title="statement not covered" >        throw new Error('Shared sent another file than its list says')</span>
-      const { piece: updated, was } = <span class="cstat-no" title="statement not covered" >await scores.replaceScore(id, {</span>
-        file,
-        patches: [],
-        bars: String(version.bars),
-        source: sourceOf(now),
-      })
+      const { piece: updated, was } = <span class="cstat-no" title="statement not covered" >taken</span>
 <span class="cstat-no" title="statement not covered" >      libraryChanges.value++</span>
 <span class="cstat-no" title="statement not covered" >      changed?.(updated)</span>
 <span class="cstat-no" title="statement not covered" >      offerUndo({</span>
@@ -346,7 +310,7 @@ export function <span class="fstat-no" title="function not covered" >useScoreUpd
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

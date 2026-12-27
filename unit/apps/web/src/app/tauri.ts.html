@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/2</span>
+                <span class='fraction'>0/6</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/4</span>
+                <span class='fraction'>0/10</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/2</span>
+                <span class='fraction'>0/6</span>
             </div>
         
             
@@ -120,7 +120,16 @@
 <a name='L55'></a><a href='#L55'>55</a>
 <a name='L56'></a><a href='#L56'>56</a>
 <a name='L57'></a><a href='#L57'>57</a>
-<a name='L58'></a><a href='#L58'>58</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -147,9 +156,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -194,16 +208,24 @@
   wakeLockKeepAwake,
   workerNotationRenderer,
 } from '@piano-staff/platform-web'
-import { tauriAppUpdates, tauriChoosePlace, tauriMidiInput, tauriOpenedFiles, tauriSaveFile, tauriSystemParts } from '@piano-staff/platform-tauri'
+import { tauriAccount, tauriAppUpdates, tauriChoosePlace, tauriMidiInput, tauriOpenedFiles, tauriSaveFile, tauriSystemParts } from '@piano-staff/platform-tauri'
 import type { Adapters } from '@/shared/adapters'
+import { switchedAccount } from './fake-account'
 import { switchedAppUpdates } from './fake-app-updates'
 import { switchedPhotoReader } from './fake-photo-reader'
 import { switchedScoreExporter } from './fake-score-exporter'
+import { accountSync, maestro } from './signed-in'
 &nbsp;
-// Composition root for the desktop app (built with --mode tauri): MIDI comes
-// and saved files go through the Rust side, every other port uses the web
-// adapters.
+// Composition root for the desktop app (built with --mode tauri): the sign-in
+// is kept, MIDI comes and saved files go through the Rust side, every other
+// port uses the web adapters.
 const notation = <span class="cstat-no" title="statement not covered" >workerNotationRenderer()</span>
+const preferences = <span class="cstat-no" title="statement not covered" >localStoragePreferences()</span>
+&nbsp;
+// the backend; in development through the dev server
+const api = <span class="cstat-no" title="statement not covered" >`${import.meta.env.DEV ? '' : 'https://piano.akash.fi'}/api`</span>
+const fakeAccount = <span class="cstat-no" title="statement not covered" >switchedAccount()</span>
+const account = <span class="cstat-no" title="statement not covered" >fakeAccount ?? tauriAccount()</span>
 &nbsp;
 export const adapters: Adapters = <span class="cstat-no" title="statement not covered" >{</span>
   scores: indexedDbScoreStore(),
@@ -213,17 +235,14 @@ export const adapters: Adapters = <span class="cstat-no" title="statement not co
   readings: indexedDbReadingStore(),
   importDraft: indexedDbImportDraft(),
   data: indexedDbDeviceData(),
-  // the backend; in development through the dev server
-  shared: httpSharedScores(
-    `${import.meta.env.DEV ? '' : 'https://piano.akash.fi'}/api/v1/shared`,
-  ),
+  shared: httpSharedScores(`${api}/v1/shared`),
   notation,
   player: smplrPlayer('/piano/splendid-grand-piano'),
   noteSound: smplrNoteSound('/piano/splendid-grand-piano'),
   midi: tauriMidiInput(),
-  preferences: localStoragePreferences(),
+  preferences,
   keepAwake: wakeLockKeepAwake(),
-  photoReader: switchedPhotoReader(),
+  photoReader: switchedPhotoReader() ?? maestro(api, account),
   pdfRenderer: pdfjsPdfRenderer(),
   exporter: switchedScoreExporter({
     ...browserScoreExporter(notation),
@@ -233,6 +252,8 @@ export const adapters: Adapters = <span class="cstat-no" title="statement not co
   openedFiles: tauriOpenedFiles,
   updates: switchedAppUpdates() ?? tauriAppUpdates(),
   systemParts: tauriSystemParts(),
+  account,
+  sync: fakeAccount ? undefined : accountSync(api, account, preferences),
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -241,7 +262,7 @@ export const adapters: Adapters = <span class="cstat-no" title="statement not co
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

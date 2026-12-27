@@ -890,7 +890,7 @@ import { useOnPhone } from '@/shared/lib/on-phone'
 import { PopoverSheet } from '@/shared/ui/bottom-sheet'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { Icon } from '@/shared/ui/icon'
-import InputGlyph, { type InputSymbol } from './InputGlyph.vue'
+import { MusicGlyph, type MusicSymbol } from '@/shared/ui/music-glyph'
 &nbsp;
 export type InputAction =
   | { kind: 'length'; type: NoteType }
@@ -922,7 +922,7 @@ const LENGTHS = <span class="cstat-no" title="statement not covered" >[</span>
   { type: 'whole', key: '7', name: 'Whole note' },
 ] as const
 const MARKS: {
-  symbol: InputSymbol
+  symbol: MusicSymbol
   key: string
   name: string
   action: InputAction
@@ -932,7 +932,7 @@ const MARKS: {
   { symbol: 'tie', key: 'T', name: 'Tie', action: { kind: 'tie' } },
 ]
 const ACCIDENTALS: {
-  symbol: InputSymbol
+  symbol: MusicSymbol
   key: string
   name: string
   action: InputAction
@@ -995,7 +995,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
           ]"
           data-testid="length-button"
         &gt;
-          &lt;InputGlyph :symbol="chosen.type" /&gt;
+          &lt;MusicGlyph :symbol="chosen.type" /&gt;
           &lt;span class="self-end pb-2 text-[10px] leading-none font-semibold text-ink-2"&gt;{{
             chosen.key
           }}&lt;/span&gt;
@@ -1030,7 +1030,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
           @<span class="fstat-no" title="function not covered" >click=</span>"<span class="cstat-no" title="statement not covered" >pickLength(l.type)"</span>
         &gt;
           &lt;span class="flex items-end gap-0.5"&gt;
-            &lt;InputGlyph :symbol="l.type" /&gt;
+            &lt;MusicGlyph :symbol="l.type" /&gt;
             &lt;span class="pb-1 text-[10px] leading-none font-semibold opacity-70"&gt;{{ l.key }}&lt;/span&gt;
           &lt;/span&gt;
           &lt;span class="text-label font-medium"&gt;{{ l.name }}&lt;/span&gt;
@@ -1050,7 +1050,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
           ]"
           @<span class="fstat-no" title="function not covered" >click=</span>"<span class="cstat-no" title="statement not covered" >emit('act', m.action)"</span>
         &gt;
-          &lt;InputGlyph :symbol="m.symbol" /&gt;
+          &lt;MusicGlyph :symbol="m.symbol" /&gt;
           {{ <span class="cstat-no" title="statement not covered" >m.name }}</span>
         &lt;/button&gt;
       &lt;/div&gt;
@@ -1071,7 +1071,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
         class="flex h-11 min-w-11 shrink-0 items-center gap-1 rounded-control ps-2.5 pe-1 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-[state=open]:bg-accent-soft data-[state=open]:text-accent"
         data-testid="accidental-button"
       &gt;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >        &lt;InputGlyph <span class="cstat-no" title="statement not covered" >s</span>ymbol="sharp" /&gt;<span class="cstat-no" title="statement not covered" ></span></span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >        &lt;MusicGlyph <span class="cstat-no" title="statement not covered" >s</span>ymbol="sharp" /&gt;<span class="cstat-no" title="statement not covered" ></span></span></span>
         &lt;Icon name="chevron-down" :size="14" class="text-ink-2" /&gt;
       &lt;/DropdownMenuTrigger&gt;
 <span class="fstat-no" title="function not covered" >      &lt;DropdownMenuPortal&gt;</span>
@@ -1086,7 +1086,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
             :class="MENU_ITEM"
             @<span class="fstat-no" title="function not covered" >select=</span>"<span class="cstat-no" title="statement not covered" >emit('act', a.action)"</span>
           &gt;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >            &lt;span c</span>lass="grid w-6 place-items-center"&gt;&lt;InputGlyph :symbol="a.symbol" /&gt;&lt;/span&gt;<span class="cstat-no" title="statement not covered" ></span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >            &lt;span c</span>lass="grid w-6 place-items-center"&gt;&lt;MusicGlyph :symbol="a.symbol" /&gt;&lt;/span&gt;<span class="cstat-no" title="statement not covered" ></span></span>
             {{ <span class="cstat-no" title="statement not covered" >a.name }}</span>
           &lt;/DropdownMenuItem&gt;
         &lt;/DropdownMenuContent&gt;<span class="cstat-no" title="statement not covered" ></span>
@@ -1099,7 +1099,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
       :class="[ICON_BUTTON, dotted &amp;&amp; 'bg-accent-soft text-accent']"
       @click="emit('act', { kind: 'dot' })"
     &gt;
-      &lt;InputGlyph <span class="cstat-no" title="statement not covered" >symbol="dot" /&gt;</span>
+      &lt;MusicGlyph <span class="cstat-no" title="statement not covered" >symbol="dot" /&gt;</span>
     &lt;/button&gt;
     &lt;span class="min-w-0 flex-1" aria-hidden="true" /&gt;
     &lt;slot /&gt;
@@ -1154,7 +1154,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
       :data-testid="`length-${l.type}`"
       @click="emit('act', { kind: 'length', type: l.type })"
     &gt;
-      &lt;InputGlyph :symbol="l.type" /&gt;
+      &lt;MusicGlyph :symbol="l.type" /&gt;
       &lt;span
         :class="[
           'input-key-hint',
@@ -1180,7 +1180,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
       ]"
       @click="emit('act', m.action)"
     &gt;
-      &lt;InputGlyph :symbol="m.symbol" /&gt;
+      &lt;MusicGlyph :symbol="m.symbol" /&gt;
       &lt;span
         :class="[
           'input-key-hint',
@@ -1202,7 +1202,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
       ]"
       @click="emit('act', a.action)"
     &gt;
-      &lt;InputGlyph :symbol="a.symbol" /&gt;
+      &lt;MusicGlyph :symbol="a.symbol" /&gt;
       &lt;span class="input-key-hint text-ink-2"&gt;{{ <span class="cstat-no" title="statement not covered" >a.key }}&lt;/span&gt;</span>
     &lt;/button&gt;
     &lt;!-- portrait tablet: the hairline between the rows, then row 2 --&gt;
@@ -1267,7 +1267,7 @@ function <span class="fstat-no" title="function not covered" >pickLength(t</span
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

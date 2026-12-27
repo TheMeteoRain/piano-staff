@@ -25,28 +25,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/19</span>
+                <span class='fraction'>0/25</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/14</span>
+                <span class='fraction'>0/24</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/6</span>
+                <span class='fraction'>0/9</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/16</span>
+                <span class='fraction'>0/21</span>
             </div>
         
             
@@ -141,7 +141,14 @@
 <a name='L76'></a><a href='#L76'>76</a>
 <a name='L77'></a><a href='#L77'>77</a>
 <a name='L78'></a><a href='#L78'>78</a>
-<a name='L79'></a><a href='#L79'>79</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -154,6 +161,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -201,14 +213,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -225,9 +239,12 @@
 // (or wait to be opened), a dot on the Library icon, away from the
 // Library itself (its pending card shows the reading there). Collections
 // opens its sheet over the page (the starred collections, All collections,
-// New collection…) and looks current while a collection route is open.
+// New collection…) and looks current while a collection route is open; with
+// none starred it goes to the Collections screen.
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { starredCollections } from '@piano-staff/core'
+import { useCollections } from '@/features/collections'
 import { usePhotoJob } from '@/features/import-score'
 import { MAIN_ITEMS } from '../model/items'
 import CollectionsSheet from './CollectionsSheet.vue'
@@ -238,6 +255,8 @@ const COLLECTIONS = <span class="cstat-no" title="statement not covered" >MAIN_I
 const route = <span class="cstat-no" title="statement not covered" >useRoute()</span>
 const inCollections = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt; <span class="cstat-no" title="statement not covered" >r</span>oute.path.startsWith('/collections'))</span></span>
 const sheet = <span class="cstat-no" title="statement not covered" >ref(false)</span>
+const { list: collections } = <span class="cstat-no" title="statement not covered" >useCollections()</span>
+const none = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt; <span class="cstat-no" title="statement not covered" >!</span>starredCollections(collections.value).length)</span></span>
 const TAB =
 <span class="cstat-no" title="statement not covered" >  'flex min-h-11 flex-1 flex-col items-center justify-center gap-[3px] text-tab font-medium text-ink-2 transition-[color,background-color] duration-150 pointer-fine:not-aria-[current=page]:hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-accent'</span>
 &lt;/script&gt;
@@ -278,22 +297,24 @@ const TAB =
         &gt;
       &lt;/a&gt;
     &lt;/RouterLink&gt;
-    &lt;button
-      type="button"
-      aria-haspopup="dialog"
-      :aria-expanded="sheet"
+<span class="fstat-no" title="function not covered" >    &lt;component</span>
+      :is="<span class="cstat-no" title="statement not covered" >none ? RouterLink : 'button'"</span>
+      :to="none ? COLLECTIONS.to : undefined"
+      :type="none ? undefined : 'button'"
+      :aria-haspopup="none ? undefined : 'dialog'"
+      :aria-expanded="none ? undefined : sheet"
       :aria-current="inCollections ? 'page' : undefined"
       :class="TAB"
-      @click="sheet = true"
+      @<span class="fstat-no" title="function not covered" >click=</span>"<span class="cstat-no" title="statement not covered" >sheet = !none"</span>
     &gt;
-      &lt;component
+<span class="cstat-no" title="statement not covered" >      &lt;component</span>
         :is="<span class="cstat-no" title="statement not covered" >COLLECTIONS.icon"</span>
         class="size-6"
         :stroke-width="1.8"
         aria-hidden="true"
       /&gt;
       {{ <span class="cstat-no" title="statement not covered" >COLLECTIONS.label }}</span>
-    &lt;/button&gt;
+    &lt;/component&gt;
     &lt;CollectionsSheet v-model:open="<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >sheet"</span> /&gt;</span>
   &lt;/nav&gt;
 &lt;/template&gt;
@@ -304,7 +325,7 @@ const TAB =
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

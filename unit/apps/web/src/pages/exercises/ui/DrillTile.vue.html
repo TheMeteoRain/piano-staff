@@ -25,28 +25,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/6</span>
+                <span class='fraction'>0/13</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/22</span>
+                <span class='fraction'>0/31</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/3</span>
+                <span class='fraction'>0/6</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/6</span>
+                <span class='fraction'>0/13</span>
             </div>
         
             
@@ -123,7 +123,31 @@
 <a name='L58'></a><a href='#L58'>58</a>
 <a name='L59'></a><a href='#L59'>59</a>
 <a name='L60'></a><a href='#L60'>60</a>
-<a name='L61'></a><a href='#L61'>61</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -150,6 +174,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -163,6 +192,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -177,6 +209,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -188,8 +228,10 @@
 // unless it matches the theme), the name with the last score
 // (Play's, ember under 80%), and when that was, or what the topic covers
 // before the first round. The `suggested` one sits on the accent wash and
-// says so. The tile is one button that opens a menu of the topic's modes
-// (TopicMenu); a topic with one mode (Theory's Chords) starts it.
+// says so. The tile is one button that opens the topic's modes: a menu
+// (TopicMenu), on a phone a bottom sheet (TopicSheet). A topic with one mode
+// (Chords) starts it.
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { DropdownMenuTrigger } from 'reka-ui'
 import {
@@ -200,7 +242,9 @@ import {
   type DrillResult,
 } from '@piano-staff/core'
 import { DrillThumbnail, topicRoute } from '@/entities/drill'
+import { useOnPhone } from '@/shared/lib/on-phone'
 import TopicMenu from './TopicMenu.vue'
+import TopicSheet from './TopicSheet.vue'
 &nbsp;
 const props = <span class="cstat-no" title="statement not covered" >defineProps&lt;{</span>
   drill: Drill
@@ -210,17 +254,25 @@ const props = <span class="cstat-no" title="statement not covered" >defineProps&
   suggested?: boolean
 }&gt;()
 const modes = <span class="cstat-no" title="statement not covered" >modesInOrder(props.drill.id)</span>
+const onPhone = <span class="cstat-no" title="statement not covered" >useOnPhone()</span>
+const sheetOpen = <span class="cstat-no" title="statement not covered" >ref(false)</span>
+const tile = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt;</span></span>
+<span class="cstat-no" title="statement not covered" >  modes.length === 1 ? RouterLink : onPhone.value ? 'button' : DropdownMenuTrigger,</span>
+)
 &lt;/script&gt;
 &nbsp;
 &lt;template&gt;
 <span class="fstat-no" title="function not covered" >  &lt;TopicMenu :d</span>rill="drill" :result="result"&gt;
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    &lt;component</span></span>
-      :is="<span class="cstat-no" title="statement not covered" >modes.length &gt; 1 ? DropdownMenuTrigger : RouterLink"</span>
+      :is="<span class="cstat-no" title="statement not covered" >tile"</span>
       :to="modes.length &gt; 1 ? undefined : topicRoute(drill.id, modes[0]!)"
+      :type="tile === 'button' ? 'button' : undefined"
+      :aria-haspopup="tile === 'button' ? 'dialog' : undefined"
       :aria-label="name"
       :aria-description="[suggested &amp;&amp; 'Suggested next', result &amp;&amp; `${percent(result)}%, ${playedLabel(result.finishedAt)}`].filter(Boolean).join('. ') || undefined"
       :class="suggested ? 'bg-accent-soft' : 'pointer-fine:hover:bg-accent-soft'"
-      class="flex w-full min-w-0 cursor-pointer flex-col rounded-control p-2 text-left transition-colors duration-150 data-[state=open]:outline-2 data-[state=open]:-outline-offset-2 data-[state=open]:outline-accent"
+      class="flex w-full min-w-0 cursor-pointer flex-col rounded-[inherit] p-2 text-left transition-colors duration-150 data-[state=open]:outline-2 data-[state=open]:-outline-offset-2 data-[state=open]:outline-accent"
+      @<span class="fstat-no" title="function not covered" >click=</span>"<span class="cstat-no" title="statement not covered" >sheetOpen = tile === 'button'"</span>
     &gt;
 <span class="fstat-no" title="function not covered" >      &lt;DrillThumbnail</span>
         :drill="drill.id"
@@ -242,6 +294,14 @@ const modes = <span class="cstat-no" title="statement not covered" >modesInOrder
       &gt;
     &lt;/component&gt;
   &lt;/TopicMenu&gt;
+  &lt;TopicSheet
+    v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>onPhone &amp;&amp; modes.length &gt; 1"</span>
+    v-model:open="<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >sheetOpen"</span></span>
+    :drill="drill"
+    :name="name"
+    :line="drill.description"
+    :result="result"
+  /&gt;
 &lt;/template&gt;
 &nbsp;</pre></td></tr></table></pre>
 
@@ -250,7 +310,7 @@ const modes = <span class="cstat-no" title="statement not covered" >modesInOrder
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

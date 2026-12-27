@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">2.47% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>22/888</span>
+                <span class='fraction'>22/889</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/832</span>
+                <span class='fraction'>0/835</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">2.97% </span>
+                <span class="strong">2.96% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>22/740</span>
+                <span class='fraction'>22/741</span>
             </div>
         
             
@@ -2136,7 +2136,21 @@
 <a name='L2071'></a><a href='#L2071'>2071</a>
 <a name='L2072'></a><a href='#L2072'>2072</a>
 <a name='L2073'></a><a href='#L2073'>2073</a>
-<a name='L2074'></a><a href='#L2074'>2074</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L2074'></a><a href='#L2074'>2074</a>
+<a name='L2075'></a><a href='#L2075'>2075</a>
+<a name='L2076'></a><a href='#L2076'>2076</a>
+<a name='L2077'></a><a href='#L2077'>2077</a>
+<a name='L2078'></a><a href='#L2078'>2078</a>
+<a name='L2079'></a><a href='#L2079'>2079</a>
+<a name='L2080'></a><a href='#L2080'>2080</a>
+<a name='L2081'></a><a href='#L2081'>2081</a>
+<a name='L2082'></a><a href='#L2082'>2082</a>
+<a name='L2083'></a><a href='#L2083'>2083</a>
+<a name='L2084'></a><a href='#L2084'>2084</a>
+<a name='L2085'></a><a href='#L2085'>2085</a>
+<a name='L2086'></a><a href='#L2086'>2086</a>
+<a name='L2087'></a><a href='#L2087'>2087</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -4003,6 +4017,18 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -4325,6 +4351,7 @@ import type {
   SheetLineBox,
   SheetRangeBox,
 } from '../model/caret'
+import { Icon } from '@/shared/ui/icon'
 import { boxIn, lineEnds, liftMark, markAt } from './sheet-marks'
 &nbsp;
 // a press becomes a drag past this distance
@@ -5795,11 +5822,11 @@ function <span class="fstat-no" title="function not covered" >nudge(e</span>: Ke
     &lt;div
       ref="content"
       :class="[
-        'relative',
+        'relative isolate',
         // pages draw their paper on a layer under the loop and the hovered
         // bar, which sit under the notes
         paper
-          ? 'isolate flex w-max min-w-full flex-col items-center px-6'
+          ? 'flex w-max min-w-full flex-col items-center px-6'
           : layout === 'continuous'
             ? 'h-full w-max'
             : 'mx-auto w-full',
@@ -6088,15 +6115,27 @@ function <span class="fstat-no" title="function not covered" >nudge(e</span>: Ke
             v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>i === 0"</span>
             ref="loopLabel"
             :class="[
-              'absolute whitespace-nowrap text-accent',
+              'absolute flex items-center gap-1 whitespace-nowrap text-accent',
               phone
                 ? '-top-2 bg-card px-1.5 text-[13px] leading-[18px] font-semibold'
                 : '-top-2.5 rounded-sm bg-accent-soft-solid px-2.5 text-label leading-[22px] font-bold',
             ]"
             :style="{ left: `${<span class="branch-0 cbranch-no" title="branch not covered" >labelFrom}</span>px` }"
-            data-testid="loop-label"
-            &gt;{{ loop.label }}&lt;/span
-          &gt;
+            &gt;&lt;span data-testid="loop-label"&gt;{{ loop.label }}&lt;/span&gt;
+            &lt;!-- over the loop's end handle, which a short loop brings close --&gt;
+            &lt;button
+              v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>state.loop"</span>
+              type="button"
+              data-sheet-handle
+              aria-label="Remove the loop"
+              title="Remove the loop"
+              class="relative z-10 -mr-1 grid size-[18px] cursor-pointer place-items-center rounded-xs before:absolute before:-inset-1 pointer-coarse:before:-inset-[13px] pointer-fine:hover:bg-accent pointer-fine:hover:text-on-accent"
+              @pointerdown.stop
+              @click="session?.setLoop(null)"
+            &gt;
+              &lt;Icon name="x" :size="phone ? 14 : 12" /&gt;
+            &lt;/button&gt;
+          &lt;/span&gt;
         &lt;/div&gt;
         &lt;!-- the loop's ends: handles over the bracket's end caps --&gt;
         &lt;div
@@ -6289,7 +6328,7 @@ function <span class="fstat-no" title="function not covered" >nudge(e</span>: Ke
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

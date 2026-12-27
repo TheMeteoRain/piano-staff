@@ -1,0 +1,652 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for packages/core/src/level.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../prettify.css" />
+    <link rel="stylesheet" href="../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../../index.html">All files</a> / <a href="index.html">packages/core/src</a> level.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">98.49% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>131/133</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">88.77% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>87/98</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>36/36</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">99.01% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>101/102</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">114x</span>
+<span class="cline-any cline-yes">8180x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">13888x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">38592x</span>
+<span class="cline-any cline-yes">12864x</span>
+<span class="cline-any cline-yes">12864x</span>
+<span class="cline-any cline-yes">12864x</span>
+<span class="cline-any cline-yes">6720x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6702x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">6720x</span>
+<span class="cline-any cline-yes">6720x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">6720x</span>
+<span class="cline-any cline-yes">6720x</span>
+<span class="cline-any cline-yes">6720x</span>
+<span class="cline-any cline-yes">6702x</span>
+<span class="cline-any cline-yes">6702x</span>
+<span class="cline-any cline-yes">12864x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">70x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">114x</span>
+<span class="cline-any cline-yes">114x</span>
+<span class="cline-any cline-yes">114x</span>
+<span class="cline-any cline-yes">51286x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">26x</span>
+<span class="cline-any cline-yes">26x</span>
+<span class="cline-any cline-yes">26x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">13921x</span>
+<span class="cline-any cline-yes">9825x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">678x</span>
+<span class="cline-any cline-yes">678x</span>
+<span class="cline-any cline-yes">678x</span>
+<span class="cline-any cline-yes">678x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14713x</span>
+<span class="cline-any cline-yes">14672x</span>
+<span class="cline-any cline-yes">43x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">43x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">43x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14629x</span>
+<span class="cline-any cline-yes">14629x</span>
+<span class="cline-any cline-yes">14309x</span>
+<span class="cline-any cline-yes">14309x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14309x</span>
+<span class="cline-any cline-yes">7653x</span>
+<span class="cline-any cline-yes">7653x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14309x</span>
+<span class="cline-any cline-yes">14309x</span>
+<span class="cline-any cline-yes">13921x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14713x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">678x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">582x</span>
+<span class="cline-any cline-yes">76896x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">43x</span>
+<span class="cline-any cline-yes">43x</span>
+<span class="cline-any cline-yes">43x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">31451x</span>
+<span class="cline-any cline-yes">13921x</span>
+<span class="cline-any cline-yes">13921x</span>
+<span class="cline-any cline-yes">13921x</span>
+<span class="cline-any cline-yes">13921x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-yes">42x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// How hard a score is to play, estimated from its notes: the same for the
+// scores in Shared and the learner's own.
+import type { Part } from './score'
+&nbsp;
+interface Sounding {
+  timeMs: number
+  part: Part
+  /** MIDI number */
+  pitch: number
+}
+&nbsp;
+const share = (values: number[], at: number) =&gt;
+  values.length ? [...values].sort((a, b) =&gt; a - b)[Math.floor((values.length - 1) * at)]! : <span class="branch-1 cbranch-no" title="branch not covered" >0</span>
+&nbsp;
+/** What makes a score hard to play, for estimating its level (level): how
+ * fast notes come, how many sound at once in a hand, how far a hand stretches
+ * and jumps, how many black keys it plays, its length and its hands. */
+export function demands(all: Sounding[], bars: number): number[] {
+  const piano = all.filter((n) =&gt; n.part !== 'other')
+  const notes = piano.length ? piano : all
+  const hands = (['rh', 'lh', 'other'] as const)
+    .map((part) =&gt; {
+      const onsets = new Map&lt;number, number[]&gt;()
+      for (const n of notes) {
+        if (n.part !== part) continue
+        const at = Math.round(n.timeMs / 15)
+        const chord = onsets.get(at)
+        if (chord) chord.push(n.pitch)
+        else onsets.set(at, [n.pitch])
+      }
+      return [...onsets].sort(([a], [b]) =&gt; a - b)
+    })
+    .filter((h) =&gt; h.length &gt; 0)
+  // attacks a second in each two-second window, the busiest quarter of them
+  const windows = new Map&lt;number, number&gt;()
+  for (const hand of hands)
+    for (const [t] of hand) {
+      const w = Math.floor((t * 15) / 2000)
+      windows.set(w, (windows.get(w) ?? 0) + 0.5)
+    }
+  const speed = share([...windows.values()], 0.8)
+  const chords = hands.flatMap((h) =&gt; h.map(([, p]) =&gt; p.length))
+  const chord = chords.reduce((a, b) =&gt; a + b, 0) / chords.length
+  const span = share(hands.flatMap((h) =&gt; h.map(([, p]) =&gt; Math.max(...p) - Math.min(...p))), 0.93)
+  const jumps = hands.flatMap((h) =&gt; h.slice(1).map(([, p], i) =&gt; Math.abs(p[0]! - h[i]![1][0]!)))
+  const jump = jumps.filter((j) =&gt; j &gt; 9).length / Math.max(1, jumps.length)
+  const black = notes.filter((n) =&gt; [1, 3, 6, 8, 10].includes(n.pitch % 12)).length / notes.length
+  return [
+    Math.log2(Math.max(1, speed)),
+    chord - 1,
+    Math.max(0, span - 4) / 10,
+    jump,
+    black,
+    Math.log2(Math.max(8, bars) / 8),
+    hands.length &gt; 1 ? 1 : 0,
+  ].map((v) =&gt; Math.round(v * 1000) / 1000)
+}
+&nbsp;
+/** A score's level, 0 to 4 (LEVELS), from its demands. The weights are a
+ * least-squares fit to 73 well-known pieces whose difficulty is agreed on;
+ * for those the level is right or one off for 70. */
+export function level(demands: number[]): number {
+  const [speed, chord, span, jump, black, length, hands] = demands as [number, number, number, number, number, number, number]
+  // with both hands on one staff the reaches of a hand can't be told
+  const reach = hands
+    ? 0.5 * Math.min(chord, 1) + 1.14 * Math.min(span, 1.2) + 0.73 * Math.min(jump, 0.5)
+    : chord &lt; 0.05 ? -0.5 : <span class="branch-1 cbranch-no" title="branch not covered" >0.6</span>
+  const raw =
+    0.6 * speed + reach + 0.54 * black + 0.2 * length + 0.43 * Math.max(0, speed - 3) - 0.81
+  // a fit pulls to the middle; this spreads it out again
+  return Math.max(0, Math.min(4, Math.round(2 + (raw - 2) * 1.25)))
+}
+&nbsp;
+const STEPS: Record&lt;string, number&gt; = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+const UNITS: Record&lt;string, number&gt; = { '16th': 0.25, eighth: 0.5, quarter: 1, half: 2, whole: 4 }
+const number = (xml: string, tag: string) =&gt;
+  Number(xml.match(new RegExp(`&lt;${tag}&gt;\\s*(-?[\\d.]+)`))?.[1] ?? NaN)
+&nbsp;
+/** A piano written as two parts: joined by a brace, or the score's only two,
+ * with a keyboard's sound each and treble over bass (the engine's staffParts).
+ * The place of the first among the parts, or -1. */
+function handsInParts(xml: string): number {
+  const open = new Map&lt;string, { brace: boolean; from: number }&gt;()
+  let parts = 0
+  const list = xml.match(/&lt;part-list\b[\s\S]*?&lt;\/part-list&gt;/)?.[0] ?? ''
+  for (const [tag] of list.matchAll(/&lt;score-part\b|&lt;part-group\b(?:[^&gt;]*\/&gt;|[\s\S]*?&lt;\/part-group&gt;)/g)) {
+    if (tag.startsWith('&lt;score-part')) {
+      parts++
+      continue
+    }
+    const id = tag.match(/^[^&gt;]*\bnumber="([^"]*)"/)?.[1] ?? <span class="branch-1 cbranch-no" title="branch not covered" >'1'</span>
+    if (/^[^&gt;]*\btype="start"/.test(tag)) open.set(id, { brace: tag.includes('&gt;brace&lt;'), from: parts })
+    else {
+      const group = open.get(id)
+      <span class="missing-if-branch" title="else path not taken" >E</span>if (group?.brace &amp;&amp; parts - group.from === 2) return group.from
+<span class="cstat-no" title="statement not covered" >      open.delete(id)</span>
+    }
+  }
+  const sounds = [...list.matchAll(/&lt;midi-program&gt;\s*(\d+)/g)].map((m) =&gt; Number(m[1]))
+  const clefs = xml.split(/&lt;part\s/).slice(1).map((part) =&gt; part.match(/&lt;sign&gt;\s*(\w+)/)?.[1])
+  const keyboards = sounds.length === 2 &amp;&amp; sounds.every((n) =&gt; n &gt;= 1 &amp;&amp; n &lt;= 8)
+  return parts === 2 &amp;&amp; keyboards &amp;&amp; clefs.join('') === 'GF' ? 0 : -1
+}
+&nbsp;
+/** The notes of a MusicXML score as they are struck, each measure once. The
+ * piano is the first part on two staves, or two parts joined by a brace;
+ * without one, all is `other`. */
+function struck(xml: string): { notes: Sounding[]; bars: number } {
+  const parts = xml
+    .split(/&lt;part\s/)
+    .slice(1)
+    .map((part) =&gt; part.split(/&lt;measure\b/).slice(1))
+  const piano = parts.findIndex((p) =&gt; p[0] &amp;&amp; number(p[0], 'staves') === 2)
+  const pair = piano &lt; 0 ? handsInParts(xml) : -1
+  const hand = (p: number, note: string): Part =&gt; {
+    if (pair &gt;= 0) return p === pair ? 'rh' : p === pair + 1 ? 'lh' : <span class="branch-1 cbranch-no" title="branch not covered" >'other'</span>
+    return p !== piano ? 'other' : number(note, 'staff') === 2 ? 'lh' : 'rh'
+  }
+  const found: { bar: number; at: number; part: Part; pitch: number }[] = []
+  const tempos: { bar: number; at: number; bpm: number }[] = []
+  // in quarters
+  const lengths: number[] = []
+  parts.forEach((measures, p) =&gt; {
+    let divisions = 1
+    measures.forEach((measure, bar) =&gt; {
+      let at = 0
+      let struckAt = 0
+      let end = 0
+      for (const [all, tag, body = ''] of measure.matchAll(
+        /&lt;(note|backup|forward|attributes|metronome|sound)\b(?:[^&gt;]*\/&gt;|[^&gt;]*&gt;([\s\S]*?)&lt;\/\1&gt;)/g,
+      )) {
+        if (tag === 'attributes') divisions = number(body, 'divisions') || <span class="branch-1 cbranch-no" title="branch not covered" >divisions</span>
+        else if (tag === 'sound' || tag === 'metronome') {
+          const unit = UNITS[body.match(/&lt;beat-unit&gt;\s*([^&lt;\s]+)/)?.[1] ?? 'quarter'] ?? <span class="branch-1 cbranch-no" title="branch not covered" >1</span>
+          const bpm =
+            tag === 'sound'
+              ? Number(all.match(/^&lt;sound\b[^&gt;]*\btempo="([\d.]+)"/)?.[1])
+              : number(body, 'per-minute') * unit * (body.includes('&lt;beat-unit-dot') ? 1.5 : 1)
+          <span class="missing-if-branch" title="else path not taken" >E</span>if (bpm &gt; 0) tempos.push({ bar, at, bpm })
+        } else {
+          const length = (number(body, 'duration') || <span class="branch-1 cbranch-no" title="branch not covered" >0) / d</span>ivisions
+          if (tag === 'backup') at -= length
+          else <span class="missing-if-branch" title="if path not taken" >I</span>if (tag === 'forward') <span class="cstat-no" title="statement not covered" >at += length</span>
+          else <span class="missing-if-branch" title="else path not taken" >E</span>if (length) {
+            // a chord's notes are struck with its first; grace notes have no length
+            if (!body.includes('&lt;chord')) {
+              struckAt = at
+              at += length
+            }
+            const step = STEPS[body.match(/&lt;step&gt;\s*([A-G])/)?.[1] ?? '']
+            if (step !== undefined &amp;&amp; !/&lt;tie\b[^&gt;]*type="stop"/.test(body))
+              found.push({
+                bar,
+                at: struckAt,
+                part: hand(p, body),
+                pitch: 12 * (number(body, 'octave') + 1) + step + Math.round(number(body, 'alter') || 0),
+              })
+          }
+        }
+        end = Math.max(end, at)
+      }
+      lengths[bar] = Math.max(lengths[bar] ?? 0, end)
+    })
+  })
+  const starts = lengths.map(((sum) =&gt; (l: number) =&gt; (sum += l) - l)(0))
+  const place = (e: { bar: number; at: number }) =&gt; starts[e.bar]! + e.at
+  // MusicXML without a tempo plays at 120
+  const steps = [{ from: 0, ms: 0, quarter: 500 }]
+  for (const t of tempos.sort((a, b) =&gt; place(a) - place(b))) {
+    const last = steps.at(-1)!
+    const from = place(t)
+    steps.push({ from, ms: last.ms + (from - last.from) * last.quarter, quarter: 60_000 / t.bpm })
+  }
+  let on = 0
+  const notes = found.sort((a, b) =&gt; place(a) - place(b)).map((n) =&gt; {
+    const q = place(n)
+    while (steps[on + 1] &amp;&amp; steps[on + 1]!.from &lt;= q) on++
+    const step = steps[on]!
+    return { timeMs: step.ms + (q - step.from) * step.quarter, part: n.part, pitch: n.pitch }
+  })
+  return { notes, bars: lengths.length }
+}
+&nbsp;
+/** The level of a MusicXML score, 0 to 4; undefined for one too short to
+ * tell (under four measures or twelve notes). */
+export function scoreLevel(xml: string): number | undefined {
+  const { notes, bars } = struck(xml)
+  return bars &lt; 4 || notes.length &lt; 12 ? undefined : level(demands(notes, bars))
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-27T15:14:40.753Z
+            </div>
+        <script src="../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../sorter.js"></script>
+        <script src="../../../block-navigation.js"></script>
+    </body>
+</html>
+    

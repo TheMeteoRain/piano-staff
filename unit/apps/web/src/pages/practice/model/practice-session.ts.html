@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/134</span>
+                <span class='fraction'>0/135</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/64</span>
+                <span class='fraction'>0/66</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/116</span>
+                <span class='fraction'>0/118</span>
             </div>
         
             
@@ -301,7 +301,14 @@
 <a name='L236'></a><a href='#L236'>236</a>
 <a name='L237'></a><a href='#L237'>237</a>
 <a name='L238'></a><a href='#L238'>238</a>
-<a name='L239'></a><a href='#L239'>239</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -343,6 +350,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -364,6 +372,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -470,6 +479,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -495,7 +505,11 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -567,11 +581,12 @@ export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
  * piece's practice record saved whenever playback pauses and when the
  * screen closes, once the learner has played in this visit, with the time
  * playback played (waiting for the learner in wait mode included, the
- * falling view's lead-in measure not). A score of Shared that isn't in the
+ * lead-in measures not). A score of Shared that isn't in the
  * Library opens the same way (openShared) and saves nothing until it is
  * added (keepAs), which then keeps this visit.
  */
-export function <span class="fstat-no" title="function not covered" >usePracticeSession() {</span>
+/** `openedFrom` is the id of the collection the piece was opened from. */
+export function <span class="fstat-no" title="function not covered" >usePracticeSession(o</span>penedFrom?: string) {
   const {
     scores,
     notation,
@@ -601,7 +616,8 @@ export function <span class="fstat-no" title="function not covered" >usePractice
   // it plays (not during the lead-in)
   let playingSince: number | undefined
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >counting = () =&gt; <span class="cstat-no" title="statement not covered" >s</span>tate.playing &amp;&amp; state.leadInMs === 0</span></span>
-  // the time played before the piece was in the Library
+  // the time played and not saved yet: before a lead-in, or before the piece
+  // was in the Library
   let unsavedMs = <span class="cstat-no" title="statement not covered" >0</span>
   let closed = <span class="cstat-no" title="statement not covered" >false</span>
 &nbsp;
@@ -714,6 +730,7 @@ export function <span class="fstat-no" title="function not covered" >usePractice
       record,
       new Date(now),
       playedMs,
+      openedFrom,
     )
 <span class="cstat-no" title="statement not covered" >    await records.save(record)</span>
   }
@@ -732,8 +749,12 @@ export function <span class="fstat-no" title="function not covered" >usePractice
   )
 <span class="cstat-no" title="statement not covered" >  watch(<span class="fstat-no" title="function not covered" >counting, (o</span>n) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >    if (on) <span class="cstat-no" title="statement not covered" >playingSince = Date.now()</span></span>
-    // a restart's lead-in while playing: the time so far is counted
-    else <span class="cstat-no" title="statement not covered" >if (state.playing) <span class="cstat-no" title="statement not covered" >void save()</span></span>
+    // a lead-in while playing: the time so far is counted, and saved with the
+    // next pause, as a loop may have one every few seconds
+    else <span class="cstat-no" title="statement not covered" >if (state.playing &amp;&amp; playingSince !== undefined) {</span>
+<span class="cstat-no" title="statement not covered" >      unsavedMs += Date.now() - playingSince</span>
+<span class="cstat-no" title="statement not covered" >      playingSince = undefined</span>
+    }
   })
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  watch(</span></span>
     () =&gt; <span class="cstat-no" title="statement not covered" >state.<span class="fstat-no" title="function not covered" >loop,</span></span>
@@ -784,7 +805,7 @@ export function <span class="fstat-no" title="function not covered" >usePractice
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

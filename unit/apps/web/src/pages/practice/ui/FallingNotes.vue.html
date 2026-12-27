@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/188</span>
+                <span class='fraction'>0/186</span>
             </div>
         
             
@@ -39,14 +39,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/24</span>
+                <span class='fraction'>0/23</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/169</span>
+                <span class='fraction'>0/167</span>
             </div>
         
             
@@ -442,22 +442,7 @@
 <a name='L377'></a><a href='#L377'>377</a>
 <a name='L378'></a><a href='#L378'>378</a>
 <a name='L379'></a><a href='#L379'>379</a>
-<a name='L380'></a><a href='#L380'>380</a>
-<a name='L381'></a><a href='#L381'>381</a>
-<a name='L382'></a><a href='#L382'>382</a>
-<a name='L383'></a><a href='#L383'>383</a>
-<a name='L384'></a><a href='#L384'>384</a>
-<a name='L385'></a><a href='#L385'>385</a>
-<a name='L386'></a><a href='#L386'>386</a>
-<a name='L387'></a><a href='#L387'>387</a>
-<a name='L388'></a><a href='#L388'>388</a>
-<a name='L389'></a><a href='#L389'>389</a>
-<a name='L390'></a><a href='#L390'>390</a>
-<a name='L391'></a><a href='#L391'>391</a>
-<a name='L392'></a><a href='#L392'>392</a>
-<a name='L393'></a><a href='#L393'>393</a>
-<a name='L394'></a><a href='#L394'>394</a>
-<a name='L395'></a><a href='#L395'>395</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L380'></a><a href='#L380'>380</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -532,13 +517,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -821,14 +799,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -863,7 +833,7 @@
 // correct tint and ring, a pill above the hit line names them, and a wrong
 // key lights in ember while it is held.
 // Playback from the very start (and, with Get ready after a pause on, from
-// anywhere) first plays the lead-in measure (DESIGN.md, Lead-in measure):
+// anywhere, or every round of a loop) first plays the lead-in measure (DESIGN.md, Lead-in measure):
 // the lane runs a bar ahead of the playhead, empty and unnumbered, keys
 // unlit, and a pill above the hit line counts its beats down; at rest at
 // the start the lane waits at the lead-in's start.
@@ -893,8 +863,8 @@ import {
 } from '@piano-staff/core'
 import { Icon } from '@/shared/ui/icon'
 import { PianoKeyboard } from '@/shared/ui/piano-keyboard'
+import LeadInPill from './LeadInPill.vue'
 import WaitPill from './WaitPill.vue'
-import { vTick } from './tick'
 &nbsp;
 const props = <span class="cstat-no" title="statement not covered" >defineProps&lt;{</span>
   score: LoadedScore
@@ -926,13 +896,6 @@ const lead = <span class="cstat-no" title="statement not covered" ><span class="
 const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >leadAhead = () =&gt;</span></span>
 <span class="cstat-no" title="statement not covered" >  props.state.leadInMs ||</span>
   (!props.state.playing &amp;&amp; props.state.positionMs === 0 ? lead.value.ms : 0)
-// read only while the pill shows, the lead-in at the held playhead
-const beatsLeft = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt;</span></span>
-<span class="cstat-no" title="statement not covered" >  Math.ceil(</span>
-    props.state.leadInMs /
-      leadIn(props.score.playback, props.state.positionMs).beatMs,
-  ),
-)
 const columns = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt; {</span></span>
   const { low, high } = <span class="cstat-no" title="statement not covered" >range.value</span>
   const map = <span class="cstat-no" title="statement not covered" >new Map&lt;number, ReturnType&lt;typeof keyColumn&gt;&gt;()</span>
@@ -1200,7 +1163,7 @@ const themeObserver = <span class="cstat-no" title="statement not covered" >new 
       &gt;
         &lt;p class="min-w-0 flex-1 text-meta"&gt;
           &lt;span class="block font-semibold text-ink"
-            &gt;This piece spans {{ range.octaves }} octaves&lt;/span
+            &gt;This score spans {{ range.octaves }} octaves&lt;/span
           &gt;
           &lt;span class="block text-ink-2"&gt;Turn your phone landscape to see every key&lt;/span&gt;
         &lt;/p&gt;
@@ -1213,20 +1176,12 @@ const themeObserver = <span class="cstat-no" title="statement not covered" >new 
           &lt;Icon name="x" :size="16" /&gt;
         &lt;/button&gt;
       &lt;/div&gt;
-      &lt;p
+      &lt;LeadInPill
         v-if="<span class="cstat-no" title="statement not covered" >state.leadInMs &gt; 0"</span>
-        class="absolute bottom-[68px] left-1/2 flex h-11 -translate-x-1/2 items-center gap-1.5 rounded-control border border-hair bg-card px-4 text-control font-semibold whitespace-nowrap text-ink shadow-raised"
-        role="status"
-        data-testid="lead-in"
-      &gt;
-        Get ready ·
-        &lt;span
-          v-tick="beatsLeft"
-          class="inline-block text-accent tabular-nums"
-          data-testid="lead-in-beats"
-          &gt;{{ beatsLeft }}&lt;/span
-        &gt;
-      &lt;/p&gt;
+        :score="score.playback"
+        :state="state"
+        class="absolute bottom-[68px] left-1/2 -translate-x-1/2"
+      /&gt;
       &lt;WaitPill
         v-else-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>state.waiting"</span>
         :stop="state.waiting"
@@ -1252,7 +1207,7 @@ const themeObserver = <span class="cstat-no" title="statement not covered" >new 
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

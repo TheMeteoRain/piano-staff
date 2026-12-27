@@ -25,21 +25,21 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/65</span>
+                <span class='fraction'>0/64</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/69</span>
+                <span class='fraction'>0/65</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/32</span>
+                <span class='fraction'>0/33</span>
             </div>
         
             
@@ -361,8 +361,7 @@
 <a name='L296'></a><a href='#L296'>296</a>
 <a name='L297'></a><a href='#L297'>297</a>
 <a name='L298'></a><a href='#L298'>298</a>
-<a name='L299'></a><a href='#L299'>299</a>
-<a name='L300'></a><a href='#L300'>300</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L299'></a><a href='#L299'>299</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -453,12 +452,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -468,7 +461,12 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -667,12 +665,12 @@
 // the tools. Tablet: the timeline across the top, transport and tools under
 // it, Sound last. Narrow (`phone`): timeline, transport with a round play button, then a 5-up
 // grid of tool tiles. One tool opens at a time: a 300px popover above its
-// button, or a bottom sheet on a phone (useOnPhone). The metronome needs no panel: its
-// button turns it on and off. Sound is an icon-only toggle (speaker or
+// button, or a bottom sheet on a phone (useOnPhone). Sound is an icon-only toggle (speaker or
 // speaker-off) that mutes everything the app plays from the piece. The
 // control a shortcut acts on (`pressed`) shows the press a click would.
 import { computed } from 'vue'
 import {
+  METRONOME_CHOICES,
   loopLabel,
   type LoadedScore,
   type LoopBars,
@@ -688,7 +686,7 @@ import PracticeTimeline from './PracticeTimeline.vue'
 import ToolPanel from './ToolPanel.vue'
 import ToolPopover from './ToolPopover.vue'
 &nbsp;
-export type Tool = 'loop' | 'tempo' | 'hands'
+export type Tool = 'loop' | 'tempo' | 'hands' | 'metronome'
 /** The controls the practice shortcuts act on. */
 export type Control =
   'play' | 'sound' | 'previous' | 'next' | 'restart' | 'tempo' | 'loop'
@@ -752,7 +750,7 @@ const tools = <span class="cstat-no" title="statement not covered" ><span class=
       id: 'metronome' as const,
       icon: 'metronome' as const,
       label: 'Metronome',
-      value: metronome ? 'On' : 'Off',
+      value: METRONOME_CHOICES.<span class="fstat-no" title="function not covered" >find((c</span>) =&gt; <span class="cstat-no" title="statement not covered" >c.value === metronome)</span>!.label,
       active: false,
     },
   ]
@@ -766,9 +764,8 @@ const <span class="cstat-no" title="statement not covered" ><span class="fstat-n
 const DIP =
 <span class="cstat-no" title="statement not covered" >  'enabled:active:scale-[.92] data-pressed:scale-[.92]'</span>
 &nbsp;
-function <span class="fstat-no" title="function not covered" >press(i</span>d: Tool | 'metronome') {
-<span class="cstat-no" title="statement not covered" >  if (id === 'metronome') <span class="cstat-no" title="statement not covered" >props.session.setMetronome(!props.state.metronome)</span></span>
-  else <span class="cstat-no" title="statement not covered" >open.value = open.value === id ? null : id</span>
+function <span class="fstat-no" title="function not covered" >press(i</span>d: Tool) {
+<span class="cstat-no" title="statement not covered" >  open.value = open.value === id ? null : id</span>
 }
 &nbsp;
 // what every tool panel takes
@@ -967,7 +964,7 @@ const sheetOpen = <span class="cstat-no" title="statement not covered" >computed
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

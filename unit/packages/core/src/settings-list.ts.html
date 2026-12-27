@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>5/5</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>5/5</span>
             </div>
         
             
@@ -273,11 +273,7 @@
 <a name='L208'></a><a href='#L208'>208</a>
 <a name='L209'></a><a href='#L209'>209</a>
 <a name='L210'></a><a href='#L210'>210</a>
-<a name='L211'></a><a href='#L211'>211</a>
-<a name='L212'></a><a href='#L212'>212</a>
-<a name='L213'></a><a href='#L213'>213</a>
-<a name='L214'></a><a href='#L214'>214</a>
-<a name='L215'></a><a href='#L215'>215</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L211'></a><a href='#L211'>211</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -286,7 +282,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">100x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -296,11 +292,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">100x</span>
+<span class="cline-any cline-yes">100x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">89x</span>
-<span class="cline-any cline-yes">89x</span>
+<span class="cline-any cline-yes">100x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">89x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -414,8 +410,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">600x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">534x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -487,10 +483,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">89x</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// What the Settings page holds on every platform: its categories (Developer
 // only in DEVELOPMENT_TOOLS builds) and every setting row's label, help line
 // and option labels, the one list that the rows show and search reads. Each
@@ -498,11 +490,10 @@
 import type { SearchableSetting } from './settings-search'
 &nbsp;
 export type SettingsCategory =
-  'drills' | 'sound' | 'midi' | 'appearance' | 'app' | 'about' | 'developer'
+  'drills' | 'midi' | 'appearance' | 'app' | 'about' | 'developer'
 &nbsp;
 export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
   { id: 'drills', label: 'Practice &amp; drills' },
-  { id: 'sound', label: 'Sound' },
   { id: 'midi', label: 'MIDI keyboard' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'app', label: 'App' },
@@ -558,15 +549,15 @@ export const SETTINGS: SearchableSetting&lt;SettingsCategory&gt;[] = [
   },
   {
     id: 'note-sounds',
-    category: 'sound',
+    category: 'drills',
     label: 'Note sounds',
-    help: 'Play a piano sound when you answer in a drill.',
+    help: 'Hear the piano when you answer in an exercise or press notes on a sheet.',
   },
   {
     id: 'use-midi',
     category: 'midi',
     label: 'Use a MIDI keyboard',
-    help: 'Wait mode, accuracy and needs-work marks come from what you play.',
+    help: 'Play to answer exercises, to move through a score in Wait mode, and to add notes in the editor.',
   },
   {
     id: 'check-midi',
@@ -606,7 +597,7 @@ export const SETTINGS: SearchableSetting&lt;SettingsCategory&gt;[] = [
     id: 'offline',
     category: 'app',
     label: 'Works offline',
-    help: 'Keeps the app and piano sounds on this device.',
+    help: 'The app and its piano open without internet.',
   },
   {
     id: 'stored',
@@ -639,7 +630,7 @@ export const SETTINGS: SearchableSetting&lt;SettingsCategory&gt;[] = [
     id: 'back-up',
     category: 'app',
     label: 'Back up',
-    help: 'Your pieces, collections, progress and settings in one file.',
+    help: 'Your scores, collections, progress and settings in one file.',
     keywords: ['backup', 'save', 'export', 'copy'],
   },
   {
@@ -659,7 +650,7 @@ export const SETTINGS: SearchableSetting&lt;SettingsCategory&gt;[] = [
     id: 'delete-all',
     category: 'app',
     label: 'Delete local data',
-    help: 'Pieces, collections, progress and settings, from this device.',
+    help: 'Scores, collections, progress and settings, from this device.',
   },
   {
     id: 'version',
@@ -702,9 +693,6 @@ export const SETTINGS: SearchableSetting&lt;SettingsCategory&gt;[] = [
     help: 'UI kit, engine, photo reader and device view',
   },
 ]
-&nbsp;
-/** Where About's links lead. */
-export const SOURCE_REPOSITORY = 'https://github.com/TheMeteoRain/piano-staff'
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -712,7 +700,7 @@ export const SOURCE_REPOSITORY = 'https://github.com/TheMeteoRain/piano-staff'
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

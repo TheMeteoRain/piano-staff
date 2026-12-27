@@ -32,7 +32,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/237</span>
+                <span class='fraction'>0/235</span>
             </div>
         
             
@@ -686,9 +686,7 @@
 <a name='L621'></a><a href='#L621'>621</a>
 <a name='L622'></a><a href='#L622'>622</a>
 <a name='L623'></a><a href='#L623'>623</a>
-<a name='L624'></a><a href='#L624'>624</a>
-<a name='L625'></a><a href='#L625'>625</a>
-<a name='L626'></a><a href='#L626'>626</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L624'></a><a href='#L624'>624</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1043,8 +1041,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1435,18 +1431,18 @@ const view = <span class="cstat-no" title="statement not covered" ><span class="
 const title = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt; {</span></span>
   const j = <span class="cstat-no" title="statement not covered" >several.value</span>
 <span class="cstat-no" title="statement not covered" >  if (view.value === 'ready') <span class="cstat-no" title="statement not covered" >return 'Ready to share'</span></span>
-<span class="cstat-no" title="statement not covered" >  if (view.value === 'exporting') <span class="cstat-no" title="statement not covered" >return `Exporting ${j!.pieces.length} pieces`</span></span>
+<span class="cstat-no" title="statement not covered" >  if (view.value === 'exporting') <span class="cstat-no" title="statement not covered" >return `Exporting ${j!.pieces.length} scores`</span></span>
 <span class="cstat-no" title="statement not covered" >  if (view.value === 'done') {</span>
     const whole = <span class="cstat-no" title="statement not covered" >j!.pieces.<span class="fstat-no" title="function not covered" >filter(</span></span>
       (p) =&gt; <span class="cstat-no" title="statement not covered" >!j!.failures.<span class="fstat-no" title="function not covered" >some((f</span>) =&gt; <span class="cstat-no" title="statement not covered" >f.piece === p)</span>,</span>
     ).length
 <span class="cstat-no" title="statement not covered" >    return j!.saved</span>
-      ? `Exported ${whole} of ${j!.pieces.length} pieces`
-      : `Couldn’t export ${j!.pieces.length} pieces`
+      ? `Exported ${whole} of ${j!.pieces.length} scores`
+      : `Couldn’t export ${j!.pieces.length} scores`
   }
 <span class="cstat-no" title="statement not covered" >  return pieces.value.length === 1</span>
     ? `Export ${pieces.value[0]!.title}`
-    : `Export ${pieces.value.length} pieces`
+    : `Export ${pieces.value.length} scores`
 })
 &nbsp;
 /** what the next export makes: for the one piece, what isn't saved yet */
@@ -1572,7 +1568,7 @@ const readyLine = <span class="cstat-no" title="statement not covered" ><span cl
   const r = <span class="cstat-no" title="statement not covered" >job.value?.ready</span>
 <span class="cstat-no" title="statement not covered" >  if (!r) <span class="cstat-no" title="statement not covered" >return ''</span></span>
   const n = <span class="cstat-no" title="statement not covered" >job.value!.pieces.length</span>
-<span class="cstat-no" title="statement not covered" >  return `${n &gt; 1 ? `${n} pieces · ` : ''}${r.files} ${r.files === 1 ? 'file' : 'files'} · ${sizeLabel(r.file.data.byteLength)}`</span>
+<span class="cstat-no" title="statement not covered" >  return `${n &gt; 1 ? `${n} scores · ` : ''}${r.files} ${r.files === 1 ? 'file' : 'files'} · ${sizeLabel(r.file.data.byteLength)}`</span>
 })
 &nbsp;
 /** the failures by piece: "Prelude in C major · PDF" and the line on why */
@@ -1602,7 +1598,7 @@ const again = <span class="cstat-no" title="statement not covered" ><span class=
   const list = <span class="cstat-no" title="statement not covered" >failures.value</span>
 <span class="cstat-no" title="statement not covered" >  return list.length === 1</span>
     ? `Export ${list[0]!.piece.title} again`
-    : `Export ${list.length} pieces again`
+    : `Export ${list.length} scores again`
 })
 async function <span class="fstat-no" title="function not covered" >exportAgain() {</span>
   const list = <span class="cstat-no" title="statement not covered" >failures.value</span>
@@ -1639,8 +1635,8 @@ const exportingLine = <span class="cstat-no" title="statement not covered" ><spa
 <span class="cstat-no" title="statement not covered" >    return 'When the .zip is ready, the share panel opens so you can send it with Mail or save it to Files. You can leave this screen; exporting goes on.'</span>
   const what =
 <span class="cstat-no" title="statement not covered" >    j.formats.length &gt; 1</span>
-      ? `${listed(j.formats)} for each piece`
-      : `${listed(j.formats)} of each piece`
+      ? `${listed(j.formats)} for each score`
+      : `${listed(j.formats)} of each score`
 <span class="cstat-no" title="statement not covered" >  return `${what}, in one .zip. Close this any time: exporting goes on, and the file downloads when it’s ready.`</span>
 })
 const savedLine = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt; {</span></span>
@@ -1669,9 +1665,7 @@ const savedLine = <span class="cstat-no" title="statement not covered" ><span cl
     &lt;!-- choosing the formats --&gt;
     &lt;template v-if="<span class="cstat-no" title="statement not covered" ><span class="cstat-no" title="statement not covered" >view === 'choose'"&gt;</span></span>
       &lt;p class="text-control text-ink-2"&gt;
-        Choose one or more formats. The files stay on this device{{
-          touch ? ' until you send them' : ''
-        }}.
+        Choose one or more formats.
       &lt;/p&gt;
 <span class="branch-0 cbranch-no" title="branch not covered" >      &lt;div</span>
         v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>failed.length"</span>
@@ -1945,7 +1939,7 @@ const savedLine = <span class="cstat-no" title="statement not covered" ><span cl
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

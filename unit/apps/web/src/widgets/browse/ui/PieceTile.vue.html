@@ -25,28 +25,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/45</span>
+                <span class='fraction'>0/48</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/88</span>
+                <span class='fraction'>0/90</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/11</span>
+                <span class='fraction'>0/12</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/40</span>
+                <span class='fraction'>0/43</span>
             </div>
         
             
@@ -300,7 +300,15 @@
 <a name='L235'></a><a href='#L235'>235</a>
 <a name='L236'></a><a href='#L236'>236</a>
 <a name='L237'></a><a href='#L237'>237</a>
-<a name='L238'></a><a href='#L238'>238</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -475,10 +483,18 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -552,7 +568,7 @@ import type { BrowseItem } from '../model/item'
 import CollectionMark from './CollectionMark.vue'
 import ListenButton from './ListenButton.vue'
 import MarkedText from './MarkedText.vue'
-import VisibilityTag from './VisibilityTag.vue'
+import PieceTag from './PieceTag.vue'
 &nbsp;
 // `selected` stays undefined when not given (not choosing), not false
 withDefaults(
@@ -618,8 +634,8 @@ const <span class="cstat-no" title="statement not covered" ><span class="fstat-n
         &lt;template #composer<span class="fstat-no" title="function not covered" >&gt;<span class="cstat-no" title="statement not covered" >&lt;</span>MarkedText :text="item.composer" :words="words" /&gt;&lt;</span>/template&gt;
       &lt;/FirstPage&gt;
       &lt;!-- on the page's bottom left corner, a little over its edge --&gt;
-      &lt;div class="pointer-events-none absolute top-2 left-1 flex h-[208px] flex-col items-start justify-end gap-1"&gt;
-        &lt;VisibilityTag v-for="tag in <span class="cstat-no" title="statement not covered" >item.<span class="fstat-no" title="function not covered" >tags" :k</span>ey="tag" :tag="tag" class="shadow-rest" /&gt;</span>
+      &lt;div class="pointer-events-none absolute top-2 left-1 flex h-[208px] flex-col items-start justify-end gap-2"&gt;
+        &lt;PieceTag v-for="tag in <span class="cstat-no" title="statement not covered" >item.<span class="fstat-no" title="function not covered" >tags" :k</span>ey="tag" :tag="tag" class="shadow-rest" /&gt;</span>
       &lt;/div&gt;
       &lt;p class="flex items-baseline justify-between gap-2.5 px-0.5 pt-2 text-meta text-ink-2"&gt;
         &lt;span :class="['flex min-w-0 items-center gap-1 truncate', <span class="cstat-no" title="statement not covered" >item.update &amp;&amp; 'font-semibold text-accent']"&gt;</span>
@@ -668,7 +684,7 @@ const <span class="cstat-no" title="statement not covered" ><span class="fstat-n
                 · &lt;mark class="rounded-[2px] bg-accent-soft-solid font-semibold text-accent"&gt;{{ <span class="cstat-no" title="statement not covered" >item.found }}&lt;/mark&gt;&lt;/template</span>
               &gt;
             &lt;/p&gt;
-            &lt;VisibilityTag v-for="tag in <span class="cstat-no" title="statement not covered" >item.<span class="fstat-no" title="function not covered" >tags" :k</span>ey="tag" :tag="tag" /&gt;</span>
+            &lt;PieceTag v-for="tag in <span class="cstat-no" title="statement not covered" >item.<span class="fstat-no" title="function not covered" >tags" :k</span>ey="tag" :tag="tag" /&gt;</span>
             &lt;CollectionMark
               v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>item.collections?.length"</span>
               :names="item.collections"
@@ -711,17 +727,25 @@ const <span class="cstat-no" title="statement not covered" ><span class="fstat-n
           class="z-[2]"
           @<span class="fstat-no" title="function not covered" >click=</span>"<span class="cstat-no" title="statement not covered" >emit('press')"</span>
         /&gt;
-        &lt;VisibilityTag v-for="tag in <span class="cstat-no" title="statement not covered" >item.<span class="fstat-no" title="function not covered" >tags" :k</span>ey="tag" :tag="tag" /&gt;</span>
+        &lt;template v-if="!<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>narrow"&gt;</span>
+          &lt;PieceTag v-for="tag in <span class="cstat-no" title="statement not covered" >item.<span class="fstat-no" title="function not covered" >tags" :k</span>ey="tag" :tag="tag" /&gt;</span>
+        &lt;/template&gt;
       &lt;/span&gt;
       &lt;span
         :class="[
-          'truncate text-meta text-ink-2',
+          'flex min-w-0 items-center gap-2.5 text-meta text-ink-2',
           narrow &amp;&amp; 'col-start-2 col-end-4 row-start-2',
         ]"
-        &gt;&lt;MarkedText :text="item.composer" :words="words" /&gt;&lt;template v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>item.found"&gt;</span>
-          · &lt;mark class="rounded-[2px] bg-accent-soft-solid font-semibold text-accent"&gt;{{ <span class="cstat-no" title="statement not covered" >item.found }}&lt;/mark&gt;&lt;/template</span>
-        &gt;&lt;/span
       &gt;
+        &lt;span class="truncate empty:hidden"
+          &gt;&lt;MarkedText :text="item.composer" :words="words" /&gt;&lt;template v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>item.found"&gt;</span>
+            · &lt;mark class="rounded-[2px] bg-accent-soft-solid font-semibold text-accent"&gt;{{ <span class="cstat-no" title="statement not covered" >item.found }}&lt;/mark&gt;&lt;/template</span>
+          &gt;&lt;/span
+        &gt;
+        &lt;template v-if="<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>narrow"&gt;</span>
+          &lt;PieceTag v-for="tag in <span class="cstat-no" title="statement not covered" >item.<span class="fstat-no" title="function not covered" >tags" :k</span>ey="tag" :tag="tag" /&gt;</span>
+        &lt;/template&gt;
+      &lt;/span&gt;
       &lt;template v-if="!<span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>narrow"&gt;</span>
         &lt;span class="truncate text-meta text-ink-2"&gt;{{ item.key }}&lt;/span&gt;
         &lt;span class="truncate text-meta text-ink-2"&gt;{{
@@ -781,7 +805,7 @@ const <span class="cstat-no" title="statement not covered" ><span class="fstat-n
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-25T14:51:10.825Z
+                at 2026-12-27T15:14:40.753Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>
