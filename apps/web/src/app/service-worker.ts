@@ -43,9 +43,14 @@ registerRoute(
 // SPA navigations — including deep links and offline reloads — resolve to the
 // precached app shell. In dev the precache manifest is empty (the vite server
 // handles navigation itself), so index.html isn't precached; only register this
-// for production builds to avoid a non-precached-url error.
+// for production builds to avoid a non-precached-url error. Pages under /api are
+// the server's: signing in with Google leaves and comes back through them.
 if (import.meta.env.PROD) {
-  registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+  registerRoute(
+    new NavigationRoute(createHandlerBoundToURL('index.html'), {
+      denylist: [/^\/api\//],
+    }),
+  )
 }
 
 // registerType: 'autoUpdate' — activate the new worker as soon as it installs

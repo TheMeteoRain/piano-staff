@@ -3,6 +3,10 @@
 // what they will notice.
 export const UPDATE_LOG: { version: string; changes: string[] }[] = [
   {
+    version: '1.0.0-beta4',
+    changes: ['Signing in with Google works on the web again.'],
+  },
+  {
     version: '1.0.0-beta2',
     changes: [
       'Every score shows its level, from Beginner to Expert, and you can filter by it.',
