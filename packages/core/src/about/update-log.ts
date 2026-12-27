@@ -5,6 +5,8 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
   {
     version: '1.0.0-beta2',
     changes: [
+      'Every score shows its level, from Beginner to Expert, and you can filter by it.',
+      'With an account, a change on one device shows on your others in about a second.',
       'First steps on your profile show what the app can do, and tick themselves off as you go.',
       'The empty Library shows every way to bring in a score and what else is in the app. Import finds MusicXML, photos and PDFs with one button.',
       'Exercises are grouped by subject, with a clearer layout on phones.',
