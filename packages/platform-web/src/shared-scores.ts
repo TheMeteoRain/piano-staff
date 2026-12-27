@@ -1,4 +1,4 @@
-import { inflateSync } from 'fflate'
+import { inflateSync } from 'fflate/browser'
 import type { SharedPiece, SharedScores, SharedVersion } from '@piano-staff/core'
 
 type PackedVersion = [

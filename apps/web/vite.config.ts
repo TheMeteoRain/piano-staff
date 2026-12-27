@@ -254,6 +254,13 @@ export default defineConfig(({ mode, command }) => {
             ),
           ),
         },
+        // Verovio's Node branch, never taken in a browser
+        {
+          find: 'node:module',
+          replacement: fileURLToPath(
+            new URL('./build/no-node-module.ts', import.meta.url),
+          ),
+        },
         {
           find: '@',
           replacement: fileURLToPath(new URL('./src', import.meta.url)),
@@ -262,6 +269,8 @@ export default defineConfig(({ mode, command }) => {
     },
     build: {
       sourcemap: !phone,
+      // the phone app holds these files: nothing is downloaded
+      ...(phone && { chunkSizeWarningLimit: Infinity }),
       // the desktop build gets its own folder so it never mixes with the PWA build
       outDir: mode === 'tauri' ? 'dist-tauri' : phone ? '../mobile/src/assets/editor-webview' : 'dist',
       ...(phone && { emptyOutDir: true, rollupOptions: { input: 'phone.html' } }),
