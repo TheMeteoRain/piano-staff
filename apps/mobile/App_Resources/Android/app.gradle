@@ -14,7 +14,8 @@ android {
     targetSdkVersion 36
 
     // Version Information
-    versionCode 1
+    // one higher for every upload to Google Play
+    versionCode 10
     versionName "1.0.0"
     
     generatedDensities = []

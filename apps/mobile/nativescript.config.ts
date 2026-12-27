@@ -1,7 +1,8 @@
 import { NativeScriptConfig } from '@nativescript/core'
 
 export default {
-  id: 'fi.akash.piano.mobile',
+  // play.sh builds under the name of the app on Google Play
+  id: process.env.APP_ID ?? 'fi.akash.piano.mobile',
   appPath: 'src',
   appResourcesPath: 'App_Resources',
   cli: {
