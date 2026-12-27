@@ -18,8 +18,8 @@ jobs:
       - uses: ./.github/actions/mise-setup
       - uses: ./.github/actions/pnpm
 
-      - name: pnpm lint
-        run: pnpm lint
+      - name: lint, reporting only
+        run: pnpm exec run-s 'check:*'
 
       - name: pnpm type-check
         run: pnpm type-check

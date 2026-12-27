@@ -52,7 +52,7 @@ pnpm exec playwright install chromium webkit
 | `pnpm coverage:all [specs]` | Unit and end-to-end coverage merged into one report at `coverage/index.html`, with lines covered per package. The end-to-end part runs in Chromium only (WebKit has no JavaScript coverage API); files both kinds of test reach are merged by source location, so their numbers are close, not exact |
 | `pnpm test:e2e` | Build, serve and run the end-to-end tests in Chromium and WebKit. The build is skipped when nothing it bundles changed since the last one (`scripts/e2e-build.mjs`), and a preview already running on the port is reused. Workers follow the machine's free memory and load (1 to 3); `E2E_WORKERS=n` sets them |
 | `pnpm test:changed [ref]` | Only the unit and end-to-end tests that cover what changed since `ref` (default: uncommitted work); a change to shared code runs every spec. The spec map is `scripts/changed-specs.mjs`. End-to-end tests run in Chromium only; `E2E_ALL_BROWSERS=1` adds WebKit |
-| `pnpm lint` | oxlint and ESLint (including the architecture import rules) on everything that ships the product: apps, packages, tests, configs and scripts |
+| `pnpm lint` | oxlint and ESLint (including the architecture import rules) on everything that ships the product: apps, packages, tests, configs and scripts. Fixes what it can; the git hooks and GitHub only report (`check:oxlint`, `check:eslint`) |
 | `pnpm type-check` | TypeScript across the workspace |
 | `pnpm format` | Prettier on the same files as lint |
 
