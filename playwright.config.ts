@@ -1,5 +1,5 @@
 import { availableParallelism, freemem, loadavg } from 'node:os'
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices, type Project } from '@playwright/test'
 
 // End-to-end tests run against the production build of apps/web, in Chromium
 // and in WebKit (the engine behind Safari and the Tauri app on macOS and Linux).
@@ -19,7 +19,7 @@ function workers() {
   return 1
 }
 
-const browsers = [
+const browsers: [string, Project['use']][] = [
   [
     'chromium',
     {
@@ -30,7 +30,7 @@ const browsers = [
     },
   ],
   ['webkit', devices['Desktop Safari']],
-] as const
+]
 
 export default defineConfig({
   testDir: 'e2e',

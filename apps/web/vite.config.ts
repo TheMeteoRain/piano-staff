@@ -257,13 +257,18 @@ export default defineConfig(({ mode, command }) => {
             ),
           ),
         },
-        // Verovio's Node branch, never taken in a browser
-        {
-          find: 'node:module',
-          replacement: fileURLToPath(
-            new URL('./build/no-node-module.ts', import.meta.url),
-          ),
-        },
+        // Verovio's Node branch, never taken in a browser; unit tests run in
+        // Node and use the real module
+        ...(process.env.VITEST
+          ? []
+          : [
+              {
+                find: 'node:module',
+                replacement: fileURLToPath(
+                  new URL('./build/no-node-module.ts', import.meta.url),
+                ),
+              },
+            ]),
         {
           find: '@',
           replacement: fileURLToPath(new URL('./src', import.meta.url)),

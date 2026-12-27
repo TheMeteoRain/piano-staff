@@ -84,7 +84,7 @@ async function fill(page: Page) {
         const read = db.transaction(store).objectStore(store).getAll()
         read.onsuccess = () => done(read.result)
       })
-    const piece = (await all<{ id: string; title: string }>('pieces')).find((p) => p.title === title)!
+    const piece = (await all<{ id: string; title: string; createdAt: string }>('pieces')).find((p) => p.title === title)!
     const [set] = await all<{ pieceIds: string[] }>('collections')
     const tx = db.transaction('collections', 'readwrite')
     tx.objectStore('collections').put({ ...set!, pieceIds: [piece.id], addedAt: { [piece.id]: piece.createdAt } })
