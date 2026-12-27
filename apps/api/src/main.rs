@@ -6,16 +6,22 @@ mod people;
 mod readings;
 mod store;
 
-use std::{convert::Infallible, env, sync::Arc, time::Duration};
+use std::{
+    convert::Infallible,
+    env,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use account::Accounts;
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{DefaultBodyLimit, Path, Query, State},
+    extract::{DefaultBodyLimit, MatchedPath, Path, Query, Request, State},
     http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header},
+    middleware::{self, Next},
     response::{
-        IntoResponse,
+        IntoResponse, Response,
         sse::{Event, KeepAlive, Sse},
     },
     routing::get,
@@ -194,6 +200,36 @@ fn cors(origins: &str) -> CorsLayer {
         .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, header::RANGE])
 }
 
+/// The trace the app gave the request (W3C traceparent), which finds it in
+/// Grafana. Anyone can send the header, so only a real id gets into the log.
+fn trace_id(headers: &HeaderMap) -> &str {
+    let sent = headers.get("traceparent").and_then(|it| it.to_str().ok());
+    sent.and_then(|it| it.split('-').nth(1))
+        .filter(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+        .unwrap_or("-")
+}
+
+/// Logs the requests that fail here, or every one (LOG_REQUESTS). The line has
+/// the address's pattern: no ids, queries or anything about the person.
+async fn log_request(State(every): State<bool>, request: Request, next: Next) -> Response {
+    let trace = trace_id(request.headers()).to_owned();
+    let method = request.method().clone();
+    let path = match request.extensions().get::<MatchedPath>() {
+        Some(pattern) => pattern.as_str().to_owned(),
+        None => request.uri().path().to_owned(),
+    };
+    let start = Instant::now();
+    let answer = next.run(request).await;
+    let (status, ms) = (answer.status(), start.elapsed().as_millis());
+    let line = format!("trace={trace} {method} {path} {} {ms}ms", status.as_u16());
+    if status.is_server_error() {
+        eprintln!("{line}");
+    } else if every {
+        println!("{line}");
+    }
+    answer
+}
+
 /// The free scores of Shared (scripts/shared-scores), without sign-in: whole
 /// or a byte range at a time.
 fn shared_scores(dir: &str) -> Router {
@@ -289,6 +325,10 @@ async fn main() {
         .merge(shared_scores(
             &env::var("SHARED_DIR").unwrap_or_else(|_| "../../data/shared".into()),
         ))
+        .layer(middleware::from_fn_with_state(
+            env::var("LOG_REQUESTS").as_deref() == Ok("on"),
+            log_request,
+        ))
         .layer(cors(&setting("APP_ORIGINS")));
     let bind = env::var("BIND").unwrap_or_else(|_| "127.0.0.1:8787".into());
     let listener = tokio::net::TcpListener::bind(&bind).await.expect("bind");
@@ -366,6 +406,25 @@ pub mod tests {
         assert!(tokio::time::timeout(soon, bob.next()).await.is_err());
         let nobody = live(State(app.clone()), HeaderMap::new()).await;
         assert_eq!(nobody.err().unwrap().0, StatusCode::UNAUTHORIZED);
+    }
+
+    #[test]
+    fn only_a_real_trace_id_is_logged() {
+        let id = "8dc0686e91cba1feba1b5b3fd71806b2";
+        let read = |sent: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert("traceparent", sent.parse().unwrap());
+            trace_id(&headers).to_owned()
+        };
+        assert_eq!(read(&format!("00-{id}-00f067aa0ba902b7-01")), id);
+        for wrong in [
+            "",
+            "00-short-1-01",
+            "00-8dc0686e91cba1feba1b5b3fd71806 x-1-01",
+        ] {
+            assert_eq!(read(wrong), "-", "{wrong}");
+        }
+        assert_eq!(trace_id(&HeaderMap::new()), "-");
     }
 
     #[tokio::test]
