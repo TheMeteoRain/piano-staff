@@ -52,6 +52,10 @@ jobs:
           VITE_FARO_STACK_ID: ${{ secrets.FARO_STACK_ID }}
           VITE_FARO_API_KEY: ${{ secrets.FARO_API_KEY }}
 
+      # they hold the source; Faro has its copy
+      - name: Leave out source maps
+        run: find apps/web/dist -name '*.map' -delete
+
       - name: Upload dist
         uses: actions/upload-artifact@v7
         with:

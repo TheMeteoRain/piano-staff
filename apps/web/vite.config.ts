@@ -123,7 +123,10 @@ export default defineConfig(({ mode, command }) => {
   // page at an IP address no crypto, MIDI or service worker
   if (mode === 'lan') plugins.push(basicSsl())
 
-  if (mode === 'production' && env.VITE_FARO_ACTIVE === 'true') {
+  // source maps hold the source: made only for Faro, which uploads and then
+  // removes them, so no app or site gives them out
+  const faro = mode === 'production' && env.VITE_FARO_ACTIVE === 'true'
+  if (faro) {
     plugins.push(
       faroUploader({
         appName: env.VITE_FARO_APP_NAME,
@@ -268,7 +271,7 @@ export default defineConfig(({ mode, command }) => {
       ],
     },
     build: {
-      sourcemap: !phone,
+      sourcemap: faro,
       // the phone app holds these files: nothing is downloaded
       ...(phone && { chunkSizeWarningLimit: Infinity }),
       // the desktop build gets its own folder so it never mixes with the PWA build

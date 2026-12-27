@@ -208,6 +208,3 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     help: 'UI kit, engine, photo reader and device view',
   },
 ]
-
-/** Where About's links lead. */
-export const SOURCE_REPOSITORY = 'https://github.com/TheMeteoRain/piano-staff'
