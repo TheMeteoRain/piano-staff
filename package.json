@@ -14,8 +14,10 @@
     "coverage:all": "node scripts/coverage-all.mjs",
     "test:e2e": "playwright test",
     "test:changed": "node scripts/test-changed.mjs",
-    "lint:oxlint": "oxlint . --fix -D correctness --ignore-path .gitignore --ignore-pattern penpot --ignore-pattern .impeccable --ignore-pattern .claude",
-    "lint:eslint": "eslint . --fix",
+    "check:oxlint": "oxlint . -D correctness --ignore-path .gitignore --ignore-pattern penpot --ignore-pattern .impeccable --ignore-pattern .claude",
+    "check:eslint": "eslint .",
+    "lint:oxlint": "pnpm check:oxlint --fix",
+    "lint:eslint": "pnpm check:eslint --fix",
     "lint": "run-s lint:*",
     "format": "prettier --write apps packages e2e scripts \"*.config.ts\"",
     "desktop": "pnpm --filter desktop tauri",
@@ -51,12 +53,12 @@
   },
   "lint-staged": {
     "{apps,packages,e2e,scripts}/**/*.{ts,vue,mjs}": [
-      "eslint --fix",
-      "oxlint --fix -D correctness --ignore-path .gitignore"
+      "eslint",
+      "oxlint -D correctness --ignore-path .gitignore"
     ],
     "*.config.ts": [
-      "eslint --fix",
-      "oxlint --fix -D correctness --ignore-path .gitignore"
+      "eslint",
+      "oxlint -D correctness --ignore-path .gitignore"
     ]
   }
 }
