@@ -62,6 +62,8 @@ test('a piece says its score has an update; Update takes it and Undo brings the 
 
   const toast = page.getByTestId('stage-toast')
   await expect(toast).toContainText(`${TITLE} updated`)
+  // held under the pointer, the toast stays
+  await toast.hover()
   await expect(measures(page)).toHaveText('Measures4')
   await expect(notice(page)).toHaveCount(0)
   await expect(tile(page, TITLE)).not.toContainText('Update available')
@@ -111,6 +113,8 @@ test('an edited piece asks first: Keep mine changes nothing, and Undo brings the
   await question.getByRole('button', { name: 'Update' }).click()
   const toast = page.getByTestId('stage-toast')
   await expect(toast).toContainText(`${TITLE} updated`)
+  // held under the pointer, the toast stays
+  await toast.hover()
   await expect(page.locator('.score-page g.measure')).toHaveCount(4)
   await toast.getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('.score-page g.measure')).toHaveCount(8)

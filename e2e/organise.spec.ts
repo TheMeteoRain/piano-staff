@@ -70,6 +70,8 @@ test.describe('desktop', () => {
     ).toHaveAttribute('aria-checked', 'true')
     await page.getByRole('menuitemcheckbox', { name: 'Backlog' }).click()
     await expect(toast(page)).toHaveText(`${short.title} moved to Backlog Undo`)
+    // held under the pointer, the toast stays
+    await toast(page).hover()
     await expect(card(page, short.title)).toBeHidden()
     await expect(stage(page, /^Backlog 1$/)).toBeVisible()
 

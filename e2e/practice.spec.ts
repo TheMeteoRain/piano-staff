@@ -318,7 +318,7 @@ test('a shortcut presses its control and names what it did', async ({
   await expect(pill).toHaveText('Playing')
   await page.keyboard.press(' ')
   await expect(pill).toHaveText('Paused')
-  await expect(pill).toHaveCount(0, { timeout: 5_000 })
+  await expect(pill).toHaveCount(0)
 
   // a click answers on the control itself
   await next.click()

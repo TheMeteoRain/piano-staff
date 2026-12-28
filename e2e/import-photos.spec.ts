@@ -175,6 +175,9 @@ test('Score details: each field waits for Maestro, then is editable, found or no
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await page.getByTestId('photo-input').setInputFiles(await photos(page, 2))
+  // only the test moves the reading on
+  await expect(page.getByRole('dialog', { name: '2 photos' })).toBeVisible()
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
   await page
     .getByRole('dialog', { name: '2 photos' })
     .getByRole('button', { name: 'Transcribe 2 photos' })

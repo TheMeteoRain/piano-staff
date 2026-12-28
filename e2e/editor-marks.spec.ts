@@ -184,9 +184,12 @@ test('the mark bar swaps mf for f; X flips; Del deletes; each undoes; Save keeps
   await expect(status(page)).toContainText('f · measure 2 · beat 1 · above the staff')
 
   // the hairpin goes with Del, and comes back with undo
-  const pin = await middle(hairpin(page))
-  await page.mouse.click(pin.x, pin.y)
-  await expect(page.getByTestId('mark-name')).toHaveText('Crescendo')
+  await expect(async () => {
+    // it moves as the flipped f is engraved
+    const pin = await middle(hairpin(page))
+    await page.mouse.click(pin.x, pin.y)
+    await expect(page.getByTestId('mark-name')).toHaveText('Crescendo', { timeout: 1_500 })
+  }).toPass()
   await page.keyboard.press('Delete')
   await expect(hairpin(page)).toHaveCount(0)
   await expect(markBar(page)).toBeHidden()
