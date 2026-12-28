@@ -25,6 +25,14 @@
   }
 }
 
+/* a phone held sideways, or a window as low: drills put the staff beside the
+   answers (LOW_SCREEN in shared/lib/shell.ts is the same) */
+@custom-variant low {
+  @media (orientation: landscape) and (max-height: 500px) {
+    @slot;
+  }
+}
+
 /* the full 224px sidebar: from the "sidebar" shell width, and inside the
    navigation drawer at any width (data-side="full") */
 @custom-variant full-side {

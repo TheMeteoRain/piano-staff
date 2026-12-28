@@ -5,6 +5,7 @@
 // right), a fixed-height line that asks or says what the answer was, seven
 // letter buttons and the on-screen piano. On phone the connected MIDI
 // keyboard shows under the piano, on wider shells a typing hint sits over it.
+// On a phone held sideways the staff is on the left and the rest on the right.
 import { computed } from 'vue'
 import {
   LETTERS,
@@ -16,7 +17,7 @@ import {
   type MovingNote,
   type Round,
 } from '@piano-staff/core'
-import { RAIL_WIDTH, useShellWidth } from '@/shared/lib/shell'
+import { RAIL_WIDTH, useLowScreen, useShellWidth } from '@/shared/lib/shell'
 import { AnswerButton } from '@/shared/ui/answer-button'
 import { Icon } from '@/shared/ui/icon'
 import { PianoKeyboard } from '@/shared/ui/piano-keyboard'
@@ -40,7 +41,8 @@ const props = defineProps<{
 const emit = defineEmits<{ answer: [given: string] }>()
 
 const shellWidth = useShellWidth()
-const wide = computed(() => shellWidth.value >= RAIL_WIDTH)
+const low = useLowScreen()
+const wide = computed(() => shellWidth.value >= RAIL_WIDTH && !low.value)
 // the last answer shows while it holds and while the notes move on
 const answered = computed(
   () => !!props.last && (props.ownPace || props.phase !== 'asking'),
@@ -102,10 +104,12 @@ const answer = (given: string) => emit('answer', given)
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div
+    class="flex flex-col low:grid low:grid-cols-2 low:grid-rows-[auto_auto_minmax(0,1fr)_auto] low:gap-x-5"
+  >
     <!-- the staff: white paper in every theme (The White Paper Rule) -->
     <div
-      class="paper grid min-h-0 flex-1 place-items-center overflow-hidden rounded-card border border-hair bg-card py-12 shadow-rest [container-type:size]"
+      class="paper grid min-h-0 flex-1 place-items-center overflow-hidden rounded-card border border-hair bg-card py-12 shadow-rest [container-type:size] low:col-start-1 low:row-span-full low:py-8!"
     >
       <MovingNotes
         :key="String(wide)"
@@ -125,7 +129,8 @@ const answer = (given: string) => emit('answer', given)
           <div
             v-if="line !== undefined && band"
             :class="[
-              'absolute w-[62px] -translate-x-1/2 rounded-sm transition-colors duration-150 @rail/shell:w-[82px]',
+              'absolute -translate-x-1/2 rounded-sm transition-colors duration-150',
+              wide ? 'w-[82px]' : 'w-[62px]',
               phase === 'answered' && !last!.correct
                 ? 'bg-warn-mark'
                 : 'bg-accent-soft',
@@ -147,7 +152,7 @@ const answer = (given: string) => emit('answer', given)
 
     <!-- fixed height, so feedback never moves the buttons -->
     <p
-      class="mt-2 flex h-7 shrink-0 items-center justify-center gap-2.5 text-body text-ink-2 @rail/shell:mt-3.5 @rail/shell:font-medium"
+      class="mt-2 flex h-7 shrink-0 items-center justify-center gap-2.5 text-body text-ink-2 @rail/shell:mt-3.5 @rail/shell:font-medium low:mt-0!"
       aria-live="polite"
     >
       <template v-if="!answered">Name the note on the line</template>
@@ -176,20 +181,20 @@ const answer = (given: string) => emit('answer', given)
     <div
       role="group"
       aria-label="Answers"
-      class="mt-2 grid shrink-0 grid-cols-7 gap-1.5 @rail/shell:mt-3.5 @rail/shell:flex @rail/shell:justify-center @rail/shell:gap-3"
+      class="mt-2 grid shrink-0 grid-cols-7 gap-1.5 @rail/shell:mt-3.5 @rail/shell:flex @rail/shell:justify-center @rail/shell:gap-3 low:mt-2! low:grid! low:gap-1.5!"
     >
       <AnswerButton
         v-for="letter in LETTERS"
         :key="letter"
         :label="letter"
         :state="letterState(letter)"
-        class="h-[54px]! min-w-0! px-0! @rail/shell:h-[62px]! @rail/shell:w-[78px] @rail/shell:text-[22px]!"
+        class="h-[54px]! min-w-0! px-0! @rail/shell:h-[62px]! @rail/shell:w-[78px] @rail/shell:text-[22px]! low:h-[54px]! low:w-auto! low:text-[21px]!"
         @click="answer(letter)"
       />
     </div>
 
     <p
-      class="mt-2.5 hidden shrink-0 items-center justify-center gap-1.5 text-meta text-ink-2 pointer-fine:@rail/shell:flex"
+      class="mt-2.5 hidden shrink-0 items-center justify-center gap-1.5 text-meta text-ink-2 pointer-fine:@rail/shell:flex low:hidden!"
     >
       <Icon name="keyboard" :size="16" />
       Type C, D, E, F, G, A or B · tap a key below<template
@@ -203,7 +208,7 @@ const answer = (given: string) => emit('answer', given)
       :from="range.from"
       :to="range.to"
       :keys="keys"
-      class="mt-3 h-[95px]! shrink-0 border-t border-piano-key-edge @rail/shell:mt-5 @rail/shell:h-[140px]!"
+      class="mt-3 h-[95px]! shrink-0 border-t border-piano-key-edge @rail/shell:mt-5 @rail/shell:h-[140px]! low:mt-3! low:h-full! low:max-h-[180px]"
       @press="answer"
     />
 

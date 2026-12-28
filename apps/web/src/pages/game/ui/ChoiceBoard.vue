@@ -3,7 +3,8 @@
 // the staff on white paper, four answers (a row on wider shells, 2×2 on
 // phone) and a fixed-height line under them: the tally while asking, then
 // the right answer with what it is made of. On phone a connected MIDI
-// keyboard is named under it.
+// keyboard is named under it. On a phone held sideways the staff is on the
+// left and the question and answers are on the right.
 import { computed } from 'vue'
 import {
   chordMei,
@@ -67,14 +68,16 @@ const answer = (choice: string) => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center">
+  <div
+    class="flex flex-col items-center low:grid low:grid-cols-2 low:grid-rows-[1fr_auto_auto_1fr] low:gap-x-5"
+  >
     <p
-      class="text-body font-medium text-ink-2 @rail/shell:mt-8 @rail/shell:text-[17px]"
+      class="text-body font-medium text-ink-2 @rail/shell:mt-8 @rail/shell:text-[17px] low:col-start-2 low:mt-0! low:self-end low:justify-self-center"
     >
       {{ prompt }}
     </p>
     <div
-      class="paper relative mt-3 min-h-0 w-full flex-1 overflow-hidden rounded-card border border-hair bg-card shadow-rest @rail/shell:max-h-[376px] @rail/shell:max-w-[836px]"
+      class="paper relative mt-3 min-h-0 w-full flex-1 overflow-hidden rounded-card border border-hair bg-card shadow-rest @rail/shell:max-h-[376px] @rail/shell:max-w-[836px] low:col-start-1 low:row-span-full low:row-start-1 low:mt-0! low:h-full low:max-h-none!"
     >
       <!-- the staff trimmed to the clef's height, as large as the card
            allows with room around it -->
@@ -82,7 +85,7 @@ const answer = (choice: string) => {
         <DrillStaff
           :mei="mei"
           fit="box"
-          class="size-full"
+          class="size-full [&_.drill-staff>svg]:max-h-full"
           role="img"
           :aria-label="
             answered
@@ -98,7 +101,7 @@ const answer = (choice: string) => {
     <div
       role="group"
       aria-label="Answers"
-      class="mt-6 grid w-full grid-cols-2 gap-3.5 @rail/shell:max-w-[836px] @rail/shell:grid-cols-4"
+      class="mt-6 grid w-full grid-cols-2 gap-3.5 @rail/shell:max-w-[836px] @rail/shell:grid-cols-4 low:col-start-2 low:mt-4! low:grid-cols-2!"
     >
       <AnswerButton
         v-for="(choice, i) in question.choices"
@@ -106,14 +109,14 @@ const answer = (choice: string) => {
         :label="choiceLabel(drill.id, choice)"
         :state="state(choice)"
         :aria-keyshortcuts="String(i + 1)"
-        class="h-[66px]! text-[20px]! @rail/shell:h-[76px]! @rail/shell:text-[24px]!"
+        class="h-[66px]! text-[20px]! @rail/shell:h-[76px]! @rail/shell:text-[24px]! low:h-[66px]! low:text-[20px]!"
         @click="answer(choice)"
       />
     </div>
 
     <!-- fixed height, so feedback never moves the layout -->
     <p
-      class="mt-5 flex h-7 shrink-0 items-center justify-center gap-4 text-control text-ink-2"
+      class="mt-5 flex h-7 shrink-0 items-center justify-center gap-4 text-control text-ink-2 low:col-start-2 low:mt-4!"
       aria-live="polite"
     >
       <template v-if="!answered">
@@ -130,7 +133,7 @@ const answer = (choice: string) => {
       </span>
     </p>
 
-    <div v-if="midi" class="mt-2 flex justify-center @rail/shell:hidden">
+    <div v-if="midi" class="mt-2 flex justify-center @rail/shell:hidden low:col-start-2">
       <span
         class="inline-flex h-7 items-center gap-1.5 rounded-control border border-hair bg-card px-2.5 text-meta"
       >
