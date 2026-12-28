@@ -14,9 +14,9 @@ android {
     targetSdkVersion 36
 
     // Version Information
-    // one higher for every upload to Google Play
-    versionCode 11
-    versionName "1.0.0"
+    // higher for every upload to Google Play; the release workflow counts it
+    versionCode((System.getenv('VERSION_CODE') ?: '11') as Integer)
+    versionName(System.getenv('VERSION_NAME') ?: '1.0.0')
     
     generatedDensities = []
 

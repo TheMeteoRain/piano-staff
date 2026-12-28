@@ -1,4 +1,4 @@
-name: Build docker images and the desktop app
+name: Build docker images, the desktop app and the Android app
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  # for the phone app only
+  # for the Android app only
   MISE_DISABLE_TOOLS: java,maestro
 
 jobs:
@@ -248,6 +248,58 @@ jobs:
             ${{ env.MAC }}/macos/*.app.tar.gz
             ${{ env.MAC }}/macos/*.app.tar.gz.sig
           if-no-files-found: 'error'
+
+  # The signed file for Google Play, uploaded there by hand: it is under
+  # Artifacts on this run's page. Each build leaves the tag android-<its version
+  # code>, and the next one counts on from there.
+  android:
+    needs: get-tag
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    env:
+      MISE_DISABLE_TOOLS: rust,maestro,git-lfs
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.get-tag.outputs.tag }}
+          lfs: true # piano samples
+      - uses: ./.github/actions/mise-setup
+      - uses: ./.github/actions/pnpm
+
+      - name: Choose the version code
+        run: |
+          last=$(git ls-remote --tags origin 'android-*' | sed -n 's|.*refs/tags/android-\([0-9]*\)$|\1|p' | sort -n | tail -1)
+          code=$((${last:-0} + 1))
+          [ "$code" -ge "$START" ] || code=$START
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "Version code $code" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          # one more than the last build uploaded by hand
+          START: ${{ vars.ANDROID_VERSION_CODE_START || 12 }}
+
+      - name: Build
+        run: |
+          test -n "$KEYSTORE" || { echo "The ANDROID_KEYSTORE secret is missing"; exit 1; }
+          printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/android.keystore"
+          npm install -g nativescript@9.1.2
+          printf '%s\n' "$PASSWORD" | apps/mobile/play.sh \
+            "$RUNNER_TEMP/android.keystore" android-musical-sight musical-sight.aab
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+
+      - name: Upload the app file
+        uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: musical-sight.aab
+          if-no-files-found: 'error'
+
+      - name: Remember the version code
+        run: git push origin "HEAD:refs/tags/android-$VERSION_CODE"
 
   desktop-release:
     needs: [get-tag, desktop, desktop-mac]
