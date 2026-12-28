@@ -24,8 +24,15 @@ CREATE TABLE IF NOT EXISTS files (
 );
 ";
 
-/// Records in one answer; the app asks again while there are more.
-const PAGE: i64 = 100;
+/// Records in one answer, and in one push; the app asks again while there are
+/// more.
+pub const PAGE: i64 = 100;
+/// Bytes of records after which an answer ends: it goes over by at most the
+/// last record.
+const PAGE_BYTES: i64 = 1_000_000;
+/// The most bytes of stored records a push is answered with: any one record
+/// fits, as it came in a request of at most 10 MB.
+const NEWER_BYTES: i64 = 10 * 1024 * 1024;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -71,25 +78,33 @@ impl Store {
         let mut rows = self
             .connect()?
             .query(
-                "SELECT kind, id, updated_at, body, seq FROM records
-                 WHERE user_id = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3",
-                params![user, since, PAGE],
+                "SELECT kind, id, updated_at, body, seq,
+                        (SELECT max(seq) FROM records WHERE user_id = ?1)
+                 FROM records
+                 WHERE user_id = ?1 AND seq > ?2 AND seq <= (
+                   SELECT max(seq) FROM (
+                     SELECT seq, sum(length(CAST(body AS BLOB))) OVER (ORDER BY seq)
+                                 - length(CAST(body AS BLOB)) AS before
+                     FROM records WHERE user_id = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3
+                   ) WHERE before < ?4
+                 ) ORDER BY seq",
+                params![user, since, PAGE, PAGE_BYTES],
             )
             .await?;
-        let (mut records, mut seq) = (Vec::new(), since);
+        let (mut records, mut seq, mut last) = (Vec::new(), since, since);
         while let Some(row) = rows.next().await? {
-            seq = row.get(4)?;
+            (seq, last) = (row.get(4)?, row.get(5)?);
             records.push(record(&row)?);
         }
-        let more = records.len() as i64 == PAGE;
+        let more = seq < last;
         Ok(Changes { records, seq, more })
     }
 
     /// Stores each record that is newer than the stored one, and answers
     /// with the stored version of those that were not. A time in the future
     /// (a device clock running ahead) counts as now, so it can't win over
-    /// later changes.
-    pub async fn push(&self, user: &str, records: &[Record]) -> Result<Vec<Record>, Error> {
+    /// later changes. None: the answer would hold too much.
+    pub async fn push(&self, user: &str, records: &[Record]) -> Result<Option<Vec<Record>>, Error> {
         let sent = json!(
             records
                 .iter()
@@ -113,20 +128,22 @@ impl Store {
             params![user, sent.clone()],
         )
         .await?;
-        let mut rows = db
-            .query(
-                "SELECT r.kind, r.id, r.updated_at, r.body
-                 FROM json_each(?2) AS s JOIN records AS r
-                   ON r.user_id = ?1 AND r.kind = s.value ->> 'kind' AND r.id = s.value ->> 'id'
-                 WHERE r.body <> s.value ->> 'body'",
-                params![user, sent],
-            )
-            .await?;
+        const NEWER: &str = "FROM json_each(?2) AS s JOIN records AS r
+               ON r.user_id = ?1 AND r.kind = s.value ->> 'kind' AND r.id = s.value ->> 'id'
+             WHERE r.body <> s.value ->> 'body'";
+        let size = format!("SELECT coalesce(sum(length(CAST(r.body AS BLOB))), 0) {NEWER}");
+        let mut rows = db.query(&size, params![user, sent.clone()]).await?;
+        let size: i64 = rows.next().await?.map_or(Ok(0), |row| row.get(0))?;
+        if size > NEWER_BYTES {
+            return Ok(None);
+        }
+        let bodies = format!("SELECT r.kind, r.id, r.updated_at, r.body {NEWER}");
+        let mut rows = db.query(&bodies, params![user, sent]).await?;
         let mut newer = Vec::new();
         while let Some(row) = rows.next().await? {
             newer.push(record(&row)?);
         }
-        Ok(newer)
+        Ok(Some(newer))
     }
 
     pub async fn has_file(&self, user: &str, hash: &str) -> Result<bool, Error> {
@@ -225,13 +242,14 @@ mod tests {
     async fn the_newest_version_wins_and_reaches_other_devices() {
         let s = store("newest").await;
         let sent = [rec("a", EARLY, r#"{"t":0.1}"#), rec("b", EARLY, "{}")];
-        assert!(s.push("ada", &sent).await.unwrap().is_empty());
+        assert!(s.push("ada", &sent).await.unwrap().unwrap().is_empty());
         let first = s.changes("ada", 0).await.unwrap();
         assert_eq!((first.records.len(), first.seq, first.more), (2, 2, false));
 
         assert!(
             s.push("ada", &[rec("a", LATE, "[2]")])
                 .await
+                .unwrap()
                 .unwrap()
                 .is_empty()
         );
@@ -240,7 +258,11 @@ mod tests {
         assert_eq!(next.records[0].body.get(), "[2]");
 
         // an older version is refused and answered with the stored one
-        let newer = s.push("ada", &[rec("a", EARLY, "[1]")]).await.unwrap();
+        let newer = s
+            .push("ada", &[rec("a", EARLY, "[1]")])
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(newer[0].body.get(), "[2]");
         assert!(s.changes("ada", next.seq).await.unwrap().records.is_empty());
     }
@@ -275,6 +297,32 @@ mod tests {
         assert_eq!((first.records.len(), first.more), (100, true));
         let rest = s.changes("ada", first.seq).await.unwrap();
         assert_eq!((rest.records.len(), rest.more), (30, false));
+    }
+
+    #[tokio::test]
+    async fn an_answer_holds_little_at_a_time() {
+        let s = store("bytes").await;
+        let large = format!("\"{}\"", "ä".repeat(300_000));
+        for i in 0..20 {
+            s.push("ada", &[rec(&i.to_string(), LATE, &large)])
+                .await
+                .unwrap();
+        }
+        let (mut since, mut got) = (0, 0);
+        loop {
+            let page = s.changes("ada", since).await.unwrap();
+            assert!((1..=2).contains(&page.records.len()));
+            (since, got) = (page.seq, got + page.records.len());
+            if !page.more {
+                break;
+            }
+        }
+        assert_eq!(got, 20);
+        let older =
+            |n: usize| -> Vec<_> { (0..n).map(|i| rec(&i.to_string(), EARLY, "1")).collect() };
+        let newer = s.push("ada", &older(10)).await.unwrap();
+        assert_eq!(newer.unwrap().len(), 10);
+        assert!(s.push("ada", &older(20)).await.unwrap().is_none());
     }
 
     #[test]

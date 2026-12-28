@@ -9,7 +9,7 @@ use std::{
 
 use axum::{
     Router,
-    body::{Body, HttpBody},
+    body::Body,
     extract::{Request, State},
     http::{HeaderName, HeaderValue, StatusCode, header},
     response::Response,
@@ -21,6 +21,7 @@ use crate::{
     App, Failure, fail,
     readings::{self, Readings},
     trace::Traced,
+    turns::Held,
 };
 
 /// Under the 100 MB Cloudflare lets through.
@@ -94,24 +95,6 @@ impl Drop for Place {
     }
 }
 
-/// The reader's answer, holding the person's place until it is sent.
-struct Answer {
-    body: Body,
-    _place: Place,
-}
-
-impl HttpBody for Answer {
-    type Data = <Body as HttpBody>::Data;
-    type Error = <Body as HttpBody>::Error;
-
-    fn poll_frame(
-        mut self: std::pin::Pin<&mut Self>,
-        cx: &mut std::task::Context<'_>,
-    ) -> std::task::Poll<Option<Result<http_body::Frame<Self::Data>, Self::Error>>> {
-        std::pin::Pin::new(&mut self.body).poll_frame(cx)
-    }
-}
-
 async fn check(State(app): State<Arc<App>>, request: Request) -> Result<Response, Failure> {
     let maestro = app.maestro()?;
     let user = app.signed_in(request.headers())?;
@@ -134,9 +117,9 @@ async fn check(State(app): State<Arc<App>>, request: Request) -> Result<Response
         .map_err(|_| fail(StatusCode::BAD_GATEWAY, "reader_unreachable"))?;
     let status = got.status();
     let kind = got.headers().get(header::CONTENT_TYPE).cloned();
-    let mut response = Response::new(Body::new(Answer {
+    let mut response = Response::new(Body::new(Held {
         body: Body::from_stream(got.bytes_stream()),
-        _place: place,
+        _until: place,
     }));
     *response.status_mut() = status;
     let headers = response.headers_mut();

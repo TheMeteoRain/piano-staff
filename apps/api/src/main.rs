@@ -6,6 +6,7 @@ mod people;
 mod readings;
 mod store;
 mod trace;
+mod turns;
 
 use std::{
     convert::Infallible,
@@ -35,6 +36,7 @@ use store::{Changes, Record, Store};
 use tokio::sync::{broadcast, mpsc};
 use tokio_stream::wrappers::ReceiverStream;
 use tower_http::{cors::CorsLayer, services::ServeDir, set_header::SetResponseHeaderLayer};
+use turns::Turns;
 
 struct App {
     accounts: Accounts,
@@ -44,6 +46,7 @@ struct App {
     // shortcut: in this process's memory; a second server needs a shared way
     // to pass it on
     changed: broadcast::Sender<String>,
+    turns: Turns,
     /// None where no reader is set up
     maestro: Option<maestro::Maestro>,
 }
@@ -100,7 +103,12 @@ async fn push(
     {
         return Err(fail(StatusCode::BAD_REQUEST, "invalid_record"));
     }
+    let too_much = || fail(StatusCode::PAYLOAD_TOO_LARGE, "too_much");
+    if records.len() > store::PAGE as usize {
+        return Err(too_much());
+    }
     let newer = app.store.push(&user, &records).await.map_err(database)?;
+    let newer = newer.ok_or_else(too_much)?;
     if newer.len() < records.len() {
         // nobody listening is fine
         let _ = app.changed.send(user);
@@ -291,6 +299,7 @@ async fn main() {
         people,
         store,
         changed: broadcast::channel(256).0,
+        turns: Turns::default(),
         maestro,
     });
     tokio::spawn({
@@ -305,10 +314,11 @@ async fn main() {
         }
     });
     let router = Router::new()
-        .route("/healthz", get(|| async { "ok" }))
         .route("/v1/changes", get(changes).post(push))
-        .route("/v1/changes/live", get(live))
         .route("/v1/files/{hash}", get(file).put(put_file))
+        .route_layer(middleware::from_fn_with_state(app.clone(), turns::in_turn))
+        .route("/v1/changes/live", get(live))
+        .route("/healthz", get(|| async { "ok" }))
         // shortcut: a limit per request and none per account; add a quota
         // before registration opens beyond developers
         .layer(DefaultBodyLimit::max(10 * 1024 * 1024))
@@ -353,6 +363,7 @@ pub mod tests {
             people: People::stand_in(&file()).await,
             store: Store::open(&file(), String::new()).await.unwrap(),
             changed: broadcast::channel(256).0,
+            turns: Turns::default(),
             maestro,
         })
     }
