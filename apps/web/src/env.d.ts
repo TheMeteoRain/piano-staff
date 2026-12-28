@@ -1,6 +1,5 @@
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-pwa/client" />
-/// <reference types="vite-plugin-pwa/vue" />
 
 /** the version this build was released as (vite.config.ts) */
 declare const __APP_VERSION__: string

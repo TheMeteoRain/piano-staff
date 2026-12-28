@@ -142,6 +142,13 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['AI model', 'music reader', 'photo', 'PDF', 'scans', 'download'],
   })),
   {
+    id: 'reports',
+    category: 'app',
+    label: 'Send reports',
+    help: 'Errors, speed and what is used, to keep the app working.',
+    keywords: ['privacy', 'analytics', 'tracking', 'opt out', 'usage', 'statistics'],
+  },
+  {
     id: 'back-up',
     category: 'app',
     label: 'Back up',

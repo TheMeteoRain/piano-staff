@@ -53,7 +53,7 @@ it('makes initials from a name', () => {
 })
 
 describe('resetSettings', () => {
-  it('puts every setting back to its default and keeps the name', () => {
+  it('puts every setting back to its default and keeps the name and Send reports', () => {
     const stored: Record<string, string> = {}
     const prefs = stringPreferences({
       get: (key) => stored[key],
@@ -63,9 +63,11 @@ describe('resetSettings', () => {
     prefs.set('theme', 'dark')
     prefs.set('noteTravelSeconds', 7)
     prefs.set('profileName', 'Akash')
+    prefs.set('sendReports', false)
     resetSettings(prefs)
     expect(prefs.get('theme')).toBe(DEFAULT_PREFERENCES.theme)
     expect(prefs.get('noteTravelSeconds')).toBe(3)
     expect(prefs.get('profileName')).toBe('Akash')
+    expect(prefs.get('sendReports')).toBe(false)
   })
 })

@@ -1,4 +1,4 @@
-// How the desktop app shows its updates (DESIGN.md, Desktop updates), with
+// How the app shows its updates (DESIGN.md, Updates), with
 // the development switch in place of the app's own updater
 // (apps/web/src/app/fake-app-updates.ts).
 import type { Page } from '@playwright/test'
@@ -57,7 +57,40 @@ for (const [state, line] of [
     await expect(row(page)).toHaveCount(ready)
   })
 
-test('the web app says nothing of updates', async ({ page }) => {
+const card = (page: Page) => page.getByTestId('update-card')
+
+for (const [name, size] of [
+  ['narrow', { width: 390, height: 844 }],
+  ['wide', { width: 1180, height: 820 }],
+] as const)
+  test(`${name}: the card says a new version is ready; Later puts it away, and Settings still has it`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await inState(page, { kind: 'ready', version: '9.9.9' })
+    // not while someone is in the middle of something
+    await page.goto('/exercises/notes-treble/cards')
+    await expect(page.getByRole('main')).toBeVisible()
+    await expect(card(page)).toBeHidden()
+
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL(/\/exercises$/)
+    await expect(card(page)).toContainText('A new version is ready Musical Sight 9.9.9')
+    await card(page).getByRole('button', { name: 'Later' }).click()
+    await expect(card(page)).toBeHidden()
+
+    if (name === 'narrow') await page.getByRole('button', { name: 'Menu, update ready' }).click()
+    await page.getByRole('link', { name: /^Settings/ }).click()
+    await expect(about(page).getByRole('button', { name: 'Restart now' })).toBeVisible()
+    await expect(card(page)).toBeHidden()
+
+    // opened again, it asks again; Update restarts into the new version
+    await page.reload()
+    await card(page).getByRole('button', { name: 'Update' }).click()
+    await expect(about(page)).toContainText('Update log')
+    await expect(about(page).getByRole('button', { name: 'Restart now' })).toBeHidden()
+    await expect(card(page)).toBeHidden()
+  })
+
+test('the web app says nothing of updates until one is ready', async ({ page }) => {
   await page.goto('/settings')
   await expect(about(page)).toContainText('Update log')
   await expect(about(page)).not.toContainText('Updates')

@@ -10,7 +10,7 @@ import {
   type UserActionInternalInterface,
   type TransportItem,
 } from '@grafana/faro-web-sdk'
-import type { CountUsage } from '@piano-staff/core'
+import type { CountUsage, Preferences } from '@piano-staff/core'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 
 type Values = Record<string, unknown>
@@ -80,18 +80,37 @@ export const batches = ({ through }: Collector) => ({
   itemLimit: 100,
 })
 
+/** the reporter has an api that does nothing until it starts */
+const started = () => !!faro.config
+
+/** Reports while the learner lets it (Settings › App › Send reports): turning
+ * it off stops at once and forgets the visit's number. `start` starts the
+ * reporter. */
+export function reportWhileAllowed(preferences: Preferences, start: () => void) {
+  const follow = (allowed: boolean) => {
+    if (!allowed) {
+      if (started()) faro.pause()
+      for (const key of Object.keys(localStorage))
+        if (key.startsWith('com.grafana.faro.')) localStorage.removeItem(key)
+    } else if (started()) faro.unpause()
+    else start()
+  }
+  follow(preferences.get('sendReports'))
+  preferences.watch('sendReports', follow)
+}
+
 /** Reports a use as one of Grafana's user actions, tied to the visit, in
  * builds that report. The reporter times it and joins the requests and errors
  * that follow at once. */
 export const countUsage: CountUsage = (name, detail) => {
-  if (!faro.api) return
+  if (!started()) return
   const action = detail ? `${name} ${detail}` : name
   // it takes one at a time: the next use ends the one before
   const before = faro.api.getActiveUserAction()
   ;(before as UserActionInternalInterface | undefined)?.end()
-  const started = faro.api.startUserAction(action) as Observable | undefined
+  const running = faro.api.startUserAction(action) as Observable | undefined
   // it drops an action that nothing follows
-  started
+  running
     ?.filter((state) => state === UserActionState.Cancelled)
     .first()
     .subscribe(() => reportAction(action))

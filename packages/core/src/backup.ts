@@ -262,7 +262,9 @@ export interface Backup {
   file(hash: string): ArrayBuffer
 }
 
-const preferenceKeys = Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]
+const preferenceKeys = (Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]).filter(
+  (key) => key !== 'sendReports',
+)
 
 const noRepeats = <T>(records: T[], key: (record: T) => string) => {
   if (new Set(records.map(key)).size !== records.length) throw new BadRecord()

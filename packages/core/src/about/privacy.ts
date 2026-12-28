@@ -9,7 +9,7 @@ export interface PrivacySection {
   blocks: (string | string[])[]
 }
 
-export const PRIVACY_CHANGED = 'Last changed 27 December 2026'
+export const PRIVACY_CHANGED = 'Last changed 28 December 2026'
 
 /** The page's last words: the address is a link. */
 export const PRIVACY_CONTACT = {
@@ -20,11 +20,9 @@ export const PRIVACY_CONTACT = {
 }
 
 const REPORTS: PrivacySection = {
-  title: 'Finding faults and counting use',
+  title: 'What the app reports',
   blocks: [
-    'At piano.akash.fi and on a computer, the app reports errors, how fast it loads, which of its pages are opened and what kind of browser and device it runs on. A random number kept in the app ties the reports of one visit together. They don’t hold your name, email or music. We use them to keep the app working.',
-    'The app also counts how often its parts are used: the pages in its navigation, importing, Shared, searching and filtering, practising with its tools, exercises, exporting and backing up. A count says what was used, such as “Loop” or “PDF”, and never what you typed, played or scored. It doesn’t hold the random number, so it isn’t tied to your visit. We use the counts to decide what to improve.',
-    'Both go to Grafana Cloud, which like any website also sees your IP address, and are deleted after 90 days. Keeping the app working and improving it is our legitimate interest.',
+    'Musical Sight reports errors, how fast it loads, which of its pages and tools are used and what kind of browser and device it runs on. We use this to keep the app working and to improve it. You can turn it off in Settings › App.',
   ],
 }
 

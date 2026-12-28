@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "Restart to update", above the profile at the foot of the sidebar, only
-// while a new version of the desktop app is ready. Built as a NavLink, in
+// while a new version of the app is ready. Built as a NavLink, in
 // the accent colour: a 48px icon square with a tooltip in the rail, a 38px
 // row in the full sidebar.
 import { Download } from 'lucide-vue-next'

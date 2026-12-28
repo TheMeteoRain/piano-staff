@@ -29,6 +29,7 @@ import {
 import { DrillRows } from '@/features/drill-settings'
 import { useAdapters } from '@/shared/adapters'
 import { useAppUpdate } from '@/shared/lib/app-updates'
+import { reporting } from '@/shared/lib/reporting'
 import { developmentTools } from '@/shared/lib/development-tools'
 import { installable, installed } from '@/shared/lib/install-prompt'
 import { useOnPhone } from '@/shared/lib/on-phone'
@@ -89,6 +90,7 @@ const settings = computed(() =>
     if (s.id === 'install' && !installable.value && !installed.value)
       return []
     if (s.id === 'offline' && !serviceWorker) return []
+    if (s.id === 'reports' && !reporting) return []
     // rows of the phone app, which keeps Maestro on the device
     if (s.id.startsWith('maestro-')) return []
     if (s.id === 'version')

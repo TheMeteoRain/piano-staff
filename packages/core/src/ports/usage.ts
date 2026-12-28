@@ -23,6 +23,5 @@ export type UsageName =
   | 'restored'
 
 /** Counts one use. `detail` is one of the app's own words (a page, a tool, a
- * format), never what someone typed, a title, a name or a result: the privacy
- * page promises it. */
+ * format), never what someone typed, a title, a name or a result. */
 export type CountUsage = (name: UsageName, detail?: string) => void

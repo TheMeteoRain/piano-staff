@@ -77,7 +77,7 @@ export default defineConfig(({ mode, command }) => {
     vueDevTools(),
     tailwindcss(),
     VitePWA({
-      // a new version waits for a calm moment (app/pwa.ts)
+      // a new version waits until the learner takes it (app/pwa.ts)
       registerType: 'prompt',
       strategies: 'injectManifest',
       srcDir: 'src/app',

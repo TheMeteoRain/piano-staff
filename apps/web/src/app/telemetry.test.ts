@@ -5,6 +5,7 @@ import {
   type Faro,
   type TransportItem,
 } from '@grafana/faro-web-sdk'
+import { memoryPreferences } from '@piano-staff/platform-fake'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
   batches,
@@ -12,6 +13,7 @@ import {
   leaveOutLoadedFiles,
   reportsTo,
   reportSwitches,
+  reportWhileAllowed,
 } from './telemetry'
 
 const app = 'https://app.test'
@@ -77,6 +79,20 @@ describe('leaveOutLoadedFiles', () => {
     )
     expect(left?.payload).toEqual(trace(span(sample, 404)).payload)
   })
+})
+
+// before the reporter has started on this page
+it('starts reporting only once Send reports is on', () => {
+  vi.stubGlobal('localStorage', { removeItem: () => {} })
+  const preferences = memoryPreferences()
+  preferences.set('sendReports', false)
+  const start = vi.fn()
+  reportWhileAllowed(preferences, start)
+  countUsage('backed-up')
+  expect(start).not.toHaveBeenCalled()
+  preferences.set('sendReports', true)
+  expect(start).toHaveBeenCalledOnce()
+  vi.unstubAllGlobals()
 })
 
 describe('reporting', () => {
@@ -162,5 +178,33 @@ describe('reporting', () => {
         "faro.user.action: tool-used loop, tool-used loop",
       ]
     `)
+  })
+
+  it('stops when Send reports is turned off, forgets the visit, and starts again when on', async () => {
+    const kept: Record<string, string> = {
+      'com.grafana.faro.session': 'visit',
+      'preferences.theme': 'dark',
+    }
+    vi.stubGlobal(
+      'localStorage',
+      Object.defineProperty(kept, 'removeItem', {
+        value: (key: string) => delete kept[key],
+      }),
+    )
+    const preferences = memoryPreferences()
+    const start = vi.fn()
+    reportWhileAllowed(preferences, start)
+    preferences.set('sendReports', false)
+    api.pushError(new Error('unseen'))
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(sent()).toEqual([])
+    expect(Object.keys(kept)).toEqual(['preferences.theme'])
+
+    preferences.set('sendReports', true)
+    api.pushError(new Error('seen'))
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sent().flatMap((s) => s.exceptions ?? []).map((e) => e.value)).toEqual(['seen'])
+    // it was running already
+    expect(start).not.toHaveBeenCalled()
   })
 })

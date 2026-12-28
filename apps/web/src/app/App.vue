@@ -24,6 +24,7 @@ import { RAIL_WIDTH, useShellWidth } from '@/shared/lib/shell'
 import { AppSidebar, AppTabBar, AppTopBar } from '@/widgets/app-nav'
 import LightField from './ui/LightField.vue'
 import StepNotice from './ui/StepNotice.vue'
+import UpdateCard from './ui/UpdateCard.vue'
 
 usePickUpReading()
 const route = useRoute()
@@ -100,6 +101,7 @@ watchEffect(() => {
       <KeptRemovedToast />
       <StepNotice />
     </div>
+    <UpdateCard />
   </div>
   </div>
 </template>

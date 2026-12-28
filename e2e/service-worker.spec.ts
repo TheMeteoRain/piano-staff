@@ -14,7 +14,7 @@ test('with the service worker running, the app answers its own addresses and the
   await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible()
 })
 
-test('a new version waits out a drill, and takes over once it is left', async ({ page, baseURL, browserName }) => {
+test('a new version waits until Update is pressed', async ({ page, baseURL, browserName }) => {
   test.skip(browserName === 'webkit', 'the same code; one browser is enough for the slow start')
   test.setTimeout(90_000)
   // the app behind a server that can hand out a changed service worker
@@ -22,6 +22,7 @@ test('a new version waits out a drill, and takes over once it is left', async ({
   const server = createServer(async (request, answer) => {
     const from = await fetch(baseURL + request.url!)
     let body = Buffer.from(await from.arrayBuffer())
+    if (request.url === '/version.json') body = Buffer.from('{"version":"9.9.9"}')
     if (request.url === '/service-worker.js') body = Buffer.concat([body, Buffer.from(`\n// ${version}`)])
     answer.writeHead(from.status, { 'content-type': from.headers.get('content-type') ?? '' })
     answer.end(body)
@@ -47,13 +48,16 @@ test('a new version waits out a drill, and takes over once it is left', async ({
     version = 2
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update())
     await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())!.waiting, null, { timeout: 60_000 })
-    await page.waitForTimeout(2000)
-    expect(await asked()).toBeUndefined()
+    const card = page.getByTestId('update-card')
+    await expect(card).toBeHidden()
 
     // Esc closes the cards, without loading the page anew
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/exercises$/)
-    await expect.poll(asked).toBe(true)
+    await expect(card).toContainText('Musical Sight 9.9.9')
+    expect(await asked()).toBeUndefined()
+    await card.getByRole('button', { name: 'Update' }).click()
+    expect(await asked()).toBe(true)
   } finally {
     server.closeAllConnections()
     server.close()

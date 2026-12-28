@@ -10,11 +10,9 @@ import {
   privacySections,
   strongParts,
 } from '@piano-staff/core/about'
+import { reporting } from '@/shared/lib/reporting'
 import { Icon } from '@/shared/ui/icon'
 
-// main.ts starts it under the same setting
-const monitored =
-  import.meta.env.PROD && import.meta.env.VITE_FARO_ACTIVE === 'true'
 const PrivacyText: FunctionalComponent<{ text: string }> = ({ text }) =>
   strongParts(text).map((part) => (part.strong ? h('b', part.text) : part.text))
 PrivacyText.props = ['text']
@@ -51,7 +49,7 @@ const LINK =
       class="mt-4 max-w-[65ch] text-body leading-[1.6] text-ink-2 [&_b]:font-semibold [&_b]:text-ink [&_h2]:mt-7 [&_h2]:text-section [&_h2]:text-ink [&_li]:mt-2 [&_p]:mt-2 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:pl-5"
     >
       <template
-        v-for="section in privacySections(monitored)"
+        v-for="section in privacySections(reporting)"
         :key="section.title"
       >
         <h2 v-if="section.title" :id="section.id" class="scroll-mt-4">{{ section.title }}</h2>

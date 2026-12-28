@@ -1,7 +1,9 @@
 /** Where the app is with its next version. */
 export type UpdateState =
   | { kind: 'checking' | 'current' }
-  | { kind: 'getting' | 'ready'; version: string }
+  | { kind: 'getting'; version: string }
+  /** `version` when it could be read */
+  | { kind: 'ready'; version?: string }
   /** `version` when a new one was found but couldn't be got or installed */
   | { kind: 'failed'; version?: string | null }
 
@@ -25,7 +27,7 @@ export function updateLine(state: UpdateState): string {
     case 'getting':
       return `Getting version ${state.version}…`
     case 'ready':
-      return `Version ${state.version} is ready and installs when you close the app`
+      return `${state.version ? `Version ${state.version}` : 'A new version'} is ready and installs when you close the app`
     case 'failed':
       return state.version
         ? `Version ${state.version} couldn’t be installed. The app tries again the next time it opens.`

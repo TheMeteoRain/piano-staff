@@ -36,6 +36,7 @@ const { busy: backingUp, made } = useBackupMade()
 const { state: update, restart } = useAppUpdate()
 const tipsAndGuides = usePreference('tipsAndGuides')
 const seenGuides = usePreference('seenGuides')
+const sendReports = usePreference('sendReports')
 const offline = ref<'saving' | 'ready' | 'not-saved'>('saving')
 const stored = ref('')
 const confirming = ref(false)
@@ -121,6 +122,7 @@ async function deleteEverything() {
       'stored',
       'tips',
       'tips-again',
+      'reports',
       'back-up',
       'restore',
       'reset',
@@ -159,6 +161,9 @@ async function deleteEverything() {
         :disabled="!tipsAndGuides || !seenGuides"
         @press="resetGuides(preferences)"
       />
+    </SettingsRow>
+    <SettingsRow id="reports" described>
+      <Switch v-model="sendReports" aria-label="Send reports" />
     </SettingsRow>
     <SettingsRow id="back-up">
       <!-- once one was saved, its name; what went wrong, at every width -->

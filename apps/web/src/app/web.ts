@@ -22,6 +22,7 @@ import { switchedAccount } from './fake-account'
 import { switchedAppUpdates } from './fake-app-updates'
 import { switchedPhotoReader } from './fake-photo-reader'
 import { switchedScoreExporter } from './fake-score-exporter'
+import { webAppUpdates } from './pwa'
 import { accountSync, maestro } from './signed-in'
 import { countUsage } from './telemetry'
 import { warmPiano } from './warm-piano'
@@ -59,7 +60,7 @@ export const adapters: Adapters = {
     (account && maestro(accountApi, account)),
   pdfRenderer: pdfjsPdfRenderer(),
   exporter: switchedScoreExporter(browserScoreExporter(notation)),
-  updates: switchedAppUpdates(),
+  updates: switchedAppUpdates() ?? webAppUpdates,
   account,
   sync:
     account && !fakeAccount

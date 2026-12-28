@@ -88,6 +88,9 @@ export interface PreferenceValues {
   /** the Library's stages shown in the learner's own order, by comma:
    * "learning,all" */
   ownOrder: string
+  /** the app may report errors, speed and use. Only the learner's own switch
+   * changes it: not a reset, nor a restored backup */
+  sendReports: boolean
 }
 
 export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
@@ -123,6 +126,7 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   landmarksBass: 'F3,C4',
   browseLook: 'pages',
   ownOrder: '',
+  sendReports: true,
 }
 
 type NumberKey = {
@@ -223,7 +227,8 @@ export function stringPreferences(storage: StringStorage): Preferences {
   }
 }
 
-// kept by Reset settings: they aren't on the Settings page
+// kept by Reset settings: they aren't on the Settings page, or are a choice
+// about privacy
 const NOT_SETTINGS: PreferenceKey[] = [
   'profileName',
   'profileNameAt',
@@ -238,10 +243,11 @@ const NOT_SETTINGS: PreferenceKey[] = [
   'landmarksBass',
   'browseLook',
   'ownOrder',
+  'sendReports',
 ]
 
 /** Puts every setting on the Settings page back to its default; the
- * profile name and the learner's landmarks stay. */
+ * profile name, the learner's landmarks and Send reports stay. */
 export function resetSettings(preferences: Preferences) {
   for (const key of Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[])
     if (!NOT_SETTINGS.includes(key))
