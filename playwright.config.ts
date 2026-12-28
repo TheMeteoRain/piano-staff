@@ -52,7 +52,14 @@ export default defineConfig({
   // each browser first imports the stored pieces (e2e/pieces.setup.ts)
   projects: browsers.flatMap(([name, device]) => [
     { name: `${name}-setup`, testMatch: /\.setup\.ts$/, use: { ...device } },
-    { name, use: { ...device }, dependencies: [`${name}-setup`] },
+    {
+      name,
+      use: { ...device },
+      dependencies: [`${name}-setup`],
+      // GitHub's machines have no graphics card: WebKit draws on the
+      // processor, and several at once take longer in all and time out
+      ...(process.env.CI && name === 'webkit' && { workers: 1 }),
+    },
   ]),
   webServer: {
     // DEVELOPMENT_TOOLS adds the developer pages the engine tests drive;
