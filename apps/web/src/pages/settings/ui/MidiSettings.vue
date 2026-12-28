@@ -11,6 +11,7 @@ import { useAdapters } from '@/shared/adapters'
 import { usePreference } from '@/shared/lib/preferences'
 import { tried } from '@/shared/lib/tried'
 import { Icon } from '@/shared/ui/icon'
+import { appleTouch } from '@/shared/lib/apple-touch'
 import { Switch } from '@/shared/ui/switch'
 import { SettingsRow, settingsView } from '@/shared/ui/settings-row'
 import SettingsGroup from './SettingsGroup.vue'
@@ -70,13 +71,15 @@ onBeforeUnmount(stop)
 
 const UNAVAILABLE = {
   unsupported: {
-    title: 'MIDI isn’t available in this browser',
-    phone: 'No MIDI in this browser',
-    body: 'This browser can’t connect to MIDI keyboards. Chrome, Edge and Firefox can. Everything else works here, with the on-screen keys.',
+    title: appleTouch
+      ? 'MIDI isn’t supported on iPad and iPhone'
+      : 'MIDI isn’t supported in this browser',
+    body: appleTouch
+      ? 'No browser on an iPad or iPhone can connect to a MIDI keyboard. Chrome on a computer or an Android device can. Everything else works here, with the on-screen keys.'
+      : 'This browser can’t connect to MIDI keyboards. Chrome, Edge and Firefox can. Everything else works here, with the on-screen keys.',
   },
   refused: {
     title: 'MIDI access is turned off',
-    phone: 'MIDI access is turned off',
     body: 'Allow MIDI for this site in the browser’s settings, then open Settings again. Everything else works with the on-screen keys.',
   },
 } as const
@@ -98,9 +101,14 @@ const UNAVAILABLE = {
     "
   >
     <SettingsRow id="use-midi">
+      <span
+        v-if="state === 'unsupported'"
+        class="text-control font-semibold whitespace-nowrap text-ink-2"
+        >Not supported</span
+      >
       <Switch
+        v-else
         v-model="listening"
-        :disabled="state === 'unsupported'"
         aria-label="Use a MIDI keyboard"
       />
     </SettingsRow>
@@ -109,10 +117,19 @@ const UNAVAILABLE = {
         (state === 'unsupported' || state === 'refused') && !view.searching()
       "
     >
-      <!-- the row that would show the keyboard says why there is none -->
-      <div class="py-3 @rail/shell:py-[11px]">
-        <p class="text-[16px] text-ink-2 @rail/shell:hidden">
-          {{ UNAVAILABLE[state].phone }}
+      <!-- the row that would show the keyboard says why there is none; on
+           phone the note under the group says why it isn't supported -->
+      <div
+        :class="[
+          'py-3 @rail/shell:py-[11px]',
+          state === 'unsupported' && 'hidden @rail/shell:block',
+        ]"
+      >
+        <p
+          v-if="state === 'refused'"
+          class="text-[16px] text-ink-2 @rail/shell:hidden"
+        >
+          {{ UNAVAILABLE[state].title }}
         </p>
         <p
           class="hidden text-body leading-[19px] font-semibold text-ink @rail/shell:block"

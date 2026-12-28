@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Settings › App and About. App: installing (where the browser offers it),
+// Settings › App and About. App: installing (where it can be),
 // whether the app works offline (its service worker is in place),
 // how many scores the device keeps and their size, the helper guides
 // (Tips and guides, Show tips again: disabled until one was closed), saving a
@@ -18,9 +18,9 @@ import {
   updateLine,
 } from '@piano-staff/core'
 import { RestoreBackup, saveBackup, useBackupMade } from '@/features/backup'
+import { InstallApp } from '@/features/install-app'
 import { useAdapters } from '@/shared/adapters'
 import { useAppUpdate } from '@/shared/lib/app-updates'
-import { install, installed } from '@/shared/lib/install-prompt'
 import { usePreference } from '@/shared/lib/preferences'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
@@ -128,19 +128,7 @@ async function deleteEverything() {
     ]"
   >
     <SettingsRow id="install">
-      <span
-        v-if="installed"
-        class="flex items-center gap-1.5 text-control font-semibold text-ok"
-      >
-        <Icon name="check" :size="16" />Installed
-      </span>
-      <Button
-        v-else
-        kind="ghost"
-        label="Install"
-        class="pointer-coarse:h-11"
-        @press="install"
-      />
+      <InstallApp />
     </SettingsRow>
     <SettingsRow id="offline">
       <span

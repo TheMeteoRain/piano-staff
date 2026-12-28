@@ -88,11 +88,63 @@ test('says plainly where MIDI is not available', async ({
   test.skip(browserName !== 'webkit', 'WebKit has no Web MIDI')
   await page.goto('/settings')
   await expect(
-    page.getByText('MIDI isn’t available in this browser'),
+    page.getByText('MIDI isn’t supported in this browser'),
   ).toBeVisible()
+  await expect(page.getByText('Not supported', { exact: true })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Use a MIDI keyboard' })).toHaveCount(0)
   await expect(
     page.getByText('Everything else works here', { exact: false }).first(),
   ).toBeAttached()
+})
+
+test.describe('on an iPad', () => {
+  // it says it is a Mac, with a touch screen
+  test.use({ viewport: { width: 834, height: 1194 }, hasTouch: true })
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'platform', { value: 'MacIntel' })
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 })
+      Object.defineProperty(navigator, 'requestMIDIAccess', { value: undefined })
+    })
+  })
+
+  test('Profile shows the steps to install the app', async ({ page }) => {
+    await page.goto('/profile')
+    await page.getByRole('button', { name: 'Install' }).click()
+    const steps = page.getByRole('dialog', { name: 'Install Musical Sight' })
+    await expect(steps).toContainText('Add to Home Screen')
+    await steps.getByRole('button', { name: 'Done' }).click()
+    await expect(steps).toBeHidden()
+  })
+
+  test('the installed app says so in Profile', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (query) =>
+        real(query.includes('display-mode: standalone') ? 'all' : query)
+    })
+    await page.goto('/profile')
+    await expect(page.getByText('Installed', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Install' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Open the app' })).toHaveCount(0)
+  })
+
+  test('a browser tab links to the app when it is installed', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.assign(navigator, { getInstalledRelatedApps: async () => [{ platform: 'webapp' }] })
+    })
+    await page.goto('/profile')
+    await expect(page.getByText('Installed', { exact: true })).toBeVisible()
+    // only a link without an opener is handed to the app
+    const open = page.getByRole('link', { name: 'Open the app' })
+    await expect(open).toHaveAttribute('target', '_blank')
+    await expect(open).toHaveAttribute('rel', 'noopener')
+  })
+
+  test('Settings says MIDI isn’t supported there', async ({ page }) => {
+    await page.goto('/settings')
+    await expect(page.getByText('MIDI isn’t supported on iPad and iPhone')).toBeVisible()
+  })
 })
 
 test('the profile name is kept and shows as initials', async ({ page }) => {

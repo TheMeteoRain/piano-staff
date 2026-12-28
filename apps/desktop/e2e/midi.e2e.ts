@@ -45,7 +45,7 @@ test('Settings lists the connected keyboard', async () => {
   const toggle = await browser.$('aria/Use a MIDI keyboard')
   await toggle.waitForExist({ timeout: 5000 })
   assert.equal(await toggle.getAttribute('disabled'), null)
-  assert.doesNotMatch(await bodyText(), /MIDI isn’t available/)
+  assert.doesNotMatch(await bodyText(), /MIDI isn’t supported/)
   await plug()
   await browser.waitUntil(
     async () => /Test Keyboard[\s\S]*Connected/.test(await bodyText()),

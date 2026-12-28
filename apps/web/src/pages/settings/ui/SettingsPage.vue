@@ -30,7 +30,7 @@ import { DrillRows } from '@/features/drill-settings'
 import { useAdapters } from '@/shared/adapters'
 import { useAppUpdate } from '@/shared/lib/app-updates'
 import { developmentTools } from '@/shared/lib/development-tools'
-import { installed, installPrompt } from '@/shared/lib/install-prompt'
+import { installable, installed } from '@/shared/lib/install-prompt'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { usePreference } from '@/shared/lib/preferences'
 import { cn } from '@/shared/lib/utils'
@@ -96,7 +96,7 @@ onMounted(async () => {
 // the rows this device shows, with the text they show now
 const settings = computed(() =>
   SETTINGS.flatMap((s) => {
-    if (s.id === 'install' && !installPrompt.value && !installed.value)
+    if (s.id === 'install' && !installable.value && !installed.value)
       return []
     if (s.id === 'offline' && !serviceWorker) return []
     // rows of the phone app, which keeps Maestro on the device

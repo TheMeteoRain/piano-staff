@@ -57,6 +57,15 @@ export default defineConfig(({ mode, command }) => {
           ]),
     ],
   })
+  // the dev server's app is another one than the site's: a tab finds the one
+  // installed from the same address
+  if (command === 'serve') {
+    const here = `${mode === 'lan' ? 'https' : 'http'}://localhost:5173`
+    for (const app of manifest.related_applications) {
+      app.url = app.url.replace('https://piano.akash.fi', here)
+      app.id = app.id.replace('https://piano.akash.fi', here)
+    }
+  }
   const plugins: PluginOption[] = [
     vue(),
     openSource.app,

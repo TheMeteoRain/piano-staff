@@ -8,7 +8,7 @@ let from = { label: 'Library', to: '/' }
 // person avatar; the name syncs with an account) through the Preferences port, practice over
 // the last 14 days from drill results and pieces' practice records (time,
 // days, the current streak and drill rounds), the first steps, the sync account where there
-// is one, and Settings. On phone this
+// is one, installing the app where it can be, and Settings. On phone this
 // is also where Settings is reached, under a back link to the place it was
 // opened from.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -24,7 +24,9 @@ import {
   type PracticeRecord,
 } from '@piano-staff/core'
 import { MAIN_ITEMS } from '@/widgets/app-nav'
+import { InstallApp } from '@/features/install-app'
 import { useAdapters } from '@/shared/adapters'
+import { installable, installed } from '@/shared/lib/install-prompt'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { usePreference } from '@/shared/lib/preferences'
 import { Avatar } from '@/shared/ui/avatar'
@@ -168,7 +170,19 @@ function save() {
     <AccountSection v-if="account" ref="accountSection" :account="account" :user="user" />
 
     <section class="mt-[26px]">
-      <Panel class="px-0 py-0">
+      <Panel class="divide-y divide-hair px-0 py-0">
+        <div
+          v-if="installable || installed"
+          class="flex min-h-16 items-center gap-3 px-[18px] py-3"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="text-body font-semibold text-ink">Install the app</p>
+            <p class="text-meta text-ink-2">
+              Opens from your home screen or dock, in its own window
+            </p>
+          </div>
+          <InstallApp />
+        </div>
         <RouterLink
           to="/settings"
           class="flex min-h-16 items-center gap-3 rounded-card px-[18px] py-3 pointer-fine:hover:bg-card-hover"

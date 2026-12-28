@@ -7,6 +7,13 @@
   "lang": "en",
   "start_url": "/",
   "display": "standalone",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://piano.akash.fi/manifest.webmanifest",
+      "id": "https://piano.akash.fi/"
+    }
+  ],
   "display_override": ["window-controls-overlay"],
   "theme_color": "#4058d0",
   "background_color": "#ffffff",
