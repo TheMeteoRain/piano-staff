@@ -163,8 +163,12 @@ function readMeasure(
     items: [],
     voices: [],
   }
-  const ticks = (d: XmlElement) =>
-    Math.round((Number(textOf(d, 'duration')) * TICKS) / divisions.value)
+  const length = (d: XmlElement) =>
+    (Number(textOf(d, 'duration')) * TICKS) / divisions.value
+  // where the music is, before rounding: ticks are rounded from it, so
+  // lengths that aren't whole ticks still add up to the bar
+  let exact = 0
+  const ticks = (d: XmlElement) => Math.round(exact + length(d)) - cursor
   // the voice entry notes of each voice number go to
   const current = new Map<string, Voice>()
   const end = (v: Voice) => v.events.reduce((s, e) => s + e.ticks, 0)
@@ -207,7 +211,8 @@ function readMeasure(
         break
       }
       case 'backup':
-        cursor = Math.max(0, cursor - ticks(c))
+        exact = Math.max(0, exact - length(c))
+        cursor = Math.round(exact)
         break
       case 'forward': {
         // a forward without a voice continues the voice just written
@@ -223,7 +228,8 @@ function readMeasure(
             lyrics: [],
           })
         }
-        cursor += ticks(c)
+        exact += length(c)
+        cursor = Math.round(exact)
         break
       }
       case 'print':
@@ -270,7 +276,6 @@ function readMeasure(
           if (staff !== last.voice.staff) note.staff = staff
           last.event.notes.push(note)
           last.event.lyrics.push(...elements(c, 'lyric'))
-          cursor = last.tick + last.event.ticks
           break
         }
         const grace = child(c, 'grace')
@@ -289,7 +294,8 @@ function readMeasure(
         if (staff !== voice.staff) note.staff = staff
         voice.events.push(event)
         last = { event, voice, tick: cursor }
-        cursor += event.ticks
+        if (!grace) exact += length(c)
+        cursor = Math.round(exact)
         break
       }
       default:

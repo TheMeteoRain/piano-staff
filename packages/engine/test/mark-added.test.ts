@@ -3,6 +3,7 @@ import createVerovioModule from 'verovio/wasm'
 import { VerovioToolkit } from 'verovio/esm'
 import { PAPER_VIEW } from '@piano-staff/core'
 import {
+  TICKS,
   SYMBOLS,
   addNote,
   lineScore,
@@ -52,7 +53,7 @@ describe('mark what a symbol adds to a line', () => {
   it('marks only the marks the symbol adds', () => {
     const before = tune()
     const target = {
-      caret: { ...startCaret(), tick: 1680, selected: { measure: 0, tick: 1680 } },
+      caret: { ...startCaret(), tick: TICKS, selected: { measure: 0, tick: TICKS } },
     }
     const plain = line(before)
     expect(marked(markAdded(plain, line(before), 'previewed'))).toEqual([])

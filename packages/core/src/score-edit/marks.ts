@@ -261,7 +261,8 @@ export function toTriplet(score: EditScore, t: Target): EditResult {
       if (voice.events[found.index] !== e) return voice
       const events = [...voice.events]
       events.splice(found.index, 1, ...pieces)
-      return { ...voice, events }
+      const time = timesOf(score.parts[t.caret.part]!)[at.measure]!
+      return { ...voice, events: beamed(events, time) }
     })
     return { ...m, voices }
   })

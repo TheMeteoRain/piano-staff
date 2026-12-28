@@ -64,10 +64,8 @@ export function capacity(measure: EditMeasure, time: Time): number {
 const WRITTEN: Span[] = (Object.keys(TYPE_QUARTERS) as NoteType[])
   .filter((t) => TYPE_QUARTERS[t] <= 4 && TYPE_QUARTERS[t] >= 1 / 16)
   .flatMap((type) => [1, 0].map((dots) => ({ type, dots })))
-  // a dotted 64th is not a whole number of ticks
-  .filter(({ type, dots }) =>
-    Number.isInteger(TYPE_QUARTERS[type] * TICKS * (2 - 0.5 ** dots)),
-  )
+  // no dotted 64th: a bar is filled in whole 64ths
+  .filter(({ type, dots }) => !dots || TYPE_QUARTERS[type] > 1 / 16)
   .map((length) => ({ ticks: lengthTicks(length)!, length }))
   .sort((a, b) => b.ticks - a.ticks)
 const TRIPLETS: Span[] = WRITTEN.filter((s) => s.length.dots === 0).map(

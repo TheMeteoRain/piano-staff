@@ -5,6 +5,7 @@ import {
   partStaves,
   type Attributes,
   type EditMeasure,
+  type EditPart,
   type EditScore,
   type Event,
   type Item,
@@ -70,11 +71,49 @@ const inOrder = (order: string[], children: XmlElement[]) =>
     )
     .map(([, , c]) => c)
 
-function attributesElement(item: Attributes, divisions: boolean): XmlElement {
+/** Whether a measure child's element counts ticks: an <offset>, and a figured
+ * bass's <duration>. */
+const counts = (parent: XmlElement, c: XmlNode): c is XmlElement =>
+  typeof c !== 'string' &&
+  (c.name === 'offset' ||
+    (c.name === 'duration' && parent.name === 'figured-bass'))
+
+/** A placed element with its ticks written in `unit`s. */
+const inUnits = (placed: XmlElement, unit: number): XmlElement =>
+  unit === 1 || !placed.children.some((c) => counts(placed, c))
+    ? placed
+    : {
+        ...placed,
+        children: placed.children.map((c) =>
+          counts(placed, c)
+            ? { ...c, children: [String(Number(c.children.join('')) / unit)] }
+            : c,
+        ),
+      }
+
+/** The most ticks that everything in a part is a whole number of. */
+function unitOf(part: EditPart): number {
+  let unit = TICKS
+  const take = (ticks: number) => {
+    for (let n = Math.abs(ticks); n; ) [unit, n] = [n, unit % n]
+  }
+  for (const m of part.measures) {
+    for (const v of m.voices) for (const e of v.events) take(e.ticks)
+    for (const item of m.items) {
+      take(item.tick)
+      if (item.kind === 'placed')
+        for (const c of item.el.children)
+          if (counts(item.el, c)) take(Number(c.children.join('')))
+    }
+  }
+  return unit
+}
+
+function attributesElement(item: Attributes, divisions?: number): XmlElement {
   const numbered = (attrs: Record<string, string>, n?: number) =>
     n ? { number: String(n), ...attrs } : attrs
   const children: XmlElement[] = [
-    ...(divisions ? [text('divisions', TICKS)] : []),
+    ...(divisions ? [text('divisions', divisions)] : []),
     ...item.keys.map((k) =>
       el('key', numbered(k.attrs, k.number), [
         text('fifths', k.fifths),
@@ -106,11 +145,12 @@ function noteElements(
   event: Event,
   voice: Voice,
   multiStaff: boolean,
+  unit: number,
 ): XmlElement[] {
   if (event.notes.length === 0)
     return [
       el('forward', {}, [
-        text('duration', event.ticks),
+        text('duration', event.ticks / unit),
         text('voice', voice.voice),
         ...(multiStaff ? [text('staff', voice.staff)] : []),
       ]),
@@ -140,7 +180,7 @@ function noteElements(
         ]),
       )
     }
-    if (!event.grace) children.push(text('duration', event.ticks))
+    if (!event.grace) children.push(text('duration', event.ticks / unit))
     if (note.tieStop) children.push(el('tie', { type: 'stop' }))
     if (note.tieStart) children.push(el('tie', { type: 'start' }))
     children.push(text('voice', voice.voice))
@@ -175,39 +215,52 @@ function measureElement(
   measure: EditMeasure,
   first: boolean,
   multiStaff: boolean,
+  unit = 1,
 ): XmlElement {
   const out: XmlNode[] = []
   if (measure.print) out.push(measure.print)
   out.push(...measure.barlines.filter((b) => b.attrs.location === 'left'))
   const { items } = measure
-  const write = (item: Item, divisions = false) =>
+  const write = (item: Item, divisions?: number) =>
     out.push(
-      item.kind === 'attributes' ? attributesElement(item, divisions) : item.el,
+      item.kind === 'attributes'
+        ? attributesElement(item, divisions)
+        : inUnits(item.el, unit),
     )
   // the divisions go into the part's first <attributes>, or one of their own
   const done = new Set<Item>()
   if (first) {
     const head = items[0]
     if (head?.kind === 'attributes' && head.tick === 0) {
-      write(head, true)
+      write(head, TICKS / unit)
       done.add(head)
-    } else out.push(el('attributes', {}, [text('divisions', TICKS)]))
+    } else out.push(el('attributes', {}, [text('divisions', TICKS / unit)]))
   }
 
   let cursor = 0
   const moveTo = (tick: number) => {
     if (tick < cursor)
-      out.push(el('backup', {}, [text('duration', cursor - tick)]))
+      out.push(el('backup', {}, [text('duration', (cursor - tick) / unit)]))
     if (tick > cursor)
-      out.push(el('forward', {}, [text('duration', tick - cursor)]))
+      out.push(el('forward', {}, [text('duration', (tick - cursor) / unit)]))
     cursor = tick
   }
-  // each item is written with the first voice on its staff (or the first
-  // voice), before the first of its events that starts at or after it
+  const starts = measure.voices.map((v) => {
+    let tick = 0
+    return new Set([0, ...v.events.map((e) => (tick += e.ticks))])
+  })
+  // each item is written with the first voice on its staff (or of all) that
+  // has an event starting or ending there: a <backup> and <forward> between
+  // two notes of a voice make Verovio time them wrong. With none, before the
+  // first event of its staff's first voice that starts after it
   const voiceOf = (item: Item) => {
     const staff = itemStaff(item)
-    const i = measure.voices.findIndex((v) => v.staff === staff)
-    return i < 0 ? 0 : i
+    const on = (v: Voice) => v.staff === staff
+    const from = measure.voices.some(on) ? on : () => true
+    const i = measure.voices.findIndex(
+      (v, k) => from(v) && starts[k]!.has(item.tick),
+    )
+    return i < 0 ? Math.max(0, measure.voices.findIndex(from)) : i
   }
   const flush = (voice: number, upTo: number) => {
     for (const item of items)
@@ -222,7 +275,7 @@ function measureElement(
     for (const event of voice.events) {
       flush(v, tick)
       moveTo(tick)
-      out.push(...noteElements(event, voice, multiStaff))
+      out.push(...noteElements(event, voice, multiStaff, unit))
       tick += event.ticks
       cursor = tick
     }
@@ -252,17 +305,18 @@ export function writeMeasureXml(measure: EditMeasure) {
 }
 
 /** The score as MusicXML 4.0 partwise, with `id` on every measure, note and
- * rest and divisions of TICKS. Writing what readMusicXml read of this
+ * rest, and divisions as small as each part's lengths allow. Writing what readMusicXml read of this
  * output gives the same text. */
 export function writeMusicXml(score: EditScore): string {
   const root = el('score-partwise', { version: '4.0' }, [
     ...score.header,
     ...score.parts.map((part) => {
       const multiStaff = partStaves(part) > 1
+      const unit = unitOf(part)
       return el(
         'part',
         { id: part.id },
-        part.measures.map((m, i) => measureElement(m, i === 0, multiStaff)),
+        part.measures.map((m, i) => measureElement(m, i === 0, multiStaff, unit)),
       )
     }),
   ])

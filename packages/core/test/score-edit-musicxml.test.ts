@@ -120,7 +120,7 @@ describe('readMusicXml', () => {
 })
 
 describe('writeMusicXml', () => {
-  it('writes ids, divisions in ticks, and stays the same when read again', () => {
+  it('writes ids, the smallest divisions, and stays the same when read again', () => {
     const xml = writeMusicXml(
       readMusicXml(
         score(`${note('C5', 2, '<voice>1</voice><type>quarter</type><staff>1</staff>')}
@@ -128,10 +128,30 @@ describe('writeMusicXml', () => {
       ),
     )
     expect(xml).toContain('<measure id="m1" number="1">')
-    expect(xml).toContain(`<divisions>${TICKS}</divisions>`)
+    expect(xml).toContain('<divisions>1</divisions>')
     expect(xml).toContain('<note id="m1n2">')
     expect(xml).toContain('<work-title>Test</work-title>')
     expect(writeMusicXml(readMusicXml(xml))).toBe(xml)
+  })
+
+  // seventeen don't fit in whole ticks, nine and eleven do
+  it.each([9, 11, 17])('keeps a bar with a group of %i as long as it was', (n) => {
+    const group = Array.from({ length: n }, (_, i) =>
+      note(i % 2 ? 'C5' : 'D5', 4, '<voice>1</voice><staff>1</staff>'),
+    ).join('')
+    const read = readMusicXml(
+      score(`${group}<backup><duration>${4 * n}</duration></backup>
+        ${note('C3', 4 * n, '<voice>5</voice><staff>2</staff>')}`).replace(
+        '<divisions>2</divisions>',
+        `<divisions>${2 * n}</divisions>`,
+      ),
+    )
+    for (const s of [read, readMusicXml(writeMusicXml(read))]) {
+      const { voices } = s.parts[0]!.measures[0]!
+      expect(voices).toHaveLength(2)
+      for (const v of voices)
+        expect(v.events.reduce((sum, e) => sum + e.ticks, 0)).toBe(2 * TICKS)
+    }
   })
 
   it('writes a clef change on its own staff at its tick', () => {

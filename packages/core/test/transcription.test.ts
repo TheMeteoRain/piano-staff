@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { transcriptionOf, type PhotoReading } from '../src'
 import {
+  TICKS,
   addNote,
   checks,
   clearAtCaret,
@@ -85,7 +86,7 @@ describe('checks', () => {
 
   it('moves a measure that adds up after an edit under the fixed ones, counting the notes changed', () => {
     // a quarter written at the end of measure 2 fills its fourth beat
-    const caret = { ...startCaret(), measure: 1, tick: 3 * 1680 }
+    const caret = { ...startCaret(), measure: 1, tick: 3 * TICKS }
     const { score } = addNote(imported, caret, [{ step: 'C', octave: 5 }], { type: 'quarter', dots: 0 })
     const list = checks(score, imported, t)
     expect(list.map((c) => [c.issue, c.open])).toEqual([

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  TICKS,
   addNote,
   newScoreXml,
   readMusicXml,
@@ -45,8 +46,8 @@ describe('the mouse and the selection', () => {
     const boxes = ids.map((id, i) => ({ id, x: 100 + 40 * i, w: 10 }))
     const voice = { part: 0, staff: 1, voice: 1 as const }
     expect(slotAt(s, voice, 0, boxes, 0)).toEqual({ tick: 0, x: 100 })
-    expect(slotAt(s, voice, 0, boxes, 141)).toEqual({ tick: 1680, x: 140 })
-    expect(slotAt(s, voice, 0, boxes, 500)).toEqual({ tick: 3 * 1680, x: 220 })
+    expect(slotAt(s, voice, 0, boxes, 141)).toEqual({ tick: TICKS, x: 140 })
+    expect(slotAt(s, voice, 0, boxes, 500)).toEqual({ tick: 3 * TICKS, x: 220 })
     // a measure without the voice: its start
     expect(slotAt(s, { ...voice, voice: 2 }, 0, boxes, 141)).toEqual({ tick: 0 })
   })

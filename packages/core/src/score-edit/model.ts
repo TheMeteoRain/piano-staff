@@ -4,9 +4,9 @@
 
 import type { XmlElement } from './xml'
 
-/** Ticks per quarter note: exact for dotted 64ths and 3/5/6/7-tuplets of
- * 16ths. */
-export const TICKS = 1680
+/** Ticks per quarter note: 2^7 · 3^2 · 5 · 7 · 11 · 13, exact for 128ths, 64th
+ * triplets and every group of up to 16 notes. */
+export const TICKS = 5_765_760
 
 export type Step = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'
 export const STEPS: readonly Step[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B']

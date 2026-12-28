@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  TICKS,
   addNote,
   addSlur,
   applyPatches,
@@ -136,7 +137,7 @@ describe('range edits', () => {
     const after = keeps(before, setHairpin(before, { ...first, to: 1 }, 'crescendo'))
     expect(hairpinAt(after, { ...first, to: 1 })).toBe('crescendo')
     const stop = after.parts[0]!.measures[1]!.items.find((i) => i.kind === 'placed')
-    expect(stop?.tick).toBe(4 * 1680)
+    expect(stop?.tick).toBe(4 * TICKS)
     const dim = setHairpin(after, { ...first, to: 1 }, 'diminuendo')
     expect(hairpinAt(dim, first)).toBe('diminuendo')
   })
@@ -277,7 +278,7 @@ describe('what a range carries', () => {
     const items = [
       ...m0!.items,
       { kind: 'placed' as const, tick: 0, el: tempo },
-      { kind: 'placed' as const, tick: 1680, el: chord },
+      { kind: 'placed' as const, tick: TICKS, el: chord },
     ]
     return { ...s, parts: [{ ...s.parts[0]!, measures: [{ ...m0!, items }, ...rest] }] }
   }
@@ -299,7 +300,7 @@ describe('what a range carries', () => {
     expect(slurs(after, 3)).toEqual(['stop'])
     expect(kinds(after, 2)).toEqual(['dynamics', 'wedge crescendo', 'harmony'])
     expect(kinds(after, 3)).toEqual(['wedge stop'])
-    expect(after.parts[0]!.measures[2]!.items.find((i) => i.kind === 'placed' && i.el.name === 'harmony')?.tick).toBe(1680)
+    expect(after.parts[0]!.measures[2]!.items.find((i) => i.kind === 'placed' && i.el.name === 'harmony')?.tick).toBe(TICKS)
   })
 
   it('leaves out lines that cross the range edge, and keeps the notes', () => {
@@ -331,7 +332,7 @@ describe('what a range carries', () => {
 
   it('drops a tie whose other note is outside the copy', () => {
     // a whole note from beat 3 ties into measure 2
-    const before = addNote(write(piano(), startCaret(), ['C5', 'D5']), { ...startCaret(), tick: 2 * 1680 }, [P('E5')], L('whole')).score
+    const before = addNote(write(piano(), startCaret(), ['C5', 'D5']), { ...startCaret(), tick: 2 * TICKS }, [P('E5')], L('whole')).score
     expect(pitched(before, 0).at(-1)!.notes[0]!.tieStart).toBe(true)
     const clip = copyRange(before, first)
     const last = clip.measures[0]![0]!.voices[0]!.events.filter((e) => e.notes.some((n) => n.pitch)).at(-1)!.notes[0]!

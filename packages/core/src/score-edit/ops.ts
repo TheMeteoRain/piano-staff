@@ -245,7 +245,8 @@ const BEAM_LEVELS: Partial<Record<string, number>> = {
 }
 
 /** Beams for a voice's notes shorter than a quarter, one group per beat or
- * per `span` ticks (rests and longer notes break a group). */
+ * per `span` ticks (rests and longer notes break a group). A tuplet that
+ * runs over several beats stays one group. */
 export function beamed(
   events: Event[],
   time: Time,
@@ -253,15 +254,21 @@ export function beamed(
 ): Event[] {
   const beat = span
   const level = (e: Event) =>
-    e.notes.some((n) => n.pitch) && !e.grace && !e.length.tuplet
+    e.notes.some((n) => n.pitch) && !e.grace
       ? (BEAM_LEVELS[e.length.type ?? ''] ?? 0)
       : 0
   const groups: number[][] = []
   let group: number[] = []
   let window = -1
+  let tuplet = { from: 0, to: 0 }
   for (const { event, start, index } of withStarts(events)) {
     if (event.grace) continue
-    const w = Math.floor(start / beat)
+    const t = event.length.tuplet
+    if (t && start >= tuplet.to) {
+      const one = { type: t.normalType ?? event.length.type, dots: 0 }
+      tuplet = { from: start, to: start + t.normal * (lengthTicks(one) ?? 0) }
+    }
+    const w = Math.floor((t ? tuplet.from : start) / beat)
     if (!level(event) || w !== window) {
       if (group.length > 1) groups.push(group)
       group = []

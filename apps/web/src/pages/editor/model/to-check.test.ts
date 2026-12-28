@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { transcriptionOf, type PhotoReading } from '@piano-staff/core'
-import { addNote, caretAt, readMusicXml, startCaret } from '@piano-staff/core/score-edit'
+import { TICKS, addNote, caretAt, readMusicXml, startCaret } from '@piano-staff/core/score-edit'
 import { checkRows, nextRow, offBy, rowAt } from './to-check'
 
 // six measures of 4/4 read from three lines; measure 4 holds three beats and
@@ -43,7 +43,7 @@ describe('checkRows', () => {
   })
 
   it('names fixed and checked issues by what the learner did', () => {
-    const at = { ...caretAt(startCaret(), 3, 1), tick: 2 * 1680 }
+    const at = { ...caretAt(startCaret(), 3, 1), tick: 2 * TICKS }
     const { score } = addNote(imported, at, [{ step: 'C', octave: 5 }], { type: 'half', dots: 0 })
     const marked = {
       ...transcription,

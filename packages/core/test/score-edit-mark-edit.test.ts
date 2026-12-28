@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  TICKS,
   addLine,
   addNote,
   addSlur,
@@ -84,7 +85,7 @@ const one = (s: EditScore, family: MarkFamily): Mark => {
   expect(m).toBeDefined()
   return m!
 }
-const Q = 1680
+const Q = TICKS
 
 /** A score with one mark of each family. */
 function marked() {

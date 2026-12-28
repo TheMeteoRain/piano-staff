@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  TICKS,
   addLine,
   addNote,
   addSlur,
@@ -15,7 +16,7 @@ import {
 } from '@piano-staff/core/score-edit'
 import { idsOf, matchMarks, type DrawnMark } from './mark-hits'
 
-const Q = 1680
+const Q = TICKS
 
 function tune(): EditScore {
   const rest = (staff: number) =>

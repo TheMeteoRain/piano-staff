@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  TICKS,
   SECTIONS,
   SYMBOLS,
   addGrace,
@@ -105,7 +106,7 @@ function keeps(before: EditScore, after: EditScore) {
 const tune = () => write(piano(), ['C5', 'D5', 'E5', 'F#5', 'G5', 'A5', 'B5', 'C6'])
 /** The caret on the second note of the first measure, selected. */
 const onSecond: Target = {
-  caret: { ...startCaret(), tick: 1680, selected: { measure: 0, tick: 1680 } },
+  caret: { ...startCaret(), tick: TICKS, selected: { measure: 0, tick: TICKS } },
 }
 const twoMeasures: Target = {
   caret: startCaret(),
@@ -197,14 +198,18 @@ describe('tuplets and grace notes', () => {
     const events = voice1(after, 0).events
     expect(events).toHaveLength(6)
     expect(events.slice(1, 4).map((e) => [e.ticks, e.length.type, e.length.tuplet?.actual])).toEqual([
-      [560, 'eighth', 3],
-      [560, 'eighth', 3],
-      [560, 'eighth', 3],
+      [TICKS / 3, 'eighth', 3],
+      [TICKS / 3, 'eighth', 3],
+      [TICKS / 3, 'eighth', 3],
     ])
     expect(events[1]!.notes[0]!.notations.map((x) => x.attrs.type)).toEqual(['start'])
     expect(events[3]!.notes[0]!.notations.map((x) => x.attrs.type)).toEqual(['stop'])
     expect(events.slice(1, 4).map((e) => e.notes[0]!.pitch?.step)).toEqual(['D', 'D', 'D'])
-    expect(caret.selected).toEqual({ measure: 0, tick: 1680 })
+    expect(events.slice(1, 4).map((e) => e.beams.map((b) => b.children[0]))).toEqual([['begin'], ['continue'], ['end']])
+    // an edit elsewhere in the measure keeps them beamed
+    const again = addNote(after, { ...startCaret(), tick: 3 * TICKS }, [P('G5')], L('quarter')).score
+    expect(voice1(again, 0).events.slice(1, 4).flatMap((e) => e.beams)).toHaveLength(3)
+    expect(caret.selected).toEqual({ measure: 0, tick: TICKS })
     // a dotted note or a range is left alone
     expect(toTriplet(before, twoMeasures).score).toBe(before)
   })
@@ -223,9 +228,9 @@ describe('tuplets and grace notes', () => {
 describe('marks at a tick', () => {
   it('adds words and a tempo, a new tempo replacing the old', () => {
     const before = tune()
-    const dolce = keeps(before, addText(before, { part: 0, measure: 0, tick: 1680, staff: 1 }, 'dolce', 'below'))
+    const dolce = keeps(before, addText(before, { part: 0, measure: 0, tick: TICKS, staff: 1 }, 'dolce', 'below'))
     expect(placedIn(dolce, 0).map((i) => [i.tick, textOf(i.el.children[0] as never, 'words')])).toEqual([
-      [1680, 'dolce'],
+      [TICKS, 'dolce'],
     ])
     const allegro = keeps(before, setTempo(before, { part: 0, measure: 0 }, 132, 'Allegro'))
     const ninety = keeps(allegro, setTempo(allegro, { part: 0, measure: 0 }, 90))
@@ -255,7 +260,7 @@ describe('marks at a tick', () => {
   it('adds a dynamic at the caret’s note, not the measure’s start', () => {
     const before = tune()
     const after = keeps(before, symbol('dynamic-sfz').apply!(before, onSecond).score)
-    expect(placedIn(after, 0).map((i) => i.tick)).toEqual([1680])
+    expect(placedIn(after, 0).map((i) => i.tick)).toEqual([TICKS])
     expect(writeMusicXml(after)).toContain('<sfz/>')
   })
 })
@@ -265,7 +270,7 @@ describe('lines', () => {
     const before = tune()
     const ped = keeps(before, addLine(before, twoMeasures.range!, 'pedal'))
     expect(placedIn(ped, 0).map((i) => i.tick)).toEqual([0])
-    expect(placedIn(ped, 1).map((i) => i.tick)).toEqual([4 * 1680])
+    expect(placedIn(ped, 1).map((i) => i.tick)).toEqual([4 * TICKS])
     const ottava = keeps(before, addLine(before, twoMeasures.range!, '8va'))
     expect(writeMusicXml(ottava)).toContain('<octave-shift type="down" size="8" number="1"/>')
   })
@@ -273,7 +278,7 @@ describe('lines', () => {
   it('adds a hairpin over the caret’s measure with no selection', () => {
     const before = tune()
     const after = keeps(before, symbol('hairpin-crescendo').apply!(before, onSecond).score)
-    expect(placedIn(after, 0).map((i) => i.tick)).toEqual([0, 4 * 1680])
+    expect(placedIn(after, 0).map((i) => i.tick)).toEqual([0, 4 * TICKS])
   })
 })
 
@@ -302,8 +307,8 @@ describe('measure marks', () => {
     const third = after.parts[0]!.measures[2]!
     expect(attributesAt(third)?.times[0]).toMatchObject({ beats: '3', beatType: '4' })
     expect(third.voices.map((v) => v.events.reduce((s, e) => s + e.ticks, 0))).toEqual([
-      3 * 1680,
-      3 * 1680,
+      3 * TICKS,
+      3 * TICKS,
     ])
     // a measure fuller than the new bar stays as it is
     const full = setTime(before, 0, 3, 4)
@@ -352,7 +357,7 @@ describe('measure marks', () => {
     expect(pickup!.attrs).toEqual({ number: '0', implicit: 'yes' })
     expect(attributesAt(pickup!)?.keys[0]?.fifths).toBe(1)
     expect(attributesAt(first!)).toBeUndefined()
-    expect(pickup!.voices[0]!.events.reduce((s, e) => s + e.ticks, 0)).toBe(1680)
+    expect(pickup!.voices[0]!.events.reduce((s, e) => s + e.ticks, 0)).toBe(TICKS)
     expect(first!.attrs.number).toBe('1')
     expect(addPickup(after, startCaret()).score).toBe(after)
   })
