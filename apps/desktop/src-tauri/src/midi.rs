@@ -84,11 +84,11 @@ pub fn watch(app: AppHandle) {
       open_ports.retain(|name, _| names.contains(name));
       let mut changed = open_ports.len() != before;
       for name in &names {
-        if !open_ports.contains_key(name) {
-          if let Some(connection) = open(&app, name) {
-            open_ports.insert(name.clone(), connection);
-            changed = true;
-          }
+        if !open_ports.contains_key(name)
+          && let Some(connection) = open(&app, name)
+        {
+          open_ports.insert(name.clone(), connection);
+          changed = true;
         }
       }
       if changed {

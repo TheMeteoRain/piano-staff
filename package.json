@@ -16,6 +16,8 @@
     "test:changed": "node scripts/test-changed.mjs",
     "check:oxlint": "oxlint . -D correctness --ignore-path .gitignore --ignore-pattern penpot --ignore-pattern .impeccable --ignore-pattern .claude",
     "check:eslint": "eslint .",
+    "check:html": "html-validate apps/site/public/index.html",
+    "check:rust": "cargo clippy --all-targets --locked --manifest-path apps/api/Cargo.toml -- -D warnings && cargo clippy --all-targets --locked --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings && cargo clippy --all-targets --locked --manifest-path apps/desktop/update-signer/Cargo.toml -- -D warnings",
     "lint:oxlint": "pnpm check:oxlint --fix",
     "lint:eslint": "pnpm check:eslint --fix",
     "lint": "run-s lint:*",
@@ -26,6 +28,7 @@
     "tokens": "pnpm --filter @piano-staff/tokens build"
   },
   "devDependencies": {
+    "@eslint/css": "^2.0.1",
     "@msw/playwright": "0.7.0",
     "@playwright/test": "^1.64.1",
     "@tsconfig/node26": "^26.0.1",
@@ -39,6 +42,7 @@
     "eslint-plugin-boundaries": "^7.3.0",
     "eslint-plugin-oxlint": "^1.89.0",
     "eslint-plugin-vue": "~10.11.1",
+    "html-validate": "^11.30.0",
     "husky": "^9.1.7",
     "jiti": "^2.7.0",
     "license-checker-rseidelsohn": "^5.0.1",

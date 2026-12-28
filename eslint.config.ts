@@ -6,6 +6,7 @@ import {
   defineConfigWithVueTs,
   vueTsConfigs,
 } from '@vue/eslint-config-typescript'
+import css from '@eslint/css'
 import pluginVue from 'eslint-plugin-vue'
 import pluginVitest from '@vitest/eslint-plugin'
 import pluginOxlint from 'eslint-plugin-oxlint'
@@ -80,6 +81,11 @@ export default [
         '@typescript-eslint/no-empty-object-type': 'warn',
       },
     },
+    // rules for scripts and Vue files break on a stylesheet
+  ).map((config) =>
+    config.rules && !config.files
+      ? { ...config, ignores: [...(config.ignores ?? []), '**/*.css'] }
+      : config,
   ),
 
   {
@@ -167,6 +173,19 @@ export default [
           ],
         },
       ],
+    },
+  },
+  {
+    name: 'site/css',
+    files: ['apps/site/**/*.css'],
+    plugins: { css },
+    language: 'css/css',
+    rules: {
+      ...css.configs.recommended.rules,
+      // the variables come from the tokens' own files
+      'css/no-invalid-properties': ['error', { allowUnknownVariables: true }],
+      // browsers without one of the newer properties go without its effect
+      'css/use-baseline': 'off',
     },
   },
   {

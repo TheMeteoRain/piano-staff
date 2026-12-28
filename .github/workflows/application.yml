@@ -18,6 +18,21 @@ jobs:
       - uses: ./.github/actions/mise-setup
       - uses: ./.github/actions/pnpm
 
+      # what compiling the desktop app needs (docker/build/desktop-linux.Dockerfile)
+      - name: Set up for the Rust lint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            libxdo-dev libssl-dev libasound2-dev
+          rustup component add clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/api
+            apps/desktop/src-tauri
+            apps/desktop/update-signer
+
       - name: lint, reporting only
         run: pnpm exec run-s 'check:*'
 

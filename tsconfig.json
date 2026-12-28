@@ -1,8 +1,9 @@
 {
   "extends": "@tsconfig/node26/tsconfig.json",
-  "include": ["*.config.ts", "e2e/**/*.ts"],
+  "include": ["*.config.ts", "e2e/**/*.ts", "apps/desktop/e2e/**/*.ts"],
   "compilerOptions": {
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",

@@ -1,6 +1,7 @@
 # lint and the type check, as GitHub does (.github/workflows/application.yml);
-# lint only reports here, `pnpm lint` also fixes. About half a minute; without
-# the list of refs on stdin, which Git LFS reads below
+# lint only reports here, `pnpm lint` also fixes. About half a minute, more when
+# Rust dependencies changed; without the list of refs on stdin, which Git LFS
+# reads below
 pnpm exec run-p 'check:*' type-check </dev/null
 
 # Git LFS comes from .tool-versions; hooks run without the shell's mise setup
