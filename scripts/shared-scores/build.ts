@@ -28,6 +28,8 @@ interface Fact {
   tune: number[]
   opening: string
 }
+// scores whose music, arrangement or words are still in copyright, by whom
+const LEFT_OUT = JSON.parse(readFileSync(new URL('left-out.json', import.meta.url), 'utf8')) as Record<string, string>
 const read = new Map<string, Fact>()
 for (const file of facts)
   for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
@@ -56,7 +58,7 @@ const facet = (f: Fact) => ({ id: f.id, key: f.key, time: f.time, bars: f.bars, 
 // exercises or filed under the wrong composer, so they stay out
 for (const p of JSON.parse(readFileSync(`${root}/keyframe/index.json`, 'utf8')).pieces) {
   const f = read.get(`k:${p.id}`)
-  if (!f || (p.favorites < 2 && p.rank < 3)) continue
+  if (!f || LEFT_OUT[f.id] || (p.favorites < 2 && p.rank < 3)) continue
   entries.push({
     ...facet(f),
     title: setTitle(p.title),
@@ -87,12 +89,14 @@ for (const f of [...read.values()].filter((r) => r.id.startsWith('l:'))) {
   const [composer, set, song] = f.id.slice(2).split('/') as [string, string, string]
   const by = died.get(composer)
   if (!by || !(by.year < 1931)) continue
+  const id = `l:${f.id.split('/').pop()!.replace('.mxl', '')}`
+  if (LEFT_OUT[id]) continue
   songs.set(by.name, (songs.get(by.name) ?? 0) + 1)
   const named = cleanTitle(song.replace(/^\d+[a-z]?_/, ''))
   const own = cleanTitle(f.title ?? '')
   entries.push({
     ...facet(f),
-    id: `l:${f.id.split('/').pop()!.replace('.mxl', '')}`,
+    id,
     // the score's own title keeps the marks a folder name can't
     title: plain(own) === plain(named) ? own : named,
     subtitle: set === '_' ? '' : cleanTitle(set),
@@ -102,8 +106,8 @@ for (const f of [...read.values()].filter((r) => r.id.startsWith('l:'))) {
     known: 0,
     from: 'lieder',
   })
-  paths.set(entries.at(-1)!.id, paths.get(f.id)!)
-  read.set(entries.at(-1)!.id, f)
+  paths.set(id, paths.get(f.id)!)
+  read.set(id, f)
 }
 for (const e of entries)
   if (e.from === 'lieder') e.known = Math.sqrt(songs.get(e.composer)!)

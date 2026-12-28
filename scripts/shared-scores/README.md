@@ -15,7 +15,9 @@ The `.bin` files are kept in Git LFS.
 | `m:` | Folk tunes of PDMX, from `github.com/owoswsoffical-debug/magic-music-notes` | the same | `477aa86a652a` |
 | `l:` | OpenScore Lieder Corpus, `github.com/OpenScore/Lieder` | CC0 | `38c5db510224` |
 
-Songs by composers who died after 1930 stay out. `folk.json` names the folk
+Songs by composers who died after 1930 stay out, and so do the scores in
+`left-out.json`: their music, arrangement or words are still in copyright,
+though their uploaders marked them free. `folk.json` names the folk
 tunes picked by hand and what each is called.
 
 ## Making it again
