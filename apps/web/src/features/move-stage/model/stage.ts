@@ -75,10 +75,12 @@ interface Move {
 export function useMoveStage(changed: (pieces: Piece[]) => void | Promise<void>) {
   const { scores } = useAdapters()
 
-  async function store(moved: Move[]) {
+  /** `stored` runs before anything hears of the change. */
+  async function store(moved: Move[], stored?: () => void) {
     const updated = await Promise.all(
       moved.map(({ piece, to }) => scores.update(piece.id, to)),
     )
+    stored?.()
     libraryChanges.value++
     await changed(updated)
   }
@@ -97,22 +99,25 @@ export function useMoveStage(changed: (pieces: Piece[]) => void | Promise<void>)
   /** Changes the pieces' stages and places; `message` shows a toast whose
    * Undo puts each back, after `undone`. */
   async function arrange(moved: Move[], message?: string, undone?: () => unknown) {
-    await store(moved)
-    if (!message) return
-    offerUndo({
-      message,
-      undo: async () => {
-        await undone?.()
-        await store(
-          moved.map(({ piece, to }) => ({
-            piece,
-            to: {
-              ...('stage' in to && { stage: piece.stage }),
-              ...('place' in to && { place: piece.place }),
-            },
-          })),
-        )
-      },
+    // the toast comes first: a step of First steps told meanwhile would show
+    // beside it (StepNotice)
+    await store(moved, () => {
+      if (!message) return
+      offerUndo({
+        message,
+        undo: async () => {
+          await undone?.()
+          await store(
+            moved.map(({ piece, to }) => ({
+              piece,
+              to: {
+                ...('stage' in to && { stage: piece.stage }),
+                ...('place' in to && { place: piece.place }),
+              },
+            })),
+          )
+        },
+      })
     })
   }
 
