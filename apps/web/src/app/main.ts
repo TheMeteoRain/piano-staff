@@ -81,7 +81,7 @@ async function main() {
   app.provide(adaptersKey, adapters)
   app.use(createPinia())
   // the desktop app has no service worker; Tauri bundles every file
-  if (import.meta.env.MODE !== 'tauri') app.use(PWAServiceWorkerPlugin())
+  if (import.meta.env.MODE !== 'tauri') app.use(PWAServiceWorkerPlugin(router))
   app.use(router)
   // the first route decides whether the shell shows the navigation; mounting
   // before its page loads would draw the sidebar on a full-screen route and

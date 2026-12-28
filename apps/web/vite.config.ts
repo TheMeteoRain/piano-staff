@@ -72,7 +72,8 @@ export default defineConfig(({ mode, command }) => {
     vueDevTools(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // a new version waits for a calm moment (app/pwa.ts)
+      registerType: 'prompt',
       strategies: 'injectManifest',
       srcDir: 'src/app',
       filename: 'service-worker.ts',

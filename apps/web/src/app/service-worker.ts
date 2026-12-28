@@ -53,7 +53,9 @@ if (import.meta.env.PROD) {
   )
 }
 
-// registerType: 'autoUpdate' — activate the new worker as soon as it installs
-// and take control of open clients; virtual:pwa-register then reloads the page.
-self.skipWaiting()
+// A new version waits until the app says that nothing is going on (app/pwa.ts),
+// or every tab is closed; then it takes over the open tabs, which reload.
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting()
+})
 clientsClaim()
