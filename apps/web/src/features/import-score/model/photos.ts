@@ -166,7 +166,16 @@ function forget() {
 /** Keeps what the reading reported: the progress at each step and each
  * finished line, the finished reading. */
 function keepUp(current: PhotoJob | undefined) {
-  if (!current || current.status === 'no-music' || current.status === 'failed') return forget()
+  if (!current) return forget()
+  if (current.status === 'no-music' || current.status === 'failed') {
+    forget()
+    // its photos wait in the import again, also after a reload
+    return chain(async () => {
+      if (!photos.value.length) return
+      await keepPhotos()
+      await draft?.setOpen(true)
+    })
+  }
   const details = readDetails.value
   if (current.status === 'ready') {
     const changes = { reading: current.reading, progress: current.progress, details, elapsed: elapsed() }
@@ -186,6 +195,11 @@ function keepUp(current: PhotoJob | undefined) {
   chain(async () => keeping && (await store?.update(changes)))
 }
 
+const keepPhotos = () =>
+  draft?.keep(
+    photos.value.map(({ blob, pasted, pdf, page, included }) => ({ blob, pasted, pdf: toRaw(pdf), page, included })),
+  )
+
 // the photos and pages not transcribed yet are kept on the device, until
 // they are cleared or the reading that has them is kept instead
 watch(
@@ -194,9 +208,7 @@ watch(
     chain(async () => {
       if (!photos.value.length || (busy.value && keeping)) return draft?.remove()
       if (busy.value) return
-      await draft?.keep(
-        photos.value.map(({ blob, pasted, pdf, page, included }) => ({ blob, pasted, pdf: toRaw(pdf), page, included })),
-      )
+      await keepPhotos()
       await draft?.setOpen(importOpen.value)
     }),
 )

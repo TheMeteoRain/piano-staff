@@ -136,8 +136,16 @@ function forget() {
 /** Keeps what the reading reported: the progress at each step and each
  * finished line, the finished reading. */
 function keepUp(current: PhotoJob | undefined) {
-  if (!current || current.status === 'no-music' || current.status === 'failed')
-    return forget()
+  if (!current) return forget()
+  if (current.status === 'no-music' || current.status === 'failed') {
+    forget()
+    // its photos wait in the import again, also when Android ends the app
+    return chain(async () => {
+      if (!photos.value.length) return
+      adapters?.photoDraft.keep(photos.value)
+      adapters?.photoDraft.setOpen(true)
+    })
+  }
   const details = readDetails.value
   if (current.status === 'ready') {
     const changes = {

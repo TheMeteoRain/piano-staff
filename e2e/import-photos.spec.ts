@@ -469,7 +469,7 @@ test('pasted screenshots open Import from the Library, one entry each', async ({
   ])
 })
 
-test('no music found keeps the photos', async ({ page }) => {
+test('no music found keeps the photos, also after a reload', async ({ page, browserName }) => {
   await useFakeReader(page, { reading: 'no-music', stepMs: 100 })
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
@@ -480,6 +480,13 @@ test('no music found keeps the photos', async ({ page }) => {
   await expect(none.getByRole('alert')).toContainText(
     'Nothing was added to your library',
   )
+  if (browserName !== 'webkit') {
+    // WebKit stores no pictures in the temporary profile tests run in
+    await page.waitForTimeout(300)
+    await page.reload()
+    await expect(page.getByRole('dialog', { name: '2 photos' })).toBeVisible()
+    return
+  }
   await none.getByRole('button', { name: 'Back to photos' }).click()
   await expect(page.getByRole('dialog', { name: '2 photos' })).toBeVisible()
 })
