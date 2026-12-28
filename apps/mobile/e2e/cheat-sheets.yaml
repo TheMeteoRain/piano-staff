@@ -86,6 +86,12 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'C major'
 - assertVisible: 'Relative minor: A minor'
 - takeScreenshot: circle-of-fifths
+# sideways the key and its controls are beside the circle, nothing to scroll
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: 'Play majors'
+- assertVisible: 'C major'
+- takeScreenshot: circle-sideways
+- setOrientation: PORTRAIT
 - scrollUntilVisible:
     element: 'Play majors'
 - tapOn: 'Play majors'

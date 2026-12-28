@@ -7,6 +7,7 @@
 // Android canvas in the web circle's 400-unit box, in the theme's colours.
 import { watch } from 'nativescript-vue'
 import {
+  Color,
   Utils,
   type CreateViewEventData,
   type TapGestureEventData,
@@ -53,13 +54,9 @@ function colour(name: string, alpha = 1) {
   let value = host?.style.getCssVariable(name) ?? ''
   for (let i = 0; i < 4 && value.startsWith('var('); i++)
     value = host?.style.getCssVariable(value.slice(4, -1).trim()) ?? ''
-  const c = android.graphics.Color.parseColor(value || '#000000')
-  return android.graphics.Color.argb(
-    Math.round(android.graphics.Color.alpha(c) * alpha),
-    android.graphics.Color.red(c),
-    android.graphics.Color.green(c),
-    android.graphics.Color.blue(c),
-  )
+  // a token is hex or rgba(), which Android's own parser doesn't know
+  const c = new Color(value || '#000000')
+  return new Color(Math.round(c.a * alpha), c.r, c.g, c.b).android
 }
 
 const fonts: Record<string, android.graphics.Typeface> = {}

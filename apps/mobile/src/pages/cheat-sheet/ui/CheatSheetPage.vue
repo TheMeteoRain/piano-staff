@@ -3,9 +3,11 @@
 // sheets): the back link to Exercises, the sheet's title and line, then the
 // sheet itself; the tab bar stays. The notes sheet's title names the staff
 // it shows (the one of the topic it was opened for, then the one chosen).
+// Held sideways, a sheet without a line has its title beside the back link.
 import { computed, type Component } from 'nativescript-vue'
 import { cheatSheet, isTopic, type DrillId } from '@piano-staff/core'
 import { fullScreen, goBack } from '@/shared/lib/navigation'
+import { useLowScreen } from '@/shared/lib/low-screen'
 import { usePreference } from '@/shared/lib/preferences'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { ScreenTitle } from '@/shared/ui/screen-title'
@@ -31,6 +33,8 @@ const PHONE_TITLE = {
 }
 
 const sheet = cheatSheet(props.sheet)!
+const low = useLowScreen()
+const slim = computed(() => low.value && !sheet.summary)
 const shown = usePreference('notesSheetStaff')
 const title = computed(() =>
   sheet.id === 'notes-on-the-staff' ? PHONE_TITLE[shown.value] : sheet.name,
@@ -58,7 +62,15 @@ const staff = computed(() =>
 <template>
   <Page actionBarHidden="true" @navigatedTo="fullScreen = false">
     <GridLayout rows="auto, *">
-      <NavBar row="0" back="Exercises" @back="goBack('exercises')" />
+      <GridLayout row="0" columns="auto, *">
+        <NavBar back="Exercises" @back="goBack('exercises')" />
+        <Label
+          v-if="slim"
+          col="1"
+          :text="title"
+          class="display sheet-title-slim"
+        />
+      </GridLayout>
       <ScrollView row="1">
         <StackLayout class="sheet-page">
           <TopicSwitcher
@@ -68,9 +80,18 @@ const staff = computed(() =>
             :text="title"
             titleClass="display"
           />
-          <ScreenTitle v-else :text="title" />
-          <Label v-if="sheet.summary" :text="sheet.summary" textWrap="true" class="sheet-summary" />
-          <component :is="SHEETS[sheet.id]" :topic="staff" class="sheet-body" />
+          <ScreenTitle v-else-if="!slim" :text="title" />
+          <Label
+            v-if="sheet.summary"
+            :text="sheet.summary"
+            textWrap="true"
+            class="sheet-summary"
+          />
+          <component
+            :is="SHEETS[sheet.id]"
+            :topic="staff"
+            :class="slim ? 'sheet-body-slim' : 'sheet-body'"
+          />
         </StackLayout>
       </ScrollView>
     </GridLayout>
@@ -85,6 +106,13 @@ const staff = computed(() =>
   margin-top: 8;
   font-size: 15;
   color: var(--ink-2);
+}
+.sheet-title-slim {
+  margin-left: 16;
+  vertical-align: center;
+}
+.sheet-body-slim {
+  margin-top: 8;
 }
 .sheet-body {
   margin-top: 24;
