@@ -20,13 +20,16 @@ import { pieceFile } from '@piano-staff/core/score-edit'
 
 export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
 
+/** how often the practice record is saved while it plays */
+const SAVE_MS = 15_000
+
 /**
  * A piece opened for practice: its score loaded for engraving and playback
  * (without the empty measures at its end),
  * the practice state (core, practice.ts) kept reactive and following the
  * player's clock every frame, the screen kept awake while it plays, and the
- * piece's practice record saved whenever playback pauses and when the
- * screen closes, once the learner has played in this visit, with the time
+ * piece's practice record saved every few seconds of playing, whenever
+ * playback pauses and when the screen closes, once the learner has played in this visit, with the time
  * playback played (waiting for the learner in wait mode included, the
  * lead-in measures not). A score of Shared that isn't in the
  * Library opens the same way (openShared) and saves nothing until it is
@@ -228,6 +231,8 @@ export function usePracticeSession(openedFrom?: string) {
     },
     { immediate: true },
   )
+  // a reload or a closed tab ends the page before it can save
+  const saving = setInterval(() => state.playing && void save(), SAVE_MS)
   // music nobody sees the score of stops where it is
   whenHidden(() => {
     if (state.playing) session.value?.pause()
@@ -237,6 +242,7 @@ export function usePracticeSession(openedFrom?: string) {
   onBeforeUnmount(() => {
     closed = true
     cancelAnimationFrame(frame)
+    clearInterval(saving)
     if (state.playing) session.value?.pause()
     player.stop()
     keepAwake.release()

@@ -137,6 +137,17 @@ test('records the time played on Progress', async ({ page }) => {
   await expect(page.getByText(/practised on 1 day/)).toBeVisible()
 })
 
+test('a reload while the music plays keeps the time played so far', async ({ page }) => {
+  await page.clock.install()
+  await openPieceToPlay(page)
+  await page.getByTestId('play').click()
+  await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
+  await page.clock.runFor(16_000)
+  await page.waitForTimeout(300)
+  await page.goto('/progress')
+  await expect(page.getByTestId('piece-time')).toHaveText(/^1\d s$/)
+})
+
 test('a tool’s button pressed again closes its panel', async ({ page }) => {
   await openPieceToPlay(page)
   const panel = page.locator('[data-reka-popper-content-wrapper]')
