@@ -180,6 +180,24 @@ function withoutSoloLabel(mei: string): string {
   )
 }
 
+/** MEI where one part of four staves or more with two treble staves on top is
+ * drawn as the players it is (a string quartet, a choir): a bracket, and bar
+ * lines that stop at each staff. A score read from photos holds all its staves
+ * in one part, which Verovio draws as a piano. */
+function withPlayersApart(mei: string): string {
+  return mei.replace(
+    /(<staffGrp\b[^>]*\bbar\.thru=")true("[^>]*>\s*<grpSym\b[^>]*\bsymbol=")brace("(?:(?!<\/?staffGrp\b)[\s\S])*<\/staffGrp>)/g,
+    (group, start: string, symbol: string, rest: string) => {
+      const clefs = [...rest.matchAll(/<staffDef\b[\s\S]*?<\/staffDef>/g)].map(
+        ([staff]) => staff.match(/<clef\b[^>]*\bshape="(\w+)"/)?.[1],
+      )
+      return clefs.length > 3 && clefs[0] === 'G' && clefs[1] === 'G'
+        ? `${start}false${symbol}bracket${rest}`
+        : group
+    },
+  )
+}
+
 // a staff a line doesn't print (a one-staff line in a piano part)
 const HIDDEN_STAFF = /<staff-details\b[^>]*\bprint-object="no"/
 const EVERY_STAFF = { condense: 'auto', condenseFirstPage: false, systemDivider: 'auto' }
@@ -219,7 +237,7 @@ function prepare(tk: VerovioToolkit, file: ArrayBuffer) {
   const read = tk.getMEI()
   // SMuFL characters typed in text (a "pp" set in a music text font) are
   // drawn in the music font only when their text is marked as SMuFL
-  const mei = withoutSoloLabel(withSmuflText(read))
+  const mei = withPlayersApart(withoutSoloLabel(withSmuflText(read)))
   if (mei !== read) tk.loadData(mei)
   encodedBreaks.set(tk, /<sb\b/.test(mei))
   return { read, mei }
@@ -299,8 +317,8 @@ export function renderPage(
   return tk.renderToSVG(page)
 }
 
-function viewOptions(tk: VerovioToolkit, layout: Layout, view: PageView) {
-  const units = STAFF_SPACE_UNITS / (STAFF_SPACE_PX * view.zoom)
+function viewOptions(tk: VerovioToolkit, layout: Layout, view: PageView, smaller = 1) {
+  const units = (STAFF_SPACE_UNITS / (STAFF_SPACE_PX * view.zoom)) * smaller
   const fullPaper =
     view.width / view.zoom >= PAPER_VIEW.width / PAPER_VIEW.zoom - 1
   return {
@@ -325,6 +343,9 @@ function viewOptions(tk: VerovioToolkit, layout: Layout, view: PageView) {
  * line, or over every bar (`view.barNumbers`); staves and bars carry their
  * written number as data-n either way, so the app can mark bars and fade a
  * muted hand.
+ * On sheets of paper (`view.sheets`) a score is engraved smaller where a page
+ * would be taller than the sheet: its own page breaks can put more lines on a
+ * page than a sheet holds at this staff space.
  */
 export function renderPages(
   tk: VerovioToolkit,
@@ -332,15 +353,47 @@ export function renderPages(
   view: PageView,
 ): string[] {
   const options = viewOptions(tk, layout, view)
-  const key = JSON.stringify(options)
+  const key = JSON.stringify([options, view.sheets])
   if (layouts.get(tk) !== key) {
     tk.setOptions(options)
     tk.redoLayout()
     layouts.set(tk, key)
+    if (view.sheets) return fitSheets(tk, view, allPages)
   }
-  return Array.from({ length: tk.getPageCount() }, (_, i) =>
-    tk.renderToSVG(i + 1),
+  return allPages(tk)
+}
+
+const allPages = (tk: VerovioToolkit) =>
+  Array.from({ length: tk.getPageCount() }, (_, i) => tk.renderToSVG(i + 1))
+
+/** How many times the sheet's height the tallest page takes. */
+const fullest = (pages: string[], view: PageView) =>
+  Math.max(
+    ...pages.map((svg) => {
+      const [, width, height] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)!
+      return Number(height) / Number(width) / (view.height / view.width)
+    }),
   )
+
+/** The pages `draw` gives, laid out again smaller until none is taller than
+ * the sheet. */
+function fitSheets(
+  tk: VerovioToolkit,
+  view: PageView,
+  draw: (tk: VerovioToolkit) => string[],
+): string[] {
+  let pages = draw(tk)
+  let smaller = 1
+  // wider lines can move marks and so change a page's height a little
+  for (let tries = 0; tries < 3; tries++) {
+    const over = fullest(pages, view)
+    if (over <= 1) break
+    smaller *= over * 1.005
+    tk.setOptions(viewOptions(tk, 'page', view, smaller))
+    tk.redoLayout()
+    pages = draw(tk)
+  }
+  return pages
 }
 
 /** A score as printed for export: every page engraved for paper (the
@@ -370,10 +423,10 @@ export function renderFirstPage(tk: VerovioToolkit, file: ArrayBuffer): string {
     tk.select({ measureRange: `1-${FIRST_PAGE_BARS}` })
   tk.setOptions(viewOptions(tk, 'page', PAPER_VIEW))
   tk.redoLayout()
-  const svg = tk.renderToSVG(1)
+  const [svg] = fitSheets(tk, PAPER_VIEW, () => [tk.renderToSVG(1)])
   tk.resetOptions()
   layouts.delete(tk)
-  return svg
+  return svg!
 }
 
 /** How long a score plays as written, repeats included. Replaces the loaded
@@ -486,6 +539,11 @@ export function engrave(
       )
     : musicxml
   if (!loadText(tk, xml)) throw new Error('Verovio could not read the score')
+  if (/<staves>([4-9]|\d\d)</.test(xml)) {
+    const mei = tk.getMEI()
+    const apart = withPlayersApart(mei)
+    if (apart !== mei) tk.loadData(apart)
+  }
   if (mode === 'line') {
     const pages = [tk.renderToSVG(1)]
     return { pages, bars: barPlaces(pages) }

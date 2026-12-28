@@ -84,13 +84,15 @@ export interface PageView {
   zoom: number
   /** number the first bar of each line (the default) or every bar */
   barNumbers?: 'lines' | 'every'
+  /** the pages are sheets of paper: none may be taller than `height` */
+  sheets?: boolean
 }
 
 export const STAFF_SPACE_PX = 9.5
 
 /** A printed page, A4 and Letter alike: the area inside 12 mm margins
  * (186 × 255 mm at 96 dpi) at a printed staff space of about 1.75 mm. */
-export const PAPER_VIEW: PageView = { width: 703, height: 964, zoom: 0.7 }
+export const PAPER_VIEW: PageView = { width: 703, height: 964, zoom: 0.7, sheets: true }
 
 /** A view no larger than a printed page at the same staff space, so each
  * line holds the bars it holds on paper however wide the screen is. */

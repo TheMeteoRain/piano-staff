@@ -35,6 +35,7 @@ import {
   withoutStaves,
   engrave,
 } from '../src'
+import { renderFirstPage } from '../src/notation'
 
 const FIXTURES = new URL('./fixtures/', import.meta.url)
 const LOCAL = new URL('./fixtures/local/', import.meta.url)
@@ -463,6 +464,47 @@ describe('pages for a view', () => {
     expect(systems(PAPER_VIEW)).toEqual([6, 6])
     // narrower than A4: the app breaks the lines itself
     expect(systems({ ...PAPER_VIEW, width: 390 }).length).toBeGreaterThan(2)
+  })
+
+  it('fits a page printed fuller than a sheet holds onto the sheet', () => {
+    const bar = (n: number) =>
+      `<measure number="${n}">${n > 1 ? `<print new-${n === 9 ? 'page' : 'system'}="yes"/>` : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>4</staves></attributes>'}${[1, 2, 3, 4].map((s) => `${s > 1 ? '<backup><duration>4</duration></backup>' : ''}<note><pitch><step>B</step><octave>4</octave></pitch><duration>4</duration><voice>${s}</voice><type>whole</type><staff>${s}</staff></note>`).join('')}</measure>`
+    const xml = `<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${Array.from({ length: 10 }, (_, i) => bar(i + 1)).join('')}</part></score-partwise>`
+    const file = new TextEncoder().encode(xml).buffer
+    const height = (page: string) => {
+      const [, w, h] = page.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)!
+      return (Number(h) / Number(w)) * PAPER_VIEW.width
+    }
+    loadScore(tk, file)
+    // the same size on screen, where a page may be as tall as its lines
+    const { width, height: tall, zoom } = PAPER_VIEW
+    const onScreen = () => height(renderPages(tk, 'page', { width, height: tall, zoom })[0]!)
+    expect(onScreen()).toBeGreaterThan(PAPER_VIEW.height)
+    // twice: the second time the layout is there already
+    for (const pages of [1, 2].map(() => renderPages(tk, 'page', PAPER_VIEW))) {
+      expect(pages.map((p) => p.match(/class="system"/g)!.length)).toEqual([8, 2])
+      for (const page of pages) expect(height(page)).toBeLessThanOrEqual(PAPER_VIEW.height)
+    }
+    expect(onScreen()).toBeGreaterThan(PAPER_VIEW.height)
+    expect(height(renderFirstPage(tk, file))).toBeLessThanOrEqual(PAPER_VIEW.height)
+  })
+
+  it('draws four staves in one part as players, a piano as a piano', () => {
+    const score = (clefs: string) =>
+      `<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>${clefs.length}</staves>${[...clefs].map((c, i) => `<clef number="${i + 1}"><sign>${c}</sign><line>${{ G: 2, C: 3, F: 4 }[c]}</line></clef>`).join('')}</attributes>${[...clefs].map((_, i) => `${i ? '<backup><duration>4</duration></backup>' : ''}<note><rest/><duration>4</duration><voice>${i + 1}</voice><type>whole</type><staff>${i + 1}</staff></note>`).join('')}</measure></part></score-partwise>`
+    // a bar line has a path on each staff, and one in each gap it runs through
+    const lines = (svg: string) =>
+      svg.match(/class="barLine"[^>]*>([\s\S]*?)<\/g>/)![1]!.match(/<path/g)!.length
+    const drawn = (clefs: string) => {
+      loadScore(tk, new TextEncoder().encode(score(clefs)).buffer)
+      const shown = lines(renderPages(tk, 'page', PAPER_VIEW)[0]!)
+      const edited = lines(engrave(tk, score(clefs), PAPER_VIEW, 'full').pages[0]!)
+      expect(edited).toBe(shown)
+      return shown
+    }
+    expect(drawn('GGCF')).toBe(4)
+    expect(drawn('GFGF')).toBe(7)
+    expect(drawn('GF')).toBe(3)
   })
 
   it('puts the whole score on one page in continuous layout', () => {

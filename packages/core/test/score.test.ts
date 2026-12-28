@@ -8,9 +8,12 @@ describe('onPaper', () => {
       height: 1377,
       zoom: 1,
     })
-    expect(onPaper({ width: 3000, height: 2000, zoom: 0.7 })).toEqual(
-      PAPER_VIEW,
-    )
+    const { width, height, zoom } = PAPER_VIEW
+    expect(onPaper({ width: 3000, height: 2000, zoom })).toEqual({
+      width,
+      height,
+      zoom,
+    })
   })
 
   it('keeps a view smaller than the page', () => {
