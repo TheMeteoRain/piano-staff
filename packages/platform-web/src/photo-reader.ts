@@ -133,7 +133,7 @@ export function photoReaderOver(wire: ReaderWire, options: PhotoReaderOptions): 
     })
     const { status } = answer
     if (status >= 500 || status === 429) throw new Dropped(`the backend answered ${status}`)
-    if (status === 404) throw new NotThere()
+    if (status === 404) throw new NotThere('the backend answered 404')
     if (status >= 400) throw new Error(`The backend answered ${status}`)
     return answer
   }

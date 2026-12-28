@@ -138,14 +138,14 @@ it('picked up, it asks for its reading first and sends the photos only when it i
   expect(gone.asked[1]!.finished).toEqual([1])
 
   const never = reader([missing(), missing()], undefined, 'earlier')
-  await expect(never.reader.read(8, [photo], () => {}, undefined, [])).rejects.toThrow()
+  await expect(never.reader.read(8, [photo], () => {}, undefined, [])).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: the backend answered 404]`)
 })
 
 it('takes its reading off the backend when it is stopped, replaced or taken', async () => {
   const { reader: r, asked, whats } = reader([answer([notes(0.4)], true), answer([result])], undefined, 'earlier')
   const stop = new AbortController()
   const stopped = r.read(8, [photo], () => stop.abort(), stop.signal)
-  await expect(stopped).rejects.toThrow()
+  await expect(stopped).rejects.toThrowErrorMatchingInlineSnapshot(`[AbortError: This operation was aborted]`)
   expect(asked[0]!.what).toBe('DELETE /api/v1/maestro/readings/earlier')
   expect(whats().slice(1)).toEqual(['PUT it', 'GET it', 'DELETE it'])
 
