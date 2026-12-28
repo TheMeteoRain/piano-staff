@@ -3,7 +3,7 @@
 // a progress ring, "Transcribing 4 photos" and the current step with the
 // reader's real share ("Transcribing notes · photo 2 of 4 · 42%"); the card
 // reopens the reading. Done, it becomes "Ready" with an Open score button,
-// which adds the score to the library; it stays across restarts until
+// which adds the score to the library (Compare, for one imported again); it stays across restarts until
 // opened. Nothing pops up when it changes.
 // A reading picked up after a restart reads "Picking up · line 5 of 10"
 // with its ring at the kept share until it finds its place. A kept reading
@@ -19,7 +19,7 @@ import {
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { ProgressRing } from '@/shared/ui/progress-ring'
-import { usePhotoJob, useSent, useWaitingReading } from '../model/photos'
+import { again, usePhotoJob, useSent, useWaitingReading } from '../model/photos'
 
 const emit = defineEmits<{
   open: []
@@ -204,7 +204,7 @@ function chooseNew() {
     <Button
       v-if="job.status === 'ready'"
       col="2"
-      label="Open score"
+      :label="again ? 'Compare' : 'Open score'"
       class="pending-photos-open"
       @press="emit('add')"
     />

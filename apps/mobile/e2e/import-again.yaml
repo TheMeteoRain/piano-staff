@@ -1,0 +1,168 @@
+# A score imported again in its place: the same one replaces it and Undo brings
+# the old one back, a shorter one is refused and added beside it, and from the
+# editor a PDF is read for the piece, which it still knows after the app was
+# ended. The test backend (see account.yaml) stands in for Maestro. Push first:
+#   adb push packages/engine/test/fixtures/brahms-op19-2-scheiden-und-meiden.mxl /sdcard/Download/
+#   adb push packages/engine/test/fixtures/chopin-prelude-20.musicxml /sdcard/Download/
+appId: fi.akash.piano.mobile
+---
+- runScript:
+    file: scripts/backend.js
+    env:
+      DO: '/reset'
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      backend: 5691
+- extendedWaitUntil:
+    visible: 'Import'
+    timeout: 60000
+- tapOn: 'Import'
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'More for Scheiden und Meiden'
+    timeout: 30000
+
+# the same score again
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Import again…'
+- extendedWaitUntil:
+    visible: 'Import Scheiden und Meiden again'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: again-entry
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Replace Scheiden und Meiden\?'
+    timeout: 30000
+- assertVisible: 'Measures: 23 in your Library, 23 new'
+- waitForAnimationToEnd
+- takeScreenshot: again-replace
+- tapOn: 'Replace'
+- extendedWaitUntil:
+    visible: 'Undo'
+    timeout: 20000
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    notVisible: 'Undo'
+    timeout: 10000
+
+# a shorter one is refused
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Import again…'
+- extendedWaitUntil:
+    visible: 'Import Scheiden und Meiden again'
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'chopin-prelude-20.musicxml'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden was not replaced'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: again-refused
+- tapOn: 'Add as a separate score'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: '2 scores.*'
+    timeout: 30000
+
+# from the editor, with a PDF
+- tapOn: 'More for Scheiden und Meiden'
+- waitForAnimationToEnd
+- tapOn: 'Edit'
+- extendedWaitUntil:
+    visible: 'Editing · no changes yet'
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: 'Engraving the score…'
+    timeout: 60000
+- waitForAnimationToEnd
+# (the ⋯: Android gives a toggle in a page no name)
+- tapOn:
+    point: '75%,8%'
+- waitForAnimationToEnd
+- tapOn: 'Import again…'
+- extendedWaitUntil:
+    visible: 'Import Scheiden und Meiden again'
+    timeout: 20000
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'schumann-op48-04-page-1.pdf'
+- extendedWaitUntil:
+    visible: 'Sign in to transcribe'
+    timeout: 20000
+- tapOn: 'Sign in'
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Email'
+    timeout: 10000
+- tapOn: 'Email'
+- inputText: 'ada@example.com'
+- tapOn: 'Password'
+- inputText: 'correct horse'
+- hideKeyboard
+- tapOn:
+    text: 'Sign in'
+    index: 1
+- extendedWaitUntil:
+    visible: '2 lines detected'
+    timeout: 30000
+
+# the app ended before and after the reading: it still knows its piece
+- killApp
+- launchApp:
+    stopApp: false
+    arguments:
+      steps: 0
+      backend: 5691
+- extendedWaitUntil:
+    visible: '2 lines detected'
+    timeout: 60000
+- tapOn: 'Transcribe 2 pages with Maestro 8'
+- extendedWaitUntil:
+    visible: 'Ready'
+    timeout: 40000
+- takeScreenshot: again-ready
+- killApp
+- launchApp:
+    stopApp: false
+    arguments:
+      steps: 0
+      backend: 5691
+- extendedWaitUntil:
+    visible: 'Compare'
+    timeout: 60000
+- tapOn: 'Compare'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden was not replaced'
+    timeout: 30000
+- assertVisible: 'Transcribed by: – in your Library, Maestro 8 new'
+- waitForAnimationToEnd
+- takeScreenshot: again-photos
+- tapOn: 'Done'
+- extendedWaitUntil:
+    notVisible: 'Compare'
+    timeout: 10000
+- assertVisible: '2 scores.*'

@@ -104,6 +104,15 @@ const busy = computed(() => !!job.value || !!waiting.value)
 /** the import shows photos not transcribed yet, or a camera, picker or
  * sign-in opened from it */
 export const importOpen = ref(false)
+/** the piece whose score the photos are imported again for, by id */
+export const again = ref<string>()
+/** What is imported next is a new score, unless photos are kept for a piece. */
+export function forgetPiece() {
+  if (!busy.value && !photos.value.length) again.value = undefined
+}
+/** the piece the editor asked to import again, by id: the Library opens
+ * Import for it */
+export const askedAgain = ref<string>()
 /** photos of an import open as the app was ended are back, to be arranged */
 export const pickedUpDraft = ref(false)
 /** the reading in `job` is kept on the device */
@@ -142,7 +151,7 @@ function keepUp(current: PhotoJob | undefined) {
     // its photos wait in the import again, also when Android ends the app
     return chain(async () => {
       if (!photos.value.length) return
-      adapters?.photoDraft.keep(photos.value)
+      adapters?.photoDraft.keep(photos.value, again.value)
       adapters?.photoDraft.setOpen(true)
     })
   }
@@ -173,10 +182,10 @@ function keepUp(current: PhotoJob | undefined) {
 // the photos and pages not transcribed yet are remembered until they are
 // cleared, or the reading that has them is kept instead
 watch(
-  () => [busy.value, ...photos.value.flatMap((p) => [p.id, p.included])],
+  () => [busy.value, again.value, ...photos.value.flatMap((p) => [p.id, p.included])],
   () => {
     if (!photos.value.length) adapters?.photoDraft.keep([])
-    else if (!busy.value) adapters?.photoDraft.keep(photos.value)
+    else if (!busy.value) adapters?.photoDraft.keep(photos.value, again.value)
     else chain(async () => keeping && adapters?.photoDraft.keep([]))
   },
 )
@@ -192,6 +201,7 @@ async function pickUpDraft() {
     if (pdf && !pdfs.has(pdf.id)) pdfs.set(pdf.id, { ...pdf, id: ++ids })
     return { ...photo, id: ++ids, pdf: pdf && pdfs.get(pdf.id) }
   })
+  again.value = kept.again
   pickedUpDraft.value = kept.open
 }
 
@@ -369,6 +379,7 @@ function read(maestro: number) {
     progress: { step: 'photos', share: 0, lines: 0 },
     lines: [],
     elapsed: 0,
+    ...(again.value && { again: again.value }),
   }
   chain(async () => {
     keeping = false
@@ -418,6 +429,7 @@ async function pickUp() {
     lines: kept.lines.length,
   }
   typed.value = kept.typed
+  again.value = kept.again
   if (!kept.photos) {
     waiting.value = { why: 'photos-gone', ...of }
     return
@@ -480,6 +492,7 @@ function removeWaiting() {
       removed.value = undefined
       held = undefined
       photos.value = []
+      again.value = undefined
       typed.value = {}
       forget()
     },
@@ -503,6 +516,7 @@ function clear() {
   stop()
   if (photos.value.length) typed.value = {}
   photos.value = []
+  again.value = undefined
 }
 
 export function usePhotoImport() {

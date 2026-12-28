@@ -124,6 +124,7 @@ function open({ piece, measure, dark, midi, preferences }: PhoneStart) {
   router.beforeEach((to) => {
     if (to.name === 'edit-piece') return true
     if (to.name === 'practice-piece') void call('editor', 'open', to.params.piece)
+    else if (to.query.again) void call('editor', 'importAgain', to.query.again)
     else void call('editor', 'leave')
     return false
   })

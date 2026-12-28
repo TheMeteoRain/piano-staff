@@ -8,8 +8,10 @@
 // music). Several score files are imported one after another, until one is
 // cancelled or fails. The page opens it with choose(), or one way in directly
 // with chooseFile() or choosePhotos(); the Library's card reopens a reading of
-// photos with openReading() and adds it with openScore().
-import { computed, onMounted, onUnmounted, ref } from 'nativescript-vue'
+// photos with openReading() and adds it with openScore(). importAgain() opens it
+// for a piece already in the library: what is chosen or read is compared with
+// its score (CompareScores) and replaces it, with all else about it kept.
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'nativescript-vue'
 import type { PropertyChangeData } from '@nativescript/core'
 import {
   baseName,
@@ -26,6 +28,7 @@ import {
   type Piece,
   type PieceNames,
 } from '@piano-staff/core'
+import { importAgain as replaceScore } from '@piano-staff/core/score-edit'
 import { useAdapters } from '@/shared/adapters'
 import { backToRoot, showTab, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
@@ -33,8 +36,10 @@ import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { StaffThumbnail } from '@/shared/ui/staff-thumbnail'
+import CompareScores from './CompareScores.vue'
 import ImportPhotos from './ImportPhotos.vue'
-import { isPdf, isPicture } from '../model/photos'
+import { compareFile, type Compared } from '../model/again'
+import { again, forgetPiece, isPdf, isPicture, usePhotoImport } from '../model/photos'
 
 const props = defineProps<{
   /** the whole Library's import: offers Write from scratch too, and takes the
@@ -46,6 +51,8 @@ const emit = defineEmits<{
   imported: [piece: Piece]
   /** the piece read from photos was added, to open */
   open: [piece: Piece]
+  /** the piece has the score imported again; `undo` puts its old one back */
+  replaced: [piece: Piece, undo: () => Promise<Piece>]
 }>()
 
 type State =
@@ -61,6 +68,7 @@ type State =
       done: (details: PieceNames | undefined) => void
     }
   | { kind: 'failed'; file: ChosenFile; reason: ImportFailure }
+  | { kind: 'compare'; compared: Compared; saving?: boolean; failed?: boolean }
 
 const STEPS: ImportStep[] = ['reading', 'checking', 'saving']
 const adapters = useAdapters()
@@ -135,12 +143,73 @@ function add() {
   done(details)
 }
 
+// ---- importing again ----
+
+const { busy, clear } = usePhotoImport()
+/** the piece a score file is chosen for, when its score is imported again */
+const fileTarget = shallowRef<Piece>()
+/** What is chosen next is a new score. */
+function asNew() {
+  fileTarget.value = undefined
+  forgetPiece()
+}
+/** Imports a score in place of the piece's own. */
+function importAgain(piece: Piece) {
+  asNew()
+  fileTarget.value = piece
+  if (!busy.value) again.value = piece.id
+  if (photos.value) photos.value.entry()
+  else void chooseFile()
+}
+async function replace() {
+  const s = state.value
+  if (s.kind !== 'compare' || s.saving) return
+  const { compared } = s
+  state.value = { kind: 'compare', compared, saving: true }
+  try {
+    const { piece, undo } = await replaceScore(
+      compared.piece.id,
+      compared.next,
+      adapters.scores,
+    )
+    if (!compared.file) clear()
+    state.value = { kind: 'idle' }
+    emit('replaced', piece, undo)
+  } catch (error) {
+    console.warn('Could not replace the score', error)
+    state.value = { kind: 'compare', compared, failed: true }
+  }
+}
+/** The new score is let go. */
+function keepOld() {
+  if (state.value.kind === 'compare' && !state.value.compared.file) clear()
+  close()
+}
+/** Both are kept: the new one is added like any import. */
+function addSeparately() {
+  if (state.value.kind !== 'compare') return
+  const { file } = state.value.compared
+  close()
+  fileTarget.value = undefined
+  if (file) void importFile(file)
+  else photos.value?.addAsNew()
+}
+
 /** Imports a score file; whether it was added to the library. */
 async function importFile(file: ChosenFile) {
   cancel?.abort()
   const signal = (cancel = new AbortController()).signal
   state.value = { kind: 'working', file, step: 'reading' }
+  const replaces = fileTarget.value
   try {
+    if (replaces) {
+      const compared = await compareFile(adapters, replaces.id, file, 'file', { signal })
+      if (!signal.aborted)
+        state.value = compared
+          ? { kind: 'compare', compared: { ...compared, file } }
+          : { kind: 'idle' }
+      return false
+    }
     const piece = await importScore(adapters, file, {
       signal,
       confirm,
@@ -183,6 +252,7 @@ async function importFiles(files: ChosenFile[]) {
  * then found in the Library, unless that would end what the learner is in. */
 async function takeOpened(file: ChosenFile) {
   close()
+  asNew()
   if (!(await importFile(file)) || taskIn.value) return
   showTab('library')
   backToRoot('library')
@@ -259,8 +329,16 @@ function onFailureAction() {
 const photos = ref<InstanceType<typeof ImportPhotos>>()
 defineExpose({
   // straight to a score file where photos can't be read
-  choose: () => (photos.value ? photos.value.entry() : void chooseFile()),
-  chooseFile,
+  choose() {
+    asNew()
+    if (photos.value) photos.value.entry()
+    else void chooseFile()
+  },
+  importAgain,
+  chooseFile() {
+    asNew()
+    return chooseFile()
+  },
   choosePhotos: () => photos.value?.chooseFrom(),
   choosePdf: () => photos.value?.choosePdf(),
   openReading: () => photos.value?.openReading(),
@@ -425,6 +503,17 @@ defineExpose({
       />
     </StackLayout>
 
+    <CompareScores
+      v-else-if="state.kind === 'compare'"
+      :title="state.compared.piece.title"
+      :comparison="state.compared.comparison"
+      :saving="state.saving"
+      :failed="state.failed"
+      @replace="replace"
+      @separate="addSeparately"
+      @keep="keepOld"
+    />
+
     <StackLayout v-else-if="failure">
       <GridLayout columns="auto, *">
         <GridLayout col="0" class="import-alert-tile">
@@ -449,12 +538,14 @@ defineExpose({
   <ImportPhotos
     v-if="adapters.photoReader.maestros.length"
     ref="photos"
-    :write="write"
+    :write="write && !fileTarget"
+    :againFor="fileTarget?.title"
     @files="importFiles"
     @unreadable="importFile"
     @write="emit('write')"
     @imported="(piece: Piece) => emit('imported', piece)"
     @open="(piece: Piece) => emit('open', piece)"
+    @compare="(compared: Compared) => (state = { kind: 'compare', compared })"
   />
 </template>
 

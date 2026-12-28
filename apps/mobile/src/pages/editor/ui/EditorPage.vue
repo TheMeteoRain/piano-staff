@@ -7,10 +7,11 @@
 import { onBeforeUnmount, onMounted } from 'nativescript-vue'
 import { Application, type AndroidActivityBackPressedEventData } from '@nativescript/core'
 import { DEFAULT_PREFERENCES, pack, unpack, type PreferenceKey } from '@piano-staff/core'
+import { askedAgain } from '@/features/import-score'
 import { useAdapters } from '@/shared/adapters'
 import { editing } from '@/shared/lib/editing'
 import { libraryChanges } from '@/shared/lib/library-changes'
-import { activeTab, fullScreen, goBack, openPage, taskIn } from '@/shared/lib/navigation'
+import { activeTab, backToRoot, fullScreen, goBack, openPage, showTab, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 
 const props = defineProps<{
@@ -59,6 +60,12 @@ const PORTS: Record<string, Record<string, (...args: never[]) => unknown>> = {
   },
   editor: {
     leave: () => goBack(props.frame),
+    // the Library opens Import for the piece
+    importAgain(pieceId: string) {
+      askedAgain.value = pieceId
+      showTab('library')
+      backToRoot('library')
+    },
     // a score edited from practice is open there already
     open: (pieceId: string) =>
       props.fromPractice

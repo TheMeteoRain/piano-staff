@@ -12,7 +12,7 @@
 // scores of Shared that match and aren't here yet. A piece from Shared whose
 // score has a newer version there says Update available.
 // A row's ⋯ opens the piece's sheet: Practice, Start learning (Backlog),
-// Select, Details…, Export…, Move to, Change place, Add to collection, Delete; every move shows a toast with
+// Import again…, Select, Details…, Export…, Move to, Change place, Add to collection, Delete; every move shows a toast with
 // Undo. The header's ⋯ offers Select: rows get checkboxes, the summary line
 // says "Choose pieces · Select all", Cancel (or the back gesture) ends it,
 // and a bar at the bottom moves the chosen pieces, adds them to collections,
@@ -86,11 +86,13 @@ import {
   useExportJob,
 } from '@/features/export-pieces'
 import {
+  askedAgain,
   ImportScore,
   PendingPhotos,
   useWaitingReading,
 } from '@/features/import-score'
 import {
+  offerUndo,
   stageChoices,
   useDelete,
   useMoveStage,
@@ -115,6 +117,7 @@ import {
 import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
 import { countText } from '@/shared/lib/count'
+import { editing } from '@/shared/lib/editing'
 import { libraryChanges } from '@/shared/lib/library-changes'
 import {
   activeTab,
@@ -155,6 +158,7 @@ const { scores, practice, preferences, exporter, photoReader } = useAdapters()
 const { deletePieces, deleteCollection: deleteOpenCollection } = useDelete()
 const importer = ref<{
   choose(): void
+  importAgain(piece: Piece): void
   chooseFile(): Promise<void>
   choosePhotos(): void
   choosePdf(): void
@@ -488,6 +492,31 @@ async function onImported(piece: Piece) {
   pick(piece)
 }
 
+/** A score imported again took the place of the piece's own. */
+async function onReplaced(piece: Piece, undo: () => Promise<Piece>) {
+  libraryChanges.value++
+  offerUndo({
+    message: `${piece.title} replaced`,
+    icon: 'rotate-cw',
+    undo: async () => {
+      await undo()
+      libraryChanges.value++
+    },
+  })
+  await refresh()
+  pick(piece)
+}
+// the editor's Import again…, once the editor has gone
+watch(
+  [askedAgain, editing],
+  async ([id, open]) => {
+    if (!id || open || props.collectionId) return
+    askedAgain.value = undefined
+    const piece = await scores.get(id)
+    if (piece) importer.value?.importAgain(piece)
+  },
+)
+
 // choosing pieces: the chosen ones by id
 const choosing = ref(false)
 // no message comes over the choosing bar
@@ -664,6 +693,7 @@ const pieceMenu = (piece: Piece): PieceAction[] => [
         },
       ]
     : []),
+  { icon: 'rotate-cw', label: 'Import again…', run: () => importer.value?.importAgain(piece) },
   { icon: 'list-checks', label: 'Select', run: () => chooseFrom(piece) },
   { icon: 'file', label: 'Details…', run: () => openDetails(piece) },
   { icon: 'download', label: 'Export…', run: () => openExport([piece]) },
@@ -1119,6 +1149,7 @@ const choose = () => importer.value?.choose()
         ref="importer"
         :write="!collectionId"
         @imported="onImported"
+        @replaced="onReplaced"
         @open="(piece: Piece) => edit(piece.id)"
         @write="write"
       />

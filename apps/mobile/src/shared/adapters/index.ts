@@ -112,10 +112,11 @@ export interface PhotoPicker {
 /** Keeps the photos and pages not transcribed yet, as the system may end the
  * app while the camera or a picker is in front of it. */
 export interface PhotoDraft {
-  /** `open`: the import was open */
-  load(): Promise<{ photos: DraftPhoto[]; open: boolean }>
+  /** `open`: the import was open; `again`: the piece whose score is imported
+   * again */
+  load(): Promise<{ photos: DraftPhoto[]; open: boolean; again?: string }>
   /** in place of any kept before; an empty list forgets it */
-  keep(photos: readonly DraftPhoto[]): void
+  keep(photos: readonly DraftPhoto[], again?: string): void
   setOpen(open: boolean): void
 }
 export interface DraftPhoto extends PickedPhoto {

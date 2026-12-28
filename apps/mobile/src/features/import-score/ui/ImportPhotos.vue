@@ -13,8 +13,10 @@
 // closes; the Library's card shows where it is. At Ready, Open score adds
 // the piece to the library with what Maestro read and opens it in Practice. The Library opens it
 // with entry(), chooseFrom() (photos straight away), choosePdf(),
-// openReading() (the card) and openScore() (the card's Open score).
-import { computed, ref, watch } from 'nativescript-vue'
+// openReading() (the card) and openScore() (the card's Open score). Read for
+// a piece already in the library, the score is compared with that piece's
+// instead (Compare), and addAsNew() adds it as a new one after all.
+import { computed, ref, shallowRef, watch } from 'nativescript-vue'
 import {
   CoreTypes,
   Screen,
@@ -55,7 +57,10 @@ import { Icon, type IconName } from '@/shared/ui/icon'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import MaestroAtWork from './MaestroAtWork.vue'
 import ScoreDetails from './ScoreDetails.vue'
+import { compareFile, type Compared } from '../model/again'
 import {
+  again,
+  forgetPiece,
   importOpen,
   isPdf,
   photoName,
@@ -64,9 +69,11 @@ import {
   type PdfFile,
 } from '../model/photos'
 
-defineProps<{
+const props = defineProps<{
   /** offers Write from scratch too */
   write?: boolean
+  /** the title of the piece Import was opened for */
+  againFor?: string
 }>()
 const emit = defineEmits<{
   /** Write from scratch: a new score in the editor */
@@ -78,6 +85,8 @@ const emit = defineEmits<{
   imported: [piece: Piece]
   /** Open score: the piece read from photos was added, to open */
   open: [piece: Piece]
+  /** Compare: the score read for a piece, beside the piece's own */
+  compare: [compared: Compared]
 }>()
 
 type Next = 'camera' | 'choose' | 'arrange' | 'read' | 'resume'
@@ -130,7 +139,20 @@ const fullHeight = Screen.mainScreen.heightDIPs - 56 - 28 - 23 - 34
 function close() {
   cancel?.abort()
   state.value = { kind: 'idle' }
+  forgetPiece()
 }
+
+/** the piece the photos are read for, when its score is imported again */
+const target = shallowRef<Piece>()
+watch(
+  again,
+  async (id) => {
+    // deleted meanwhile: what is read is added as a new score
+    const piece = id ? await adapters.scores.get(id) : undefined
+    if (again.value === id) target.value = piece
+  },
+  { immediate: true },
+)
 
 // Photos not transcribed yet stay until Cancel. Closed, the next Import
 // shows them again; open as Android ended the app, it opens again by itself.
@@ -235,6 +257,7 @@ async function addPhotos(how: 'camera' | 'choose', replace?: number) {
   checkAll()
   state.value =
     got.length || back === 'arrange' ? { kind: 'arrange' } : { kind: 'idle' }
+  forgetPiece()
 }
 
 /** Chooses a PDF and draws its pages into the import, showing "Opening
@@ -282,6 +305,7 @@ async function chooseFiles() {
   state.value = { kind: 'idle' }
   const files = await adapters.files.pickSeveral()
   if (files.length) emit('files', files)
+  else forgetPiece()
 }
 
 /** Adds photos and PDFs (their pages drawn first) to the import, then goes
@@ -462,6 +486,7 @@ const readingLine = computed(() => {
   const took = doneInLabel(
     ((times.value.end ?? Date.now()) - times.value.start) / 1000,
   )
+  if (target.value) return `${took}. Compare it with the score you have.`
   return marked
     ? `${took}. Open it to look at the ${marked === 1 ? 'marked measure' : `${marked} marked measures`}.`
     : `${took}. Every measure adds up.`
@@ -573,6 +598,18 @@ async function openScore() {
   ).buffer as ArrayBuffer
   opening.value = true
   try {
+    if (target.value) {
+      const compared = await compareFile(
+        adapters,
+        target.value.id,
+        { name: 'photos.musicxml', read: async () => musicxml },
+        { maestro },
+        { transcription: transcriptionOf(reading, maestro, sent.value.source.names) },
+      )
+      state.value = { kind: 'idle' }
+      if (compared) emit('compare', compared)
+      return
+    }
     const piece = await importScore(
       adapters,
       { name: 'photos.musicxml', read: async () => musicxml },
@@ -602,6 +639,14 @@ async function openScore() {
   } finally {
     opening.value = false
   }
+}
+
+/** Adds the score read for a piece as a new one. */
+function addAsNew() {
+  if (!shownDetail('title').trim() && target.value) typed.value.title = target.value.title
+  again.value = undefined
+  target.value = undefined
+  void openScore()
 }
 
 /** Reopens the reading where it is. */
@@ -635,7 +680,7 @@ const step = computed<Step | undefined>(() => {
   const n = photos.value.length
   if (s.kind === 'entry')
     return {
-      title: 'Import score',
+      title: props.againFor ? `Import ${props.againFor} again` : 'Import score',
       body: LIMIT_NOTE,
     }
   if (s.kind === 'opening')
@@ -711,14 +756,14 @@ const step = computed<Step | undefined>(() => {
         title: 'Ready',
         note: `${maestroName(j.maestro)} · your photos are deleted from our server`,
         primary: {
-          label: 'Open score',
+          label: target.value ? 'Compare' : 'Open score',
           run: () => void openScore(),
           ready: true,
         },
         full: { back: 'Close', run: close },
       }
     // the title, typed or read, names the reading
-    const title = `Transcribing ${shownDetail('title').trim() || (sent.value ? countLabel(sent.value.source) : '')}`
+    const title = `Transcribing ${target.value?.title || shownDetail('title').trim() || (sent.value ? countLabel(sent.value.source) : '')}`
     if (confirmStop.value) {
       const k = linesRead.value
       return {
@@ -812,6 +857,7 @@ defineExpose({
   addFiles,
   openReading,
   openScore,
+  addAsNew,
   signInToCarryOn,
 })
 </script>
@@ -1100,27 +1146,28 @@ defineExpose({
             />
           </GridLayout>
           <SegmentedControl
+            v-if="!target"
             v-model="tab"
             :items="TABS"
             horizontalAlignment="left"
             class="reading-tabs"
           />
           <ScoreDetails
-            v-if="tab === 'details' && sent && job"
+            v-if="!target && tab === 'details' && sent && job"
             v-model="typed"
             :read="readDetails"
             :source="sent.source"
             :reading="job.status === 'reading'"
           />
           <MaestroAtWork
-            v-if="tab === 'progress' && job && 'progress' in job && sent"
+            v-if="(target || tab === 'progress') && job && 'progress' in job && sent"
             :progress="job.progress"
             :photos="sent.photos.length"
             :fresh="state.kind === 'reading' && state.fresh"
             class="reading-view"
           />
           <StackLayout
-            v-if="tab === 'progress'"
+            v-if="target || tab === 'progress'"
             class="reading-steps"
             accessibilityLabel="Steps"
           >

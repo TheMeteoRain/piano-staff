@@ -16,6 +16,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
       'Scrolled away from the playhead, Place playhead puts it on the measure you tap next, on touch screens. Follow playhead shows with the music stopped too.',
       'On a phone the line being played rests higher, so the next one shows above the controls.',
       'Pressing the logo or the name opens the Library.',
+      'Import again, in a score’s menu and in the editor, replaces a score with a new import. A worse one is refused, and the old one can be brought back.',
       'Saving an edit no longer changes the rhythm of measures you didn’t touch, and triplets keep their beams.',
       'A score changed in another tab meanwhile isn’t written over: you can save yours as a copy.',
       'A new version of the app waits until you have finished a drill, the music or an edit.',

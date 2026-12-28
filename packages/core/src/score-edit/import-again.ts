@@ -2,7 +2,7 @@
 // is compared, and the new one is only taken when it isn't worse. A wrong
 // note in a measure that adds up is not seen: there is nothing to compare
 // it with.
-import { barsOff } from '../photo-import'
+import { barsOff, maestroName } from '../photo-import'
 import { maestroOf, type Piece, type PieceSource } from '../piece'
 import type { ScoreExporter } from '../ports/score-exporter'
 import type { ScoreStore } from '../ports/score-store'
@@ -114,4 +114,47 @@ export async function importAgain(
       return back.piece
     },
   }
+}
+
+const WORSE = {
+  off: 'The new one has more measures that don’t add up, so yours was kept.',
+  measures: 'The new one has fewer measures, so yours was kept.',
+  unsure: 'Maestro was less sure of the new one, so yours was kept.',
+}
+/** What the comparison comes to, in a sentence. */
+export function comparisonLine({ worse, now, next }: ScoreComparison): string {
+  if (worse) return WORSE[worse]
+  if (next.off < now.off) return 'The new one has fewer measures to check.'
+  if (now.unsure !== undefined && next.unsure !== undefined && next.unsure < now.unsure)
+    return 'Maestro was surer of the new one.'
+  if (next.measures > now.measures) return 'The new one has more measures.'
+  return 'Neither is better by these numbers.'
+}
+
+export interface ComparisonRow {
+  label: string
+  now: string
+  next: string
+  /** whether the new number is better; undefined when neither is */
+  better?: boolean
+}
+/** The two scores side by side, a row for each thing compared. */
+export function comparisonRows({ now, next }: ScoreComparison): ComparisonRow[] {
+  const by = (s: ScoreState) => (s.maestro === undefined ? '–' : maestroName(s.maestro))
+  const row = (label: string, a: number, b: number, more = false): ComparisonRow => ({
+    label,
+    now: String(a),
+    next: String(b),
+    ...(a !== b && { better: b > a === more }),
+  })
+  return [
+    ...(now.maestro !== undefined || next.maestro !== undefined
+      ? [{ label: 'Transcribed by', now: by(now), next: by(next) }]
+      : []),
+    row('Measures', now.measures, next.measures, true),
+    row('Don’t add up', now.off, next.off),
+    ...(now.unsure !== undefined && next.unsure !== undefined
+      ? [row('Less sure lines', now.unsure, next.unsure)]
+      : []),
+  ]
 }
