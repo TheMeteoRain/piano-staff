@@ -143,6 +143,8 @@ const props = defineProps<{
   pages: string[]
   /** the phone's loop label: a card plate cutting the bracket line */
   phone?: boolean
+  /** the next tap puts the playhead on its bar */
+  placing?: boolean
   /** the width the pages are engraved for; narrower than the sheet, they
    * sit centred */
   pageWidth?: number
@@ -510,9 +512,15 @@ const hovered = computed(() => {
 // where a smooth horizontal follow is heading: the playhead is checked
 // against the view it will show, so the scroll isn't restarted every frame
 let aimLeft: number | undefined
+// the same for its height. Safari starts a smooth scroll over each time it is
+// asked for: it is asked again only for another place, or when it hasn't got
+// there in this long
+const ASK_AGAIN_MS = 1000
+let aimTop: number | undefined
+let askedAt = 0
 watch(
   () => state.value.follow,
-  () => (aimLeft = undefined),
+  () => (aimLeft = aimTop = undefined),
 )
 /** Where the view's left edge goes so the playhead stays in sight on a
  * line wider than the view (zoomed-in pages): it stays put while the
@@ -536,6 +544,25 @@ function followLeft(el: HTMLElement, x: number) {
   return Math.min(max, Math.max(0, target))
 }
 
+// the sheet's room for the bars over it, above the first line and below the
+// last
+let room = { top: 0, bottom: 0 }
+function readRoom() {
+  const style = scroller.value && getComputedStyle(scroller.value)
+  if (style)
+    room = {
+      top: parseFloat(style.paddingTop) || 0,
+      bottom: parseFloat(style.paddingBottom) || 0,
+    }
+}
+/** How far down the sheet following keeps the middle of the playhead's line:
+ * halfway, or on phone, where the controls cover the lower part, a third
+ * down the music they leave free, so the next line shows too. */
+function restAt(el: HTMLElement, lineHeight: number) {
+  if (!props.phone) return el.clientHeight / 2
+  const free = el.clientHeight - room.top - room.bottom
+  return room.top + Math.max(lineHeight / 2, free / 3)
+}
 // keep the playhead centred while following (the scroll stops at the
 // music's start and end), unless it is being dragged on the music (the
 // pointer is on it already); in Page its line is centred and the view
@@ -555,9 +582,9 @@ function follow(smooth: boolean) {
     const max = el.scrollHeight - el.clientHeight
     const top = Math.min(
       max,
-      Math.max(0, at.y + at.h / 2 - el.clientHeight / 2),
+      Math.max(0, room.top + at.y + at.h / 2 - restAt(el, at.h)),
     )
-    if (!smooth) aimLeft = undefined
+    if (!smooth) aimLeft = aimTop = undefined
     const left = followLeft(el, at.x)
     if (!smooth) {
       el.scrollTop = top
@@ -566,10 +593,20 @@ function follow(smooth: boolean) {
       Math.abs(el.scrollTop - top) > 4 ||
       Math.abs((aimLeft ?? el.scrollLeft) - left) > 1
     ) {
+      const now = performance.now()
+      if (
+        aimTop !== undefined &&
+        Math.abs(aimTop - top) <= 1 &&
+        Math.abs((aimLeft ?? el.scrollLeft) - left) <= 1 &&
+        now - askedAt < ASK_AGAIN_MS
+      )
+        return true
       // one scroll for both: a second would stop the first
       if (Math.abs(el.scrollLeft - left) > 1) aimLeft = left
+      aimTop = top
+      askedAt = now
       el.scrollTo({ top, left, behavior: 'smooth' })
-    }
+    } else aimTop = undefined
   }
   return true
 }
@@ -581,6 +618,7 @@ watch(
 // while a spread turns both are on the page: the marks wait for the turn
 let turning = false
 function measure() {
+  readRoom()
   if (content.value && !turning)
     geometry.value = measureSheet(content.value, props.heard?.score ?? props.score)
   measureEdges()
@@ -711,8 +749,30 @@ function onTouchStart(e: TouchEvent) {
   swipeFrom =
     e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : undefined
 }
+// the last finger lifted from the sheet
+let lastLift: { at: number; x: number; y: number } | undefined
+/** Safari zooms the page on a double-tap whatever touch-action says; the
+ * second tap is the sheet's own. Two fingers still zoom. */
+function keepDoubleTap(e: TouchEvent, t: Touch) {
+  const before = lastLift
+  lastLift =
+    e.touches.length || e.changedTouches.length > 1
+      ? undefined
+      : { at: e.timeStamp, x: t.clientX, y: t.clientY }
+  if (
+    lastLift &&
+    before &&
+    e.cancelable &&
+    lastLift.at - before.at < DOUBLE_TAP_MS &&
+    Math.hypot(lastLift.x - before.x, lastLift.y - before.y) < DOUBLE_TAP_PX &&
+    // a button keeps its click
+    !(e.target as Element).closest('button')
+  )
+    e.preventDefault()
+}
 function onTouchEnd(e: TouchEvent) {
   const t = e.changedTouches[0]
+  if (t) keepDoubleTap(e, t)
   const el = scroller.value
   const from = swipeFrom
   swipeFrom = undefined
@@ -733,7 +793,10 @@ onMounted(() => {
     const el = scroller.value
     // zoom resizes printed pages without engraving them again
     if (entries.some((e) => e.target === content.value)) measure()
-    else measureEdges()
+    else {
+      readRoom()
+      measureEdges()
+    }
     if (el && entries.some((e) => e.target === el))
       emit('resize', { width: el.clientWidth, height: el.clientHeight })
   })
@@ -767,9 +830,9 @@ function measureSide() {
         : at.x > el.scrollLeft + el.clientWidth
           ? 'right'
           : undefined
-      : at.y + at.h < el.scrollTop
+      : room.top + at.y + at.h < el.scrollTop
         ? 'up'
-        : at.y > el.scrollTop + el.clientHeight
+        : room.top + at.y > el.scrollTop + el.clientHeight
           ? 'down'
           : undefined,
   )
@@ -1343,7 +1406,7 @@ function press(e: PointerEvent) {
     left: false,
   }
   if (!touch) content.value!.setPointerCapture(e.pointerId)
-  else
+  else if (!props.placing)
     longPress = setTimeout(() => {
       if (gesture?.kind !== 'press') return
       gesture.drawing = true
@@ -1517,7 +1580,10 @@ function release(e: PointerEvent) {
   if (g.kind === 'press' && !g.drawing) {
     // a click or a double-tap jumps to the bar; a tap is left to the page
     // (controls)
-    if (!g.touch) props.session!.seekBar(g.bar)
+    if (!g.touch || props.placing) {
+      props.session!.seekBar(g.bar)
+      lastTap = undefined
+    }
     else if (
       lastTap &&
       e.timeStamp - lastTap.at < DOUBLE_TAP_MS &&
@@ -1578,7 +1644,7 @@ function nudge(e: KeyboardEvent, handle: 'playhead' | 'from' | 'to') {
     @wheel.passive="onWheel"
     @scroll.passive="onScroll"
     @touchstart.passive="onTouchStart"
-    @touchend.passive="onTouchEnd"
+    @touchend="onTouchEnd"
     @touchmove.passive="byHand"
     @contextmenu="onContextMenu"
   >

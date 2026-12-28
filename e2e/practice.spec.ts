@@ -88,6 +88,37 @@ test('plays and pauses, the playhead following the music', async ({ page }) => {
   expect(await playheadX(page)).toBe(paused)
 })
 
+// as an iPad does to an app left open for a long time
+test('plays again after the system has stopped the sound for good', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.AudioContext
+    const made: AudioContext[] = []
+    Object.assign(window, { made })
+    window.AudioContext = class extends Real {
+      constructor(options?: AudioContextOptions) {
+        super(options)
+        made.push(this)
+      }
+    }
+  })
+  await openPieceToPlay(page)
+  const start = await playheadX(page)
+  await page.getByTestId('play').click()
+  await expect.poll(() => playheadX(page), { timeout: 15_000 }).toBeGreaterThan(start + 20)
+  await pause(page)
+  await page.evaluate(async () => {
+    for (const context of (window as unknown as { made: AudioContext[] }).made) {
+      await context.suspend()
+      context.resume = () => new Promise(() => {})
+    }
+  })
+  const stopped = await playheadX(page)
+  await page.getByTestId('play').click()
+  await expect
+    .poll(() => playheadX(page), { timeout: 15_000 })
+    .toBeGreaterThan(stopped + 20)
+})
+
 test('records the time played on Progress', async ({ page }) => {
   await page.clock.install()
   await openPieceToPlay(page)
@@ -1601,6 +1632,39 @@ test('scrolling by hand shows the follow chip, which brings the playhead back', 
   await expect(page.getByTestId('playhead')).toBeInViewport()
 })
 
+test('the music stops when the app goes out of sight', async ({ page }) => {
+  await openPieceToPlay(page)
+  await page.getByTestId('play').click()
+  const start = await playheadX(page)
+  await expect.poll(() => playheadX(page), { timeout: 15_000 }).toBeGreaterThan(start + 10)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.getByTestId('play')).toHaveAccessibleName('Play')
+  const stopped = await playheadX(page)
+  await page.waitForTimeout(500)
+  expect(await playheadX(page)).toBe(stopped)
+})
+
+test('with the music stopped the follow chip shows once the playhead is out of view', async ({
+  page,
+}) => {
+  await openPieceToPlay(page)
+  const chip = page.getByTestId('follow-playhead')
+  const box = (await page.getByTestId('score').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 20)
+  await page.waitForTimeout(300)
+  await expect(chip).toHaveCount(0)
+  await page.mouse.wheel(0, 2000)
+  await expect(page.getByTestId('playhead')).not.toBeInViewport()
+  await expect(chip).toBeVisible()
+  await chip.click()
+  await expect(chip).toHaveCount(0)
+  await expect(page.getByTestId('playhead')).toBeInViewport()
+})
+
 test('changing the layout keeps the playhead where it was on screen', async ({
   page,
 }) => {
@@ -1662,13 +1726,22 @@ test.describe('on a touch tablet', () => {
     // the piano's samples hold up the page while they load, and the finger
     await openPieceToPlay(page)
     const four = await barPoint(page, 4)
+    // whether the sheet kept each tap from the browser, which would zoom
+    await page.evaluate(() => {
+      const kept: boolean[] = []
+      Object.assign(window, { kept })
+      window.addEventListener('touchend', (e) => kept.push(e.defaultPrevented))
+    })
+    const kept = () => page.evaluate(() => (window as unknown as { kept: boolean[] }).kept.splice(0))
     // on a busy machine the second tap can come too late to make a pair
     await expect(async () => {
+      await kept()
       await page.waitForTimeout(500)
       await page.touchscreen.tap(four.x, four.y)
       await page.waitForTimeout(80)
       await page.touchscreen.tap(four.x, four.y)
       await expect.poll(() => bar(page), { timeout: 1_000 }).toBe(4)
+      expect(await kept()).toEqual([false, true])
     }).toPass({ timeout: 20_000 })
     // two taps far apart in time are two taps
     const six = await barPoint(page, 6)
@@ -1677,8 +1750,42 @@ test.describe('on a touch tablet', () => {
     await page.touchscreen.tap(six.x, six.y)
     await page.waitForTimeout(300)
     expect(await bar(page)).toBe(4)
+    expect(await kept()).toEqual([false, false])
     // a finger on a bar takes no hover wash
     await expect(page.getByTestId('measure-hover')).toHaveCount(0)
+  })
+
+  test('Place playhead puts it on the measure tapped next', async ({ page }) => {
+    await openPieceToPlay(page)
+    await expect(page.getByTestId('place-playhead')).toHaveCount(0)
+    const score = page.getByTestId('score')
+    const scrollAway = async () => {
+      await score.evaluate((el) => {
+        el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true }))
+        el.scrollTop = el.scrollHeight
+      })
+      await expect(page.getByTestId('playhead')).not.toBeInViewport()
+    }
+    await scrollAway()
+    const place = page.getByTestId('place-playhead')
+    await place.tap()
+    await expect(place).toHaveText('Tap a measure')
+    await page.getByRole('button', { name: 'Cancel' }).tap()
+    await expect(place).toHaveText('Place playhead')
+    // cancelled, a tap places nothing
+    const last = (await score.locator('g.measure').count()) - 1
+    const at = (await score.locator('g.measure').nth(last - 1).boundingBox())!
+    const x = at.x + at.width / 2
+    const y = at.y + at.height / 3
+    await page.touchscreen.tap(x, y)
+    await page.waitForTimeout(500)
+    expect(await bar(page)).toBe(1)
+
+    await place.tap()
+    await page.touchscreen.tap(x, y)
+    await expect.poll(() => bar(page)).toBeGreaterThan(1)
+    await expect(page.getByTestId('playhead')).toBeInViewport()
+    await expect(place).toHaveCount(0)
   })
 
   test('a tap keeps the controls up for a while, never hides them', async ({
@@ -2085,6 +2192,30 @@ test('phone: More’s Move to row opens the Move to sheet', async ({ page }) => 
   await expect(more.getByRole('button', { name: /^Move to/ })).toContainText(
     'Done · can play it',
   )
+})
+
+// Safari starts a smooth scroll over each time it is asked for, so asking
+// again on every frame would leave the page crawling after the music
+test('following asks for one scroll when the music goes to a new line', async ({ page }) => {
+  await page.addInitScript(() => {
+    const asked: number[] = []
+    Object.assign(window, { asked })
+    const scrollTo = Element.prototype.scrollTo
+    Element.prototype.scrollTo = function (this: Element, ...args: unknown[]) {
+      const to = args[0] as ScrollToOptions | undefined
+      if (to?.behavior === 'smooth') asked.push(Math.round(to.top ?? 0))
+      return (scrollTo as (...args: unknown[]) => void).apply(this, args)
+    }
+  })
+  await page.setViewportSize({ width: 1180, height: 600 })
+  await openPieceToPlay(page)
+  await page.getByTestId('play').click()
+  const asked = () => page.evaluate(() => (window as unknown as { asked: number[] }).asked)
+  await expect
+    .poll(async () => new Set(await asked()).size, { timeout: 60_000 })
+    .toBeGreaterThan(2)
+  const all = await asked()
+  expect(all).toEqual([...new Set(all)])
 })
 
 for (const [name, width, height] of [

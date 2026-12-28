@@ -13,7 +13,8 @@
 // note until the MIDI keyboard plays it; a keyboard that goes away
 // mid-practice gets a notice (which can be dismissed, leaving a quiet "MIDI
 // off" line) and wait mode pauses until it is back. Scrolled away from the
-// playhead by hand, a "Follow playhead" chip brings it back. The layout
+// playhead by hand, a "Follow playhead" chip brings it back, and on
+// touch "Place playhead" puts it on the measure tapped next. The layout
 // follows the shell's width: phone, tablet or desktop. The sheet can show
 // the music on the pages Ctrl+P prints, down the screen (Page with page
 // breaks) or as an open book (Two pages, where the sheet area is at least
@@ -730,18 +731,28 @@ const layoutModel = computed({
 })
 // which way the playhead is: in Two pages, the spread it is on
 const followSide = computed(() =>
-  paper.value === 'spreads'
-    ? playheadSpread.value > spread.value
+  paper.value !== 'spreads'
+    ? playheadSide.value
+    : playheadSpread.value > spread.value
       ? 'right'
-      : 'left'
-    : playheadSide.value,
+      : playheadSpread.value < spread.value
+        ? 'left'
+        : undefined,
 )
 const coarse = matchMedia('(pointer: coarse)').matches
-// shown while the music plays and the learner has scrolled it away from
-// following the playhead (sheet view)
+// shown while the learner has scrolled the music away from following the
+// playhead (sheet view); with the music stopped, once the playhead is out of
+// view
 const followChip = computed(
-  () => !state.follow && state.playing && view.value === 'sheet',
+  () =>
+    !state.follow &&
+    (state.playing || !!followSide.value || placing.value) &&
+    view.value === 'sheet',
 )
+// Place playhead: the next tap on the music puts the playhead there, which
+// follows it again
+const placing = ref(false)
+watch([() => state.follow, view], () => (placing.value = false))
 // a pill under the shortcut pill comes back after it has faded
 const UNDER_READOUT = 'transition-opacity delay-150 duration-150'
 const midiOff = computed(
@@ -811,6 +822,7 @@ const waitPill = computed(
           :score="score"
           :state="state"
           :tool-open="!!tool"
+          :placing="placing"
           :aria-busy="resizing || engravingNow"
           :class="[
             mode === 'phone'
@@ -898,6 +910,8 @@ const waitPill = computed(
         >
           <FollowChip
             v-if="followChip"
+            v-model:placing="placing"
+            :place="coarse"
             :side="followSide"
             class="self-end"
             @press="session?.startFollowing()"
@@ -1220,7 +1234,12 @@ const waitPill = computed(
           v-if="shown && followChip"
           :class="['flex justify-end', mode === 'phone' && 'pe-2']"
         >
-          <FollowChip :side="followSide" @press="session?.startFollowing()" />
+          <FollowChip
+            v-model:placing="placing"
+            :place="coarse"
+            :side="followSide"
+            @press="session?.startFollowing()"
+          />
         </div>
         <div
           v-if="midiOff || leadInPill || waitPill || (shown && (touchLoop || readout))"
