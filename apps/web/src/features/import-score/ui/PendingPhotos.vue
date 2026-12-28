@@ -3,7 +3,8 @@
 // of the Library: a progress ring, "Transcribing 4 photos" and the current
 // step with the reader's real share ("Writing the notes · photo 2 of 4 ·
 // 42%"); the card reopens the progress view. Done, it becomes "Ready" with
-// an Open score button, which opens the score; it stays across restarts
+// an Open score button, which opens the score (Compare, for one imported
+// again); it stays across restarts
 // until opened. Nothing pops up when it changes.
 // A reading picked up after a restart reads "Picking up where it left off ·
 // line 5 of 10" (phone: "Picking up · …") with its ring at the kept share
@@ -15,7 +16,7 @@ import { countLabel, placeLabel, STEP_LABELS, waitingLabel } from '@piano-staff/
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { ProgressRing } from '@/shared/ui/progress-ring'
-import { usePhotoJob, useSent, useWaitingReading } from '../model/photos'
+import { useImportedAgain, usePhotoJob, useSent, useWaitingReading } from '../model/photos'
 
 const emit = defineEmits<{
   open: []
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>()
 const job = usePhotoJob()
 const sent = useSent()
+const again = useImportedAgain()
 const { waiting, remove, chooseAgain } = useWaitingReading()
 
 const text = computed(() => {
@@ -170,7 +172,7 @@ function chooseNew() {
     </span>
     <Button
       v-if="job.status === 'ready'"
-      label="Open score"
+      :label="again ? 'Compare' : 'Open score'"
       class="pointer-coarse:h-11 @sidebar/shell:h-9"
       @press="emit('open')"
     />

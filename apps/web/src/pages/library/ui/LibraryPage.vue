@@ -100,6 +100,7 @@ import {
 } from '@/features/collections'
 import { ImportScore, PendingPhotos } from '@/features/import-score'
 import {
+  offerUndo,
   stageChoices,
   useDelete,
   useMoveStage,
@@ -517,6 +518,21 @@ async function show(piece: Piece) {
   browse.select(item(piece))
 }
 
+/** A score imported again took the place of the piece's own. */
+async function onReplaced(piece: Piece, undo: () => Promise<Piece>) {
+  libraryChanges.value++
+  offerUndo({
+    message: `${piece.title} replaced`,
+    icon: 'rotate-cw',
+    undo: async () => {
+      await undo()
+      libraryChanges.value++
+    },
+  })
+  await refresh()
+  await show(piece)
+}
+
 /** Open score at the end of a reading: the editor, which opens To check
  * when there are measures to look at */
 function onOpen(piece: Piece) {
@@ -614,6 +630,7 @@ const pieceMenu = (piece: Piece): MenuItem[] => [
     ? [{ icon: 'rotate-cw' as const, label: 'Update score', run: () => void updateScore(piece) }]
     : []),
   { icon: phone.value ? 'pencil' : 'music', label: 'Edit', key: 'E', run: () => edit(piece) },
+  { icon: 'rotate-cw', label: 'Import again…', run: () => importer.value?.importAgain(piece) },
   { icon: 'list-checks', label: 'Select', run: () => chooseFrom(piece) },
   { icon: 'file', label: 'Details…', run: () => openDetails(piece) },
   { icon: 'download', label: 'Export…', run: () => openExport([piece]) },
@@ -872,7 +889,12 @@ onMounted(() => {
   void refresh().then(() => {
     const piece = opened && byId.value.get(opened)
     opened = undefined
-    if (piece) return show(piece)
+    // the editor's Import again…
+    const { again, ...query } = route.query
+    const asked = again && byId.value.get(String(again))
+    if (again) void router.replace({ query })
+    if (asked) importer.value?.importAgain(asked)
+    else if (piece) return show(piece)
   })
   // the desktop app opened with a score imports it
   stopOpened = openedFiles?.((file) => void importer.value?.importFiles([file]))
@@ -1359,6 +1381,6 @@ const choose = () => importer.value?.choose()
       score you already have, import it from a MusicXML file, photos of printed
       music or a PDF.
     </GuideDialog>
-    <ImportScore ref="importer" @imported="onImported" @open="onOpen" />
+    <ImportScore ref="importer" @imported="onImported" @open="onOpen" @replaced="onReplaced" />
   </div>
 </template>

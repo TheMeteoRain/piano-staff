@@ -8,10 +8,11 @@ export function indexedDbImportDraft(name = 'musical-sight'): ImportDraft {
   return {
     async load() {
       const store = (await db()).transaction('readings').store
-      const [stored, open] = (await Promise.all([store.get('draft'), store.get('draft-open')])) as [
-        DraftPage[] | undefined,
-        boolean | undefined,
-      ]
+      const [stored, open, again] = (await Promise.all([
+        store.get('draft'),
+        store.get('draft-open'),
+        store.get('draft-again'),
+      ])) as [DraftPage[] | undefined, boolean | undefined, string | undefined]
       if (!stored?.length) return undefined
       const pages = fromStored(stored)
       try {
@@ -20,18 +21,23 @@ export function indexedDbImportDraft(name = 'musical-sight'): ImportDraft {
       } catch {
         return undefined
       }
-      return { pages, open: open === true }
+      return { pages, open: open === true, ...(again && { again }) }
     },
-    async keep(pages) {
+    async keep(pages, again) {
       const stored = await toStored(pages)
-      await (await db()).put('readings', stored, 'draft')
+      const tx = (await db()).transaction('readings', 'readwrite')
+      await Promise.all([
+        tx.store.put(stored, 'draft'),
+        again ? tx.store.put(again, 'draft-again') : tx.store.delete('draft-again'),
+        tx.done,
+      ])
     },
     async setOpen(open) {
       await (await db()).put('readings', open, 'draft-open')
     },
     async remove() {
       const tx = (await db()).transaction('readings', 'readwrite')
-      await Promise.all([tx.store.delete('draft'), tx.store.delete('draft-open'), tx.done])
+      await Promise.all([tx.store.delete('draft'), tx.store.delete('draft-open'), tx.store.delete('draft-again'), tx.done])
     },
   }
 }

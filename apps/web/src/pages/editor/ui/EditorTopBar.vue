@@ -13,7 +13,7 @@
 // the score for practice (Save, disabled, for a new piece being set up); a
 // failed save turns the save line to warn (13/600). The title is a button
 // (a chevron shows on hover, always on touch) opening the title menu, a
-// 280px card menu: Details…, and after a divider Export… (the piece as last
+// 280px card menu: Details…, Import again…, and after a divider Export… (the piece as last
 // saved). A piece not saved yet has no menu.
 import { computed } from 'vue'
 import {
@@ -54,6 +54,7 @@ const emit = defineEmits<{
   open: []
   listen: []
   details: []
+  importAgain: []
   export: []
   playIn: []
 }>()
@@ -134,6 +135,9 @@ const size = computed(() =>
           >
             <DropdownMenuItem :class="ITEM" @select="emit('details')">
               <span class="text-control font-medium text-ink">Details…</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem :class="ITEM" @select="emit('importAgain')">
+              <span class="text-control font-medium text-ink">Import again…</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator class="my-1 h-px bg-hair" />
             <DropdownMenuItem :class="ITEM" @select="emit('export')">
@@ -220,6 +224,10 @@ const size = computed(() =>
           >
             <RecordMark :size="16" />
             Play it in
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="menu" :class="MORE_ITEM" @select="emit('importAgain')">
+            <Icon name="rotate-cw" :size="16" class="text-ink-2" />
+            Import again…
           </DropdownMenuItem>
           <div class="flex items-center gap-2.5 px-2.5 py-2">
             <span class="flex-1 text-control font-medium text-ink">Zoom</span>

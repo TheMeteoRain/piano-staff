@@ -1310,6 +1310,11 @@ function openScore() {
     query: { from: was && was.name === 'collection' ? was.params.collection : undefined },
   })
 }
+/** Import again…: the Library opens Import for this piece. */
+function importAgain() {
+  rec.cancel()
+  void router.push({ name: 'library', query: { again: piece.value!.id } })
+}
 onBeforeRouteLeave((to) => {
   if (leaving || !unsaved.value) return true
   going = to.fullPath
@@ -1664,6 +1669,7 @@ const sheetOpen = computed({
         @redo="session.redo()"
         @listen="session.listen()"
         @details="openDetails"
+        @import-again="importAgain"
         @export="piece && openExport([piece])"
         @play-in="rec.start()"
       >

@@ -27,6 +27,8 @@ export interface KeptReading {
   progress: ReadingProgress
   /** each line transcribed to its end */
   lines: FinishedLine[]
+  /** the piece whose score it is imported again for */
+  again?: string
   /** milliseconds spent reading before now, for "Done in about a minute" */
   elapsed: number
   /** the finished reading, waiting to be previewed */

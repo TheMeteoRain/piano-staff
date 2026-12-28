@@ -139,6 +139,8 @@ let draft: ImportDraft | undefined
 /** the import window shows photos not transcribed yet, or did when its page
  * was left or reloaded: it opens again with them */
 const importOpen = ref(false)
+/** the piece whose score the photos are imported again for, by id */
+const again = ref<string>()
 /** the reading in `job` is kept on the device */
 let keeping = false
 /** its finished lines, and the step last kept */
@@ -198,12 +200,13 @@ function keepUp(current: PhotoJob | undefined) {
 const keepPhotos = () =>
   draft?.keep(
     photos.value.map(({ blob, pasted, pdf, page, included }) => ({ blob, pasted, pdf: toRaw(pdf), page, included })),
+    again.value,
   )
 
 // the photos and pages not transcribed yet are kept on the device, until
 // they are cleared or the reading that has them is kept instead
 watch(
-  () => [busy.value, ...photos.value.flatMap((p) => [p.id, p.included])],
+  () => [busy.value, again.value, ...photos.value.flatMap((p) => [p.id, p.included])],
   () =>
     chain(async () => {
       if (!photos.value.length || (busy.value && keeping)) return draft?.remove()
@@ -228,6 +231,7 @@ async function pickUpDraft() {
   }))
   pastes = kept.pages.filter((p) => p.pasted).length
   importOpen.value = kept.open
+  again.value = kept.again
 }
 
 // what the learner types in Piece details is kept as they type
@@ -431,6 +435,7 @@ function startReading(maestro: number) {
     progress: { step: 'photos', share: 0, lines: 0 },
     lines: [],
     elapsed: 0,
+    ...(again.value && { again: again.value }),
   }
   chain(async () => {
     keeping = false
@@ -472,6 +477,7 @@ async function pickUp() {
   if (!kept) return pickUpDraft()
   const of = { source: kept.source, lines: kept.lines.length }
   typed.value = kept.typed
+  again.value = kept.again
   if (!kept.photos) {
     waiting.value = { why: 'photos-gone', ...of }
     return
@@ -526,6 +532,7 @@ function removeWaiting() {
       held = undefined
       for (const p of photos.value) URL.revokeObjectURL(p.url)
       photos.value = []
+      again.value = undefined
       typed.value = {}
       forget()
     },
@@ -548,6 +555,7 @@ function clear() {
   for (const p of photos.value) URL.revokeObjectURL(p.url)
   photos.value = []
   pastes = 0
+  again.value = undefined
 }
 
 /** Has the reader look at every photo it hasn't seen yet; called once the
@@ -597,6 +605,7 @@ export function usePhotoImport() {
     job,
     busy,
     importOpen,
+    again,
     noRoom,
     sent,
     readDetails,
@@ -634,6 +643,9 @@ export function useWaitingReading() {
 
 /** What the reading was given, for its labels. */
 export const useSent = () => sent
+
+/** The piece the photos are imported again for, by id. */
+export const useImportedAgain = () => again
 
 /** When the reading began, began transcribing notes, and ended. */
 export const useReadingTimes = () => times

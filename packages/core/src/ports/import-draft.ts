@@ -25,10 +25,11 @@ export interface DraftPage {
  * device, so they are still there after a reload. One import is kept. */
 export interface ImportDraft {
   /** `open`: the import window was open; undefined when none is kept, or
-   * its images can't be read back */
-  load(): Promise<{ pages: DraftPage[]; open: boolean } | undefined>
+   * its images can't be read back. `again`: the piece whose score is
+   * imported again. */
+  load(): Promise<{ pages: DraftPage[]; open: boolean; again?: string } | undefined>
   /** Keeps the pages in place of any kept before. */
-  keep(pages: DraftPage[]): Promise<void>
+  keep(pages: DraftPage[], again?: string): Promise<void>
   setOpen(open: boolean): Promise<void>
   remove(): Promise<void>
 }

@@ -35,12 +35,13 @@ export interface AppDb extends DBSchema {
   /** the one reading of photos kept on the device: what it is under
    * 'reading', its photos apart under 'photos'; and the import not transcribed
    * yet: its pages under 'draft', whether its window was open under
-   * 'draft-open' */
+   * 'draft-open', the piece it is imported again for under 'draft-again' */
   readings:
     | { key: 'reading'; value: KeptReadingRecord }
     | { key: 'photos'; value: KeptPhoto[] }
     | { key: 'draft'; value: DraftPage[] }
     | { key: 'draft-open'; value: boolean }
+    | { key: 'draft-again'; value: string }
   /** each synced record's updatedAt when it was last the same as the
    * backend's, by kind/id */
   synced: { key: string; value: string }

@@ -28,7 +28,7 @@ const bytes = (xml: string) =>
   new TextEncoder().encode(xml).buffer as ArrayBuffer
 
 /** The MusicXML text of a score file (the one inside a compressed .mxl). */
-async function musicXml(file: ArrayBuffer, exporter: ScoreExporter) {
+export async function musicXml(file: ArrayBuffer, exporter: ScoreExporter) {
   const [xml] = await exporter.export(file, 'musicxml', {
     name: 'score',
     image: 'png',

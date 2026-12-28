@@ -15,9 +15,11 @@
 // patterns. The page opens Import with choose(), or the photo picker with
 // choosePhotos(), hands over files with importFiles(), reopens the
 // reading with openPhotos(), and signs in for a kept reading that waits for
-// it with signInToCarryOn(). While a reading is kept, Import takes no
+// it with signInToCarryOn(). importAgain() imports for a piece already in the
+// library: what is chosen or read is compared with its score (CompareScores)
+// and replaces it, with the piece's title and all else kept. While a reading is kept, Import takes no
 // photos, PDFs or pastes (one at a time), only MusicXML.
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { sampleScores } from 'virtual:sample-scores'
 import {
   barsOff,
@@ -53,6 +55,12 @@ import {
   type Piece,
   type PieceNames,
 } from '@piano-staff/core'
+import {
+  compareScores,
+  importAgain as replaceScore,
+  type NewScoreFile,
+  type ScoreComparison,
+} from '@piano-staff/core/score-edit'
 import { developmentTools } from '@/shared/lib/development-tools'
 import { useAdapters } from '@/shared/adapters'
 import { useOnPhone } from '@/shared/lib/on-phone'
@@ -63,6 +71,7 @@ import { Dialog } from '@/shared/ui/dialog'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { captureAdded, capturePreview, ended, usePhotoImport, useReadingTimes, useWaitingReading } from '../model/photos'
+import CompareScores from './CompareScores.vue'
 import ImportEntry from './ImportEntry.vue'
 import ImportSteps from './ImportSteps.vue'
 import MaestroPicker from './MaestroPicker.vue'
@@ -78,6 +87,8 @@ const emit = defineEmits<{
   imported: [piece: Piece]
   /** Open score: the piece read from photos was added, to open in the editor */
   open: [piece: Piece]
+  /** the piece has the score imported again; `undo` puts its old one back */
+  replaced: [piece: Piece, undo: () => Promise<Piece>]
 }>()
 
 type State =
@@ -132,6 +143,7 @@ const {
   job,
   busy,
   importOpen,
+  again,
   noRoom,
   sent,
   readDetails,
@@ -144,6 +156,113 @@ const {
   stop,
 } = usePhotoImport()
 const { waiting, removed, carryOn } = useWaitingReading()
+
+// ---- importing again ----
+
+/** the piece the import is for, when its score is imported again: the
+ * photos' one, and the one a MusicXML file is chosen for */
+const target = shallowRef<Piece>()
+const fileTarget = shallowRef<Piece>()
+watch(
+  again,
+  async (id) => {
+    // deleted meanwhile: what is read is added as a new score
+    const piece = id ? await adapters.scores.get(id) : undefined
+    if (again.value === id) target.value = piece
+  },
+  { immediate: true },
+)
+/** the comparison shown: `read`, of the reading in `job` */
+const comparing = shallowRef<{
+  piece: Piece
+  next: NewScoreFile
+  comparison: ScoreComparison
+  file: File
+  read: boolean
+}>()
+const replacing = ref(false)
+const replaceFailed = ref(false)
+
+/** Imports a score in place of the piece's own. */
+function importAgain(piece: Piece) {
+  choose()
+  fileTarget.value = piece
+  if (!busy.value) again.value = piece.id
+}
+/** What is chosen next is a new score, unless photos wait for a piece. */
+function asNew() {
+  fileTarget.value = undefined
+  if (!busy.value && !photos.value.length) again.value = undefined
+}
+
+/** Reads a file as an import does, without adding it. */
+async function look(file: File, source: NewScoreFile['source'], signal?: AbortSignal) {
+  let found: NewScoreFile | undefined
+  await importScore(
+    adapters,
+    { name: file.name, read: () => file.arrayBuffer() },
+    {
+      signal,
+      confirm: async ({ bytes, score }) => {
+        found = { file: bytes, bars: score.playback.measures.at(-1)!.label, source }
+        return undefined
+      },
+    },
+  )
+  return signal?.aborted ? undefined : found
+}
+async function compare(id: string, file: File, next: NewScoreFile, read: boolean) {
+  const piece = (await adapters.scores.get(id))!
+  replaceFailed.value = false
+  comparing.value = {
+    piece,
+    next,
+    comparison: await compareScores(piece, next, adapters),
+    file,
+    read,
+  }
+  state.value = { kind: 'idle' }
+}
+async function replace() {
+  const c = comparing.value
+  if (!c || replacing.value) return
+  replacing.value = true
+  replaceFailed.value = false
+  try {
+    const { piece, undo } = await replaceScore(c.piece.id, c.next, adapters.scores)
+    if (c.read) {
+      captureAdded(piece)
+      ended('finished')
+      clearPhotos()
+    } else adapters.countUsage('import-finished', 'file')
+    comparing.value = undefined
+    emit('replaced', piece, undo)
+  } catch (error) {
+    console.warn('Could not replace the score', error)
+    replaceFailed.value = true
+  } finally {
+    replacing.value = false
+  }
+}
+/** The new score is let go. */
+function keepOld() {
+  if (comparing.value?.read) clearPhotos()
+  comparing.value = undefined
+}
+/** Both are kept: the new one is added like any import. */
+function addSeparately() {
+  const c = comparing.value
+  comparing.value = undefined
+  if (!c) return
+  if (!c.read) {
+    fileTarget.value = undefined
+    void importFile(c.file)
+    return
+  }
+  if (!shownDetail('title').trim()) typed.value.title = c.piece.title
+  target.value = undefined
+  void openScore()
+}
 
 const open = computed({
   get: () => state.value.kind !== 'idle' && state.value.kind !== 'camera',
@@ -255,6 +374,7 @@ function add() {
 }
 
 function choose() {
+  asNew()
   if (!reader) return input.value?.click()
   removed.value?.done()
   if (photos.value.length && !busy.value) return withReader('arrange')
@@ -271,7 +391,13 @@ async function importFile(file: File) {
   const signal = (cancel = new AbortController()).signal
   state.value = { kind: 'working', file, step: 'reading' }
   adapters.countUsage('import-started', 'file')
+  const replaces = fileTarget.value
   try {
+    if (replaces) {
+      const next = await look(file, 'file', signal)
+      if (next) await compare(replaces.id, file, next, false)
+      return false
+    }
     const piece = await importScore(
       adapters,
       { name: file.name, read: () => file.arrayBuffer() },
@@ -337,6 +463,7 @@ const doneLine = computed(() => {
   if (j?.status !== 'ready') return ''
   const marked = seenLines(j.progress).reduce((sum, l) => sum + (l.off?.length ?? 0), 0)
   const took = doneInLabel(((times.value.end ?? Date.now()) - times.value.start) / 1000)
+  if (target.value) return `${took}. Compare it with the score you have.`
   return marked
     ? `${took}. Open it to look at the ${marked === 1 ? 'marked measure' : `${marked} marked measures`}.`
     : `${took}. Every measure adds up.`
@@ -417,7 +544,10 @@ async function addFiles(files: File[], pasted = false) {
     if (kind === 'idle') state.value = { kind: 'entry' }
     return
   }
-  if (kind === 'idle') removed.value?.done()
+  if (kind === 'idle') {
+    removed.value?.done()
+    asNew()
+  }
   addToPhotos(images, { pasted })
   for (const pdf of pdfs) if (!(await openPdf(pdf))) return
   if (kind === 'arrange' && !pdfs.length) checkAll()
@@ -551,6 +681,17 @@ async function openScore() {
   capturePreview(barsOff(reading.musicxml), unsureLines(reading.lines))
   opening.value = true
   try {
+    if (target.value) {
+      const next = await look(file, { maestro })
+      if (next)
+        await compare(
+          target.value.id,
+          file,
+          { ...next, transcription: transcriptionOf(reading, maestro, names) },
+          true,
+        )
+      return
+    }
     const piece = await importScore(
       adapters,
       { name: file.name, read: () => file.arrayBuffer() },
@@ -631,7 +772,7 @@ const step = computed<Step | undefined>(() => {
   if (s.kind === 'entry') {
     const limit = reader ? LIMIT_NOTE : undefined
     return {
-      title: 'Import score',
+      title: fileTarget.value ? `Import ${fileTarget.value.title} again` : 'Import score',
       // the phone's sheet has no footer here
       ...(sheet.value ? { body: limit } : { note: limit, ghost: { label: 'Cancel', run: close } }),
     }
@@ -712,11 +853,11 @@ const step = computed<Step | undefined>(() => {
       return {
         title: 'Ready',
         note: `${maestroName(j.maestro)} · your photos are deleted from our server`,
-        primary: { label: 'Open score', run: () => void openScore(), ready: true },
+        primary: { label: target.value ? 'Compare' : 'Open score', run: () => void openScore(), ready: true },
         full: { back: 'Close', run: close },
       }
     // the title, typed or read, names the reading
-    const named = shownDetail('title').trim()
+    const named = target.value?.title ?? shownDetail('title').trim()
     const title = `Transcribing ${named || (sent.value ? countLabel(sent.value.source) : '')}`
     if (confirmStop.value) {
       const n = linesRead.value
@@ -791,14 +932,30 @@ const fullSheet = computed(
 
 defineExpose({
   choose,
+  importAgain,
   choosePhotos,
-  importFiles,
+  // dropped on the page, or opened with the app
+  importFiles(files: File[]) {
+    if (state.value.kind === 'idle') asNew()
+    return importFiles(files)
+  },
   openPhotos,
   signInToCarryOn,
 })
 </script>
 
 <template>
+  <CompareScores
+    v-if="comparing"
+    :title="comparing.piece.title"
+    :comparison="comparing.comparison"
+    :saving="replacing"
+    :failed="replaceFailed"
+    @replace="replace"
+    @separate="addSeparately"
+    @keep="keepOld"
+    @close="comparing = undefined"
+  />
   <!-- Choose files: any of them, or only MusicXML while a reading is kept -->
   <input
     ref="input"
@@ -914,16 +1071,16 @@ defineExpose({
           :progress="job.progress"
           :photos="sent.photos"
           :source="sent.source"
-          :steps="tab === 'progress'"
+          :steps="!!target || tab === 'progress'"
           :time-left="timeLeft"
           :fresh="state.fresh"
           sheet
           class="mt-3.5"
         >
-          <SegmentedControl v-model="tab" :items="TABS" aria-label="Transcribing" class="mt-3.5" />
+          <SegmentedControl v-if="!target" v-model="tab" :items="TABS" aria-label="Transcribing" class="mt-3.5" />
         </ReadingProgress>
         <PieceDetailsFields
-          v-if="sent && tab === 'details'"
+          v-if="sent && !target && tab === 'details'"
           v-model="typed"
           :read="readDetails"
           :source="sent.source"
@@ -1169,16 +1326,16 @@ defineExpose({
           :progress="job.progress"
           :photos="sent.photos"
           :source="sent.source"
-          :steps="tab === 'progress'"
+          :steps="!!target || tab === 'progress'"
           :time-left="timeLeft"
           :fresh="state.fresh"
           :sheet="false"
           class="mt-4"
         >
-          <SegmentedControl v-model="tab" :items="TABS" aria-label="Transcribing" class="mt-4" />
+          <SegmentedControl v-if="!target" v-model="tab" :items="TABS" aria-label="Transcribing" class="mt-4" />
         </ReadingProgress>
         <PieceDetailsFields
-          v-if="sent && tab === 'details'"
+          v-if="sent && !target && tab === 'details'"
           v-model="typed"
           :read="readDetails"
           :source="sent.source"
