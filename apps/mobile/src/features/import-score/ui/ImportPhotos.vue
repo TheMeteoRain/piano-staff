@@ -24,12 +24,16 @@ import {
   type View,
 } from '@nativescript/core'
 import {
+  arrangeNote,
   countLabel,
   detailView,
   doneInLabel,
   ImportError,
   importScore,
+  failedReading,
   leftOut,
+  LIMIT_NOTE,
+  MOST_PHOTOS,
   pdfsOf,
   maestroName,
   preselectMaestro,
@@ -632,6 +636,7 @@ const step = computed<Step | undefined>(() => {
   if (s.kind === 'entry')
     return {
       title: 'Import score',
+      body: LIMIT_NOTE,
     }
   if (s.kind === 'opening')
     return {
@@ -669,11 +674,11 @@ const step = computed<Step | undefined>(() => {
     const readPages = read.filter((p) => p.pdf).length
     return {
       title: countLabel({ pages, photos: n - pages }),
-      note: 'Read on our server, then deleted',
+      note: arrangeNote(read.length),
       primary: {
         label: `Transcribe ${countLabel({ pages: readPages, photos: read.length - readPages })} with ${maestroName(chosen.value)}`,
         run: startReading,
-        disabled: read.length === 0,
+        disabled: read.length === 0 || read.length > MOST_PHOTOS,
       },
       full: { back: 'Cancel', run: cancelPhotos },
     }
@@ -689,18 +694,18 @@ const step = computed<Step | undefined>(() => {
         primary: { label: 'Back to photos', run: backToPhotos },
         ghost: { label: 'Cancel', run: cancelPhotos },
       }
-    if (j?.status === 'failed')
+    if (j?.status === 'failed') {
+      const { body, again } = failedReading(j.error)
+      const back = { label: 'Back to photos', run: backToPhotos }
       return {
         title: `${maestroName(j.maestro)} couldn’t transcribe these photos`,
         icon: 'triangle-alert',
         warn: true,
-        body:
-          j.error instanceof Error && j.error.message.includes('reached')
-            ? 'Maestro can’t be reached right now. Your photos are kept, so you can try again in a while.'
-            : 'Something went wrong while transcribing. Your photos are kept, so you can try again.',
-        primary: { label: 'Try again', run: startReading },
-        ghost: { label: 'Back to photos', run: backToPhotos },
+        body,
+        primary: again ? { label: 'Try again', run: startReading } : back,
+        ghost: again ? back : { label: 'Cancel', run: cancelPhotos },
       }
+    }
     if (j?.status === 'ready')
       return {
         title: 'Ready',

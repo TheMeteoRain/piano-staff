@@ -8,7 +8,7 @@ import type {
   ReadLine,
   FinishedLine,
 } from './ports/photo-reader'
-import { NoMusicFound } from './ports/photo-reader'
+import { MOST_PHOTOS, NoMusicFound, TooLarge } from './ports/photo-reader'
 
 /** "Maestro 3": a reader as learners name it (the release code stays on
  * the developer page). */
@@ -91,6 +91,31 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export function countLabel({ pages, photos }: { pages: number; photos: number }): string {
   if (!pages) return count(photos, 'photo')
   return photos ? `${count(pages, 'page')} and ${count(photos, 'photo')}` : count(pages, 'page')
+}
+
+/** What Import's choice says about photos and PDFs. */
+export const LIMIT_NOTE = `Up to ${MOST_PHOTOS} photos or pages at a time, read on our server, then deleted`
+
+/** Arrange's line, for so many photos and pages to be read. */
+export const arrangeNote = (read: number) =>
+  read > MOST_PHOTOS
+    ? `Maestro reads up to ${MOST_PHOTOS} at a time. Leave out ${read - MOST_PHOTOS} or more.`
+    : 'Read on our server, then deleted'
+
+/** What a failed reading says, and whether trying the same again can help. */
+export function failedReading(error: unknown): { body: string; again: boolean } {
+  if (error instanceof TooLarge)
+    return {
+      body: 'They’re too large to send in one go. Leave some out, then import those on their own. Your photos are kept.',
+      again: false,
+    }
+  return {
+    body:
+      error instanceof Error && error.message.includes('reached')
+        ? 'Maestro can’t be reached right now. Your photos are kept, so you can try again in a while.'
+        : 'Something went wrong while transcribing. Your photos are kept, so you can try again.',
+    again: true,
+  }
 }
 
 /** "Page 2 of 6" */

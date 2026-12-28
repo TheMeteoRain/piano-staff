@@ -22,9 +22,13 @@ import { sampleScores } from 'virtual:sample-scores'
 import {
   barsOff,
   baseName,
+  arrangeNote,
   countLabel,
   detailView,
+  failedReading,
   leftOut,
+  LIMIT_NOTE,
+  MOST_PHOTOS,
   fileLabel,
   fileSize,
   ImportError,
@@ -624,12 +628,14 @@ interface Step {
 const step = computed<Step | undefined>(() => {
   const s = state.value
   const n = photos.value.length
-  if (s.kind === 'entry')
+  if (s.kind === 'entry') {
+    const limit = reader ? LIMIT_NOTE : undefined
     return {
       title: 'Import score',
-      note: reader ? 'Photos and PDFs are read on our server, then deleted' : undefined,
-      ghost: sheet.value ? undefined : { label: 'Cancel', run: close },
+      // the phone's sheet has no footer here
+      ...(sheet.value ? { body: limit } : { note: limit, ghost: { label: 'Cancel', run: close } }),
     }
+  }
   if (s.kind === 'sign-in')
     return s.failed
       ? {
@@ -667,11 +673,11 @@ const step = computed<Step | undefined>(() => {
     const readPages = read.filter((p) => p.pdf).length
     return {
       title: countLabel({ pages: pages.length, photos: n - pages.length }),
-      note: 'Read on our server, then deleted',
+      note: arrangeNote(read.length),
       primary: {
         label: `Transcribe ${countLabel({ pages: readPages, photos: read.length - readPages })} with ${maestroName(maestro.value)}`,
         run: startReading,
-        disabled: read.length === 0,
+        disabled: read.length === 0 || read.length > MOST_PHOTOS,
       },
       ghost: sheet.value ? undefined : { label: 'Cancel', run: cancelPhotos },
       full: { back: 'Cancel', run: cancelPhotos },
@@ -689,18 +695,19 @@ const step = computed<Step | undefined>(() => {
         primary: { label: 'Back to photos', run: backToPhotos },
         ghost: { label: 'Cancel', run: cancelPhotos },
       }
-    if (j?.status === 'failed')
+    if (j?.status === 'failed') {
+      const { body, again } = failedReading(j.error)
+      const back = { label: 'Back to photos', run: backToPhotos }
       return {
         title: `${maestroName(j.maestro)} couldn’t transcribe these photos`,
         icon: 'triangle-alert',
         warn: true,
-        body: j.error instanceof Error && j.error.message.includes('reached')
-          ? 'Maestro can’t be reached right now. Your photos are kept, so you can try again in a while.'
-          : 'Something went wrong while transcribing. Your photos are kept, so you can try again.',
+        body,
         note: sheet.value ? undefined : 'Nothing was added to your library',
-        primary: { label: 'Try again', run: startReading },
-        ghost: { label: 'Back to photos', run: backToPhotos },
+        primary: again ? { label: 'Try again', run: startReading } : back,
+        ghost: again ? back : { label: 'Cancel', run: cancelPhotos },
       }
+    }
     if (j?.status === 'ready')
       return {
         title: 'Ready',
@@ -863,7 +870,7 @@ defineExpose({
     <template v-if="step">
       <p
         v-if="step.body"
-        :class="['-mt-1.5 text-body text-ink-2', step.full && 'mt-0 text-meta']"
+        :class="[step.full ? 'text-meta' : 'text-body', 'text-ink-2']"
         :role="step.warn ? 'alert' : undefined"
       >
         {{ step.body }}
@@ -873,7 +880,7 @@ defineExpose({
         touch
         :photos="!!reader"
         :busy="busyLine"
-        class="mb-2"
+        class="mt-3 mb-2"
         @choose="chooseFile"
         @take="withReader('camera')"
       />

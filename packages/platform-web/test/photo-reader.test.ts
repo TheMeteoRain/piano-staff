@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { NoMusicFound, type AccountUser, type ReadingProgress } from '@piano-staff/core'
+import { NoMusicFound, TooLarge, type AccountUser, type ReadingProgress } from '@piano-staff/core'
 import { httpPhotoReader } from '../src/photo-reader'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -210,4 +210,16 @@ it('signed out, it sends nothing and offers the sign-in', async () => {
   expect(asked).toEqual([])
   await r.signIn()
   expect(signIn).toHaveBeenCalled()
+})
+
+it('sends nothing when the photos are too large together, even made smaller', async () => {
+  const { reader: r, asked } = reader([])
+  const large = Object.defineProperty(new Blob(['x'], { type: 'image/jpeg' }), 'size', { value: 50e6 })
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 10, height: 10, close() {} }))
+  vi.stubGlobal('OffscreenCanvas', class {
+    getContext = () => ({ drawImage() {}, fillRect() {} })
+    convertToBlob = async () => large
+  })
+  await expect(r.read(8, [large, large], () => {})).rejects.toBeInstanceOf(TooLarge)
+  expect(asked.filter((a) => a.what.startsWith('PUT'))).toEqual([])
 })

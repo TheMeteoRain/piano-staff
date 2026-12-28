@@ -156,7 +156,8 @@ export interface PhotoReader {
   /** Finds the whole lines in one photo. */
   check(image: Blob): Promise<PhotoCheck>
   /** Reads the photos, in order, into one piece with the Maestro given;
-   * rejects with `NoMusicFound` when no photo holds a whole line. The lines
+   * rejects with `NoMusicFound` when no photo holds a whole line, and with
+   * `TooLarge` when they can't be sent together. The lines
    * in `finished` (from an earlier reading of the same photos with the same
    * Maestro) are taken as they are, not read again; given, even empty, it
    * picks that reading up where the reader has it. */
@@ -167,6 +168,14 @@ export interface PhotoReader {
     signal?: AbortSignal,
     finished?: FinishedLine[],
   ): Promise<PhotoReading>
+}
+
+/** Photos and pages one reading takes: the backend's limit (apps/api). */
+export const MOST_PHOTOS = 200
+
+/** The photos are too large to send together, even made smaller. */
+export class TooLarge extends Error {
+  override name = 'TooLarge'
 }
 
 /** No photo held a whole line of music. */

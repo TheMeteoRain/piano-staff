@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  arrangeNote,
   barsOff,
+  failedReading,
+  TooLarge,
   countLabel,
   leftOut,
   pageLabel,
@@ -371,4 +374,12 @@ describe('a reading that stands still', () => {
     expect(job.current).toMatchObject({ progress: { ...kept, waiting: { ahead: 1 } }, pickedUp: { loading: true } })
     expect(keptProgress({ ...kept, waiting: 'connection' })).toEqual(kept)
   })
+})
+
+it('tells the limit of a reading, and what helps when one fails', () => {
+  expect(arrangeNote(200)).toBe('Read on our server, then deleted')
+  expect(arrangeNote(205)).toBe('Maestro reads up to 200 at a time. Leave out 5 or more.')
+  expect(failedReading(new TooLarge())).toMatchObject({ again: false, body: expect.stringContaining('too large') })
+  expect(failedReading(new Error('Maestro can’t be reached'))).toMatchObject({ again: true, body: expect.stringContaining('reached') })
+  expect(failedReading(new Error('The backend answered 400')).again).toBe(true)
 })

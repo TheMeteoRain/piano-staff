@@ -1,6 +1,7 @@
 import {
   caughtUp,
   NoMusicFound,
+  TooLarge,
   type Account,
   type FinishedLine,
   type Maestro,
@@ -238,7 +239,10 @@ export function photoReaderOver(wire: ReaderWire, options: PhotoReaderOptions): 
       let checked = await Promise.all(given.map((photo) => seen.get(photo) ?? []))
       const size = photos.reduce((sum, p) => sum + p.size, 0)
       if (size + JSON.stringify(checked).length > MAX_BYTES) checked = []
-      if (size > MAX_BYTES) photos = await Promise.all(photos.map(asJpeg))
+      if (size > MAX_BYTES) {
+        photos = await Promise.all(photos.map(asJpeg))
+        if (photos.reduce((sum, p) => sum + p.size, 0) > MAX_BYTES) throw new TooLarge()
+      }
       return { photos, finished: JSON.stringify(finished), seen: JSON.stringify(checked) }
     }
 
