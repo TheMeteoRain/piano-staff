@@ -81,7 +81,7 @@ export const privacySections = (monitored: boolean): PrivacySection[] => [
     title: 'Deleting your account',
     id: 'deleting-your-account', // the link Google Play shows
     blocks: [
-      'In the app or at piano.akash.fi, sign in and choose Profile › Delete account. It removes your account, what you synced and any photos still waiting, at once. If you can’t sign in, write to us from the account’s email address. Unfinished sign-in forms and sent mails are gone within two days. The database’s recovery copies hold deleted data for a limited time after that. The music on your devices stays until you delete it there.',
+      'In Musical Sight, sign in and choose Profile › Delete account. It removes your account, what you synced and any photos still waiting, at once. If you can’t sign in, write to us from the account’s email address. Unfinished sign-in forms and sent mails are gone within two days. The database’s recovery copies hold deleted data for a limited time after that. The music on your devices stays until you delete it there.',
     ],
   },
   {
