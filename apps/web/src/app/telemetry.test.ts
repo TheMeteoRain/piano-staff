@@ -1,6 +1,10 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { TransportItemType, type TransportItem } from '@grafana/faro-web-sdk'
-import { initializeFaro } from '@grafana/faro-web-sdk'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  initializeFaro,
+  TransportItemType,
+  type Faro,
+  type TransportItem,
+} from '@grafana/faro-web-sdk'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
   batches,
@@ -8,7 +12,6 @@ import {
   leaveOutLoadedFiles,
   reportsTo,
   reportSwitches,
-  startCounting,
 } from './telemetry'
 
 const app = 'https://app.test'
@@ -76,58 +79,34 @@ describe('leaveOutLoadedFiles', () => {
   })
 })
 
-describe('counting what is used', () => {
-  it('counts each use, with nothing about the visit', async () => {
-    const sent = vi.fn(async () => new Response(null, { status: 202 }))
-    vi.stubGlobal('fetch', sent)
-    vi.useFakeTimers()
-    startCounting({ name: 'try', version: '1' }, { url: `${app}/collect` })
-    countUsage('tool-used', 'loop')
-    countUsage('tool-used', 'loop')
-    countUsage('backed-up')
-    await vi.advanceTimersByTimeAsync(29_000)
-    expect(sent).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(2_000)
-    vi.useRealTimers()
-    const calls = sent.mock.calls as unknown as [string, RequestInit][]
-    expect(calls).toHaveLength(1)
-    const { meta, events } = JSON.parse(String(calls[0]![1].body))
-    // the app and the reporter's own version, no visit, page or browser
-    expect(Object.keys(meta).sort()).toEqual(['app', 'sdk'])
-    expect(
-      events.map((e: { name: string; attributes?: object }) => [e.name, e.attributes]),
-    ).toEqual([
-      ['tool-used', { detail: 'loop' }],
-      ['tool-used', { detail: 'loop' }],
-      ['backed-up', undefined],
-    ])
-    // the collector refuses reports without one; everyone's is the same
-    expect(calls[0]![1].headers).toMatchObject({
-      'x-faro-session-id': 'usage',
-    })
-    vi.unstubAllGlobals()
-  })
-})
-
 describe('reporting', () => {
-  it('sends errors at once and page switches in a batch, the way it is given', async () => {
-    const through = vi.fn(async () => new Response(null, { status: 202 }))
+  // the reporter starts once on a page
+  const through = vi.fn(async () => new Response(null, { status: 202 }))
+  const sent = () =>
+    (through.mock.calls as unknown as [string, RequestInit][]).map(
+      ([, { headers, body }]) => ({ headers, ...JSON.parse(String(body)) }),
+    )
+  let api: Faro['api']
+  beforeAll(() => {
     vi.stubGlobal('location', { origin: app })
     vi.useFakeTimers()
     const to = { url: `${app}/collect`, through }
-    const { api } = initializeFaro({
+    api = initializeFaro({
       app: { name: 'try', version: '1' },
       transports: reportsTo(to),
       batching: batches(to),
       metas: [],
       instrumentations: [],
       sessionTracking: { enabled: false, session: { id: 'visit' } },
-    })
-    const sent = () =>
-      (through.mock.calls as unknown as [string, RequestInit][]).map(
-        ([, { headers, body }]) => ({ headers, ...JSON.parse(String(body)) }),
-      )
+    }).api
+  })
+  afterEach(() => through.mockClear())
+  afterAll(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
+  it('sends errors at once and page switches in a batch, the way it is given', async () => {
     const component = { template: '' }
     const router = createRouter({
       history: createMemoryHistory(),
@@ -145,7 +124,6 @@ describe('reporting', () => {
     expect(sent()[0].exceptions[0].value).toBe('broken')
 
     await vi.advanceTimersByTimeAsync(5_000)
-    vi.useRealTimers()
     expect(sent()).toHaveLength(2)
     expect(sent()[1].exceptions).toBeUndefined()
     expect(
@@ -157,6 +135,32 @@ describe('reporting', () => {
       `${app}/shared ${app}/practice/*`,
       `${app}/practice/* ${app}/shared`,
     ])
-    vi.unstubAllGlobals()
+  })
+
+  it('reports each use once, as a user action of the visit', async () => {
+    // each ends the one before
+    countUsage('import-started', 'file')
+    countUsage('tool-used', 'loop')
+    vi.advanceTimersByTime(1)
+    countUsage('tool-used', 'loop')
+    countUsage('backed-up')
+    // as the reporter does with one that nothing follows
+    ;(api.getActiveUserAction() as unknown as { cancel(): void }).cancel()
+    await vi.advanceTimersByTimeAsync(5_000)
+
+    expect(sent()).toHaveLength(1)
+    expect(sent()[0].headers).toMatchObject({ 'x-faro-session-id': 'visit' })
+    const used = sent()[0].events.map(
+      (e: { name: string; attributes: Record<string, string>; action: { name: string } }) =>
+        `${e.name}: ${e.attributes.userActionName}, ${e.action.name}`,
+    )
+    expect(used.sort()).toMatchInlineSnapshot(`
+      [
+        "faro.user.action: backed-up, backed-up",
+        "faro.user.action: import-started file, import-started file",
+        "faro.user.action: tool-used loop, tool-used loop",
+        "faro.user.action: tool-used loop, tool-used loop",
+      ]
+    `)
   })
 })

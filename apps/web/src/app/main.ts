@@ -19,7 +19,6 @@ import {
   leaveOutLoadedFiles,
   reportsTo,
   reportSwitches,
-  startCounting,
 } from './telemetry'
 import { adaptersKey } from '@/shared/adapters'
 import { adapters } from 'virtual:adapters'
@@ -58,7 +57,6 @@ async function main() {
       // the desktop app is this same build in a window
       namespace: import.meta.env.MODE === 'tauri' ? 'desktop' : 'web',
     }
-    startCounting(app, to)
     initializeFaro({
       app,
       transports: reportsTo(to),

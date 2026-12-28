@@ -2,11 +2,12 @@ import {
   faro,
   FetchTransport,
   getTransportBody,
-  initializeFaro,
+  genShortID,
+  type Observable,
   TransportItemType,
+  UserActionState,
   type BeforeSendHook,
-  type BrowserConfig,
-  type Faro,
+  type UserActionInternalInterface,
   type TransportItem,
 } from '@grafana/faro-web-sdk'
 import type { CountUsage } from '@piano-staff/core'
@@ -31,8 +32,6 @@ const loadedRequest = (a: Values) =>
 
 interface Collector {
   url: string
-  /** stands in for the visit's number, which the collector insists on */
-  visit?: string
   /** sends the reports; the browser's own when left out */
   through?: typeof fetch
 }
@@ -43,12 +42,7 @@ class Reports extends FetchTransport {
     readonly to: Collector,
     readonly errors = false,
   ) {
-    super({
-      url: to.url,
-      requestOptions: {
-        headers: to.visit ? { 'x-faro-session-id': to.visit } : {},
-      },
-    })
+    super({ url: to.url })
   }
 
   override isBatched() {
@@ -62,13 +56,13 @@ class Reports extends FetchTransport {
         ({ type }) => (type === TransportItemType.EXCEPTION) === this.errors,
       )
     if (!items.length) return
-    const { url, visit, through } = this.to
+    const { url, through } = this.to
     if (!through) return super.send(items)
     await through(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-faro-session-id': items[0]!.meta.session?.id ?? visit ?? '',
+        'x-faro-session-id': items[0]!.meta.session?.id ?? '',
       },
       body: JSON.stringify(getTransportBody(items)),
       // offline; an error here would be reported as the app's, and again
@@ -86,31 +80,45 @@ export const batches = ({ through }: Collector) => ({
   itemLimit: 100,
 })
 
-let counter: Faro | undefined
-
-/** Starts sending the counts, from a reporter of their own: a count says what
- * was used, not by whom, so this one doesn't know the visit's number, the
- * page's address or the browser. */
-export function startCounting(app: BrowserConfig['app'], to: Collector) {
-  counter = initializeFaro({
-    app,
-    transports: reportsTo({ ...to, visit: 'usage' }),
-    batching: batches(to),
-    isolate: true,
-    preventGlobalExposure: true,
-    eventDomain: 'usage',
-    metas: [],
-    instrumentations: [],
-    sessionTracking: { enabled: false },
-  })
+/** Reports a use as one of Grafana's user actions, tied to the visit, in
+ * builds that report. The reporter times it and joins the requests and errors
+ * that follow at once. */
+export const countUsage: CountUsage = (name, detail) => {
+  if (!faro.api) return
+  const action = detail ? `${name} ${detail}` : name
+  // it takes one at a time: the next use ends the one before
+  const before = faro.api.getActiveUserAction()
+  ;(before as UserActionInternalInterface | undefined)?.end()
+  const started = faro.api.startUserAction(action) as Observable | undefined
+  // it drops an action that nothing follows
+  started
+    ?.filter((state) => state === UserActionState.Cancelled)
+    .first()
+    .subscribe(() => reportAction(action))
 }
 
-/** Counts a use, in builds that report to Grafana. */
-export const countUsage: CountUsage = (name, detail) =>
-  // the same use again counts again
-  counter?.api.pushEvent(name, detail ? { detail } : undefined, undefined, {
-    skipDedupe: true,
-  })
+/** The report the reporter itself sends when an action ends. */
+function reportAction(name: string) {
+  const now = String(Date.now())
+  const id = genShortID()
+  faro.api.pushEvent(
+    'faro.user.action',
+    {
+      userActionName: name,
+      userActionStartTime: now,
+      userActionEndTime: now,
+      userActionDuration: '0',
+      userActionTrigger: 'faroApiCall',
+      userActionImportance: 'normal',
+    },
+    undefined,
+    {
+      // the same use again counts again
+      skipDedupe: true,
+      customPayloadTransformer: (payload) => ({ ...payload, action: { id, name } }),
+    },
+  )
+}
 
 /** Counts each page of the navigation opened; what opens inside one (a
  * collection, a round) isn't another. */
