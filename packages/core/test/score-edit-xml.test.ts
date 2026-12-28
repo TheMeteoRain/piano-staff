@@ -28,8 +28,8 @@ describe('parseXml', () => {
   })
 
   it('rejects unbalanced tags', () => {
-    expect(() => parseXml('<a><b></a>')).toThrow()
-    expect(() => parseXml('<a>')).toThrow()
+    expect(() => parseXml('<a><b></a>')).toThrowErrorMatchingInlineSnapshot(`[Error: Unexpected </a> at 6]`)
+    expect(() => parseXml('<a>')).toThrowErrorMatchingInlineSnapshot(`[Error: <a> is not closed]`)
   })
 })
 

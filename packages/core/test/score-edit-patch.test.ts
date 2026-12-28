@@ -180,7 +180,7 @@ describe('patches', () => {
     const before = fresh(1)
     const deleted = deleteMeasures(before, startCaret(), 0, 0).score
     const patch = diffScore(before, deleted)
-    expect(() => applyPatches(deleted, [patch])).toThrow()
+    expect(() => applyPatches(deleted, [patch])).toThrowErrorMatchingInlineSnapshot(`[Error: A patch deletes measures that are not there]`)
   })
 
   it('replays random edits from the original, and undo then redo changes nothing', () => {

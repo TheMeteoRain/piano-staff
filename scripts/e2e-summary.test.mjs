@@ -22,8 +22,23 @@ test('counts each file and shows what failed', () => {
       },
     ],
   })
-  expect(text).toContain('**1 passed**, 1 failed')
-  expect(text).toContain('❌ webkit › a.spec.ts:9 › on a phone › breaks')
-  expect(text).toContain('```\nToo late\n```')
-  expect(text).toContain('| a.spec.ts | webkit | 1 | 1 |  |  | 3 s |')
+  expect(text).toMatchInlineSnapshot(`
+    "## ❌ Browser tests
+
+    **1 passed**, 1 failed, 0 passed on the second try, 0 skipped
+
+    #### ❌ webkit › a.spec.ts:9 › on a phone › breaks
+
+    \`\`\`
+    Too late
+    \`\`\`
+
+    <details><summary>Every file, slowest first</summary>
+
+    | File | Browser | Passed | Failed | Second try | Skipped | Time |
+    |---|---|--:|--:|--:|--:|--:|
+    | a.spec.ts | webkit | 1 | 1 |  |  | 3 s |
+
+    </details>"
+  `)
 })

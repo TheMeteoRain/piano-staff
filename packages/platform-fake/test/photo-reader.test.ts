@@ -11,7 +11,7 @@ photoReaderContract('fakePhotoReader', () => ({
 describe('fakePhotoReader', () => {
   it('stays signed out when the sign-in page can’t be reached', async () => {
     const reader = fakePhotoReader({ signedIn: false, offline: true })
-    await expect(reader.signIn()).rejects.toThrow()
+    await expect(reader.signIn()).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: The sign-in page can’t be reached]`)
     expect(reader.signedIn()).toBe(false)
   })
 

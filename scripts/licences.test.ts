@@ -125,16 +125,12 @@ describe('licenceParts', () => {
       parts: [{ name: 'Font', licence: 'OFL-1.1', texts: ['gone.txt'] }],
       packageTexts: {},
     }
-    const error = (() => {
-      try {
-        licenceParts(dirs, parts, root)
-      } catch (e) {
-        return String(e)
-      }
-    })()
-    expect(error).toContain('no-file: no licence file')
-    expect(error).toContain('no-licence: no licence in package.json')
-    expect(error).toContain('Font: no file gone.txt')
+    expect(() => licenceParts(dirs, parts, root)).toThrowErrorMatchingInlineSnapshot(`
+      [Error: Open-source licences: add these to the app's licences/parts.json:
+        no-licence: no licence in package.json
+        no-file: no licence file
+        Font: no file gone.txt]
+    `)
   })
 
   it('gives a package without a licence file the text the parts file names', () => {

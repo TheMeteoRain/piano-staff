@@ -9,10 +9,10 @@ it('ends what a page still writes when the page goes away', async () => {
   await db.put('files', new ArrayBuffer(1), 'kept')
 
   const tx = db.transaction('files', 'readwrite')
-  const ended = expect(tx.done).rejects.toThrow()
+  const ended = tx.done.catch((error: unknown) => error)
   tx.store.put(new ArrayBuffer(1), 'unfinished').catch(() => undefined)
   page.dispatchEvent(new Event('pagehide'))
-  await ended
+  expect(await ended).toMatchObject({ name: 'AbortError' })
 
   // nothing is left waiting, and what had finished stays
   expect(await db.getAllKeys('files')).toEqual(['kept'])

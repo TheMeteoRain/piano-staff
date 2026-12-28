@@ -23,8 +23,6 @@ export default defineConfig({
         },
       },
     ],
-    // phase 2 adds the first unit tests
-    passWithNoTests: true,
     // `pnpm coverage` writes coverage/unit; `pnpm coverage:all` merges it
     // with the end-to-end coverage into coverage/index.html
     coverage: {

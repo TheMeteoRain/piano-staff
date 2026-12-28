@@ -51,7 +51,7 @@ it('a piece with edits is only replaced when asked again', async () => {
 
 it('a file that isn’t the one listed changes nothing', async () => {
   const s = stores()
-  await expect(takeUpdate('p1', await known('0000000000'), s)).rejects.toThrow()
+  await expect(takeUpdate('p1', await known('0000000000'), s)).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Shared sent another file than its list says]`)
   expect(s.replaced).toEqual([])
 })
 

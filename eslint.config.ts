@@ -65,14 +65,22 @@ export default [
     pluginVue.configs['flat/essential'],
     vueTsConfigs.recommended,
 
+    ...pluginOxlint.configs['flat/recommended'],
+    skipFormatting,
+
+    // after oxlint's set, which turns these off as if oxlint checked them
     {
       ...pluginVitest.configs.recommended,
       // e2e/ holds Playwright tests, not Vitest ones
-      files: ['{apps,packages}/**/*.{test,spec}.ts'],
+      files: ['{apps,packages,scripts}/**/*.{test,spec}.{ts,mjs}'],
+      rules: {
+        ...pluginVitest.configs.recommended.rules,
+        // any error at all would do otherwise, a mistyped name's too
+        'vitest/require-to-throw-message': 'error',
+        // the second is what a failure says
+        'vitest/valid-expect': ['error', { maxArgs: 2 }],
+      },
     },
-
-    ...pluginOxlint.configs['flat/recommended'],
-    skipFormatting,
 
     {
       rules: {

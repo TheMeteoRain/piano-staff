@@ -9,8 +9,8 @@ describe('toMidi', () => {
   })
 
   it('rejects names that are not keys', () => {
-    expect(() => toMidi('H4')).toThrow()
-    expect(() => toMidi('Db4')).toThrow()
+    expect(() => toMidi('H4')).toThrowErrorMatchingInlineSnapshot(`[Error: Not a key name: H4]`)
+    expect(() => toMidi('Db4')).toThrowErrorMatchingInlineSnapshot(`[Error: Not a key name: Db4]`)
   })
 })
 

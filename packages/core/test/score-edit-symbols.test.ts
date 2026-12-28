@@ -368,7 +368,7 @@ describe('the catalog', () => {
     for (const section of SECTIONS) expect(inSection(section).length).toBeGreaterThan(0)
     expect(new Set(SYMBOLS.map((s) => s.id)).size).toBe(SYMBOLS.length)
     for (const s of SYMBOLS) {
-      expect(s.name && s.kind).toBeTruthy()
+      expect(s).toMatchObject({ name: expect.stringMatching(/./), kind: expect.stringMatching(/./) })
       expect(!!s.apply !== !!s.typed).toBe(true)
     }
     expect(keyName(2)).toEqual({ major: 'D major', minor: 'B minor', count: '2 sharps' })

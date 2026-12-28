@@ -227,7 +227,7 @@ describe('metadata', () => {
   it('rejects a file that is not a score', () => {
     expect(() =>
       loadScore(tk, new TextEncoder().encode('not music').buffer),
-    ).toThrow()
+    ).toThrowErrorMatchingInlineSnapshot(`[Error: This file is not a score Verovio can read]`)
   })
 })
 

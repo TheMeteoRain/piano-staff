@@ -81,9 +81,11 @@ describe('a file that can’t be restored', () => {
     for (let at = 0; at < zip.length; at += 7) {
       const copy = zip.slice()
       copy[at]! ^= 0x55
-      const opened = await openBackup(bytes(copy)).catch((e) => e)
-      if (opened instanceof Error) expect(opened).toBeInstanceOf(BadBackup)
-      else expect(JSON.stringify(opened.pieces)).toBe(whole)
+      const outcome = await openBackup(bytes(copy)).then(
+        (opened) => JSON.stringify(opened.pieces),
+        (error: unknown) => (error instanceof BadBackup ? 'refused' : error),
+      )
+      expect(['refused', whole], `byte ${at} changed`).toContain(outcome)
     }
   })
 

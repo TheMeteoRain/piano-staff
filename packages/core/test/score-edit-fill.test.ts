@@ -114,7 +114,7 @@ describe('splitAtBarline', () => {
       tieStop: true,
       notations: [{ name: 'tied', attrs: { type: 'stop' } }],
     })
-    expect(carry[0]!.notes[0]!.tieStart).toBeFalsy()
+    expect(carry[0]!.notes[0]!.tieStart).toBeUndefined()
   })
 
   it('leaves a note that fits alone', () => {

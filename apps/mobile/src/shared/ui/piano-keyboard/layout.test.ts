@@ -8,7 +8,7 @@ describe('toMidi', () => {
     expect(toMidi('B3')).toBe(47)
   })
   it('rejects anything but a sharp key name with octave', () => {
-    expect(() => toMidi('Db4')).toThrow()
+    expect(() => toMidi('Db4')).toThrowErrorMatchingInlineSnapshot(`[Error: Not a key name: Db4]`)
   })
 })
 
