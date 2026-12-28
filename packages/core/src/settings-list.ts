@@ -144,9 +144,9 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
   {
     id: 'reports',
     category: 'app',
-    label: 'Send reports',
-    help: 'Errors, speed and what is used, to keep the app working.',
-    keywords: ['privacy', 'analytics', 'tracking', 'opt out', 'usage', 'statistics'],
+    label: 'Help improve Musical Sight',
+    help: 'Sends error reports and usage statistics.',
+    keywords: ['privacy', 'analytics', 'tracking', 'opt out', 'send reports'],
   },
   {
     id: 'back-up',

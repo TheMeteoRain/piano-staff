@@ -163,7 +163,7 @@ async function deleteEverything() {
       />
     </SettingsRow>
     <SettingsRow id="reports" described>
-      <Switch v-model="sendReports" aria-label="Send reports" />
+      <Switch v-model="sendReports" aria-label="Help improve Musical Sight" />
     </SettingsRow>
     <SettingsRow id="back-up">
       <!-- once one was saved, its name; what went wrong, at every width -->

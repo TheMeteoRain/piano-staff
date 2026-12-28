@@ -53,7 +53,7 @@ it('makes initials from a name', () => {
 })
 
 describe('resetSettings', () => {
-  it('puts every setting back to its default and keeps the name and Send reports', () => {
+  it('puts every setting back to its default and keeps the name and Help improve Musical Sight', () => {
     const stored: Record<string, string> = {}
     const prefs = stringPreferences({
       get: (key) => stored[key],

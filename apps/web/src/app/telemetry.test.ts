@@ -82,7 +82,7 @@ describe('leaveOutLoadedFiles', () => {
 })
 
 // before the reporter has started on this page
-it('starts reporting only once Send reports is on', () => {
+it('starts reporting only once Help improve Musical Sight is on', () => {
   vi.stubGlobal('localStorage', { removeItem: () => {} })
   const preferences = memoryPreferences()
   preferences.set('sendReports', false)
@@ -180,7 +180,7 @@ describe('reporting', () => {
     `)
   })
 
-  it('stops when Send reports is turned off, forgets the visit, and starts again when on', async () => {
+  it('stops when Help improve Musical Sight is turned off, forgets the visit, and starts again when on', async () => {
     const kept: Record<string, string> = {
       'com.grafana.faro.session': 'visit',
       'preferences.theme': 'dark',

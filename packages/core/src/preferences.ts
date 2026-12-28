@@ -247,7 +247,7 @@ const NOT_SETTINGS: PreferenceKey[] = [
 ]
 
 /** Puts every setting on the Settings page back to its default; the
- * profile name, the learner's landmarks and Send reports stay. */
+ * profile name, the learner's landmarks and Help improve Musical Sight stay. */
 export function resetSettings(preferences: Preferences) {
   for (const key of Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[])
     if (!NOT_SETTINGS.includes(key))

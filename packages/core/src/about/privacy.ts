@@ -22,7 +22,7 @@ export const PRIVACY_CONTACT = {
 const REPORTS: PrivacySection = {
   title: 'What the app reports',
   blocks: [
-    'Musical Sight reports errors, how fast it loads, which of its pages and tools are used and what kind of browser and device it runs on. We use this to keep the app working and to improve it. You can turn it off in Settings › App.',
+    'Musical Sight reports errors, how fast it loads, which of its pages and tools are used and what kind of browser and device it runs on. We use this to keep the app working and to improve it. You can turn this off in Settings › App › Help improve Musical Sight.',
   ],
 }
 

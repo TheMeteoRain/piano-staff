@@ -83,7 +83,7 @@ export const batches = ({ through }: Collector) => ({
 /** the reporter has an api that does nothing until it starts */
 const started = () => !!faro.config
 
-/** Reports while the learner lets it (Settings › App › Send reports): turning
+/** Reports while the learner lets it (Settings › App › Help improve Musical Sight): turning
  * it off stops at once and forgets the visit's number. `start` starts the
  * reporter. */
 export function reportWhileAllowed(preferences: Preferences, start: () => void) {
