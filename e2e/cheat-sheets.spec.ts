@@ -561,3 +561,17 @@ test('with Sound off the view plays nothing', async ({ page }) => {
   await page.clock.runFor(3000)
   expect((await sounds()).started).toBe(0)
 })
+
+test.describe('on a phone held sideways', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+
+  test('the circle is on the left, whole, and the key on the right', async ({ page }) => {
+    await page.goto('/exercises/cheat-sheets/circle-of-fifths')
+    const circle = (await page.getByRole('listbox', { name: 'Circle of fifths' }).boundingBox())!
+    const key = (await page.getByTestId('selected-key').boundingBox())!
+    expect(circle.x + circle.width).toBeLessThan(key.x)
+    expect(circle.height).toBeGreaterThan(280)
+    expect(circle.y + circle.height).toBeLessThanOrEqual(390)
+    expect(key.y + key.height).toBeLessThanOrEqual(390)
+  })
+})

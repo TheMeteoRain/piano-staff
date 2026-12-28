@@ -67,7 +67,7 @@ watchEffect(() => {
         'relative z-[1] min-w-0 flex-1 overflow-y-auto',
         fullscreen
           ? 'px-4 pt-[max(8px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] @rail/shell:px-8 @rail/shell:pt-3.5 @rail/shell:pb-7'
-          : 'px-4 pb-(--under-main) @rail/shell:px-8 @rail/shell:pt-10 @sidebar/shell:pt-[30px]',
+          : 'px-4 pb-(--under-main) @rail/shell:px-8 @rail/shell:pt-10 @sidebar/shell:pt-[30px] low:pt-3!',
         tabBar && 'mb-1',
         !fullscreen &&
           (topBar ? 'pt-4' : 'pt-[max(16px,env(safe-area-inset-top))]'),

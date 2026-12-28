@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The circle of fifths sheet: the circle, and beside it (below on phone) the
+// The circle of fifths sheet: the circle, and beside it (below on a phone
+// held upright; sideways the circle takes the height there is) the
 // selected key: its name and relative key, its key signature, the chord's
 // notes and the piano F3–B4 with the chord lit. Under that the walk row:
 // Play majors / Play minors step around a ring, one chord every few seconds,
@@ -88,26 +89,28 @@ onBeforeUnmount(stop)
 
 <template>
   <div
-    class="flex flex-col gap-4 @rail/shell:flex-row @rail/shell:items-start @rail/shell:gap-6"
+    class="flex flex-col gap-4 @rail/shell:flex-row @rail/shell:items-start @rail/shell:gap-6 low:flex-row low:items-start low:gap-5"
   >
     <FifthsCircle
       :index="index"
       :quality="quality"
-      class="mx-auto w-80 shrink-0 @rail/shell:mx-0 @rail/shell:w-[330px] @sidebar/shell:w-[400px]"
+      class="mx-auto w-80 shrink-0 @rail/shell:mx-0 @rail/shell:w-[330px] @sidebar/shell:w-[400px] low:sticky low:top-0 low:mx-0 low:w-[calc(100dvh-88px-var(--tab-bar))]!"
       @pick="pick"
       @move="select"
       @play="play"
     />
 
-    <div class="flex min-w-0 flex-1 flex-col gap-4">
+    <div class="flex min-w-0 flex-1 flex-col gap-4 low:gap-3">
       <Panel class="px-[18px]" data-testid="selected-key">
-        <h2 class="text-headline">{{ selected.name }}</h2>
-        <p class="mt-1.5 text-control font-normal text-ink-2">
-          {{ selected.relative }}
-        </p>
-        <div class="mt-3.5 flex items-center gap-3.5">
+        <div class="low:flex low:items-baseline low:gap-3">
+          <h2 class="text-headline">{{ selected.name }}</h2>
+          <p class="mt-1.5 text-control font-normal text-ink-2 low:mt-0">
+            {{ selected.relative }}
+          </p>
+        </div>
+        <div class="mt-3.5 flex items-center gap-3.5 low:mt-2.5">
           <StaffThumbnail
-            class="paper h-20 w-[150px] shrink-0 [--staff-space:5px] @sidebar/shell:h-[88px] @sidebar/shell:w-[168px]"
+            class="paper h-20 w-[150px] shrink-0 [--staff-space:5px] @sidebar/shell:h-[88px] @sidebar/shell:w-[168px] low:h-16 low:[--staff-space:4px]"
             aria-hidden="true"
           >
             <DrillStaff
@@ -132,7 +135,7 @@ onBeforeUnmount(stop)
           inert
           :labels="false"
           :keys="lit"
-          class="mt-4 h-24! border-t border-piano-key-edge @sidebar/shell:h-[110px]!"
+          class="mt-4 h-24! border-t border-piano-key-edge @sidebar/shell:h-[110px]! low:mt-3! low:h-14!"
         />
       </Panel>
 

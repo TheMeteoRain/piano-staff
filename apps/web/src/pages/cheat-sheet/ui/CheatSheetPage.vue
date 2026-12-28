@@ -65,7 +65,8 @@ const topic = computed(() => {
       sheet.id !== 'notes-on-the-staff' && 'max-w-[892px]',
     ]"
   >
-    <header>
+    <!-- a phone held sideways: the title beside the way back -->
+    <header :class="!sheet.summary && 'low:flex low:items-center low:gap-4'">
       <RouterLink
         :to="{ name: 'exercises' }"
         class="-ml-1 flex h-11 w-fit items-center gap-0.5 rounded-control pr-2 text-control font-semibold text-accent @rail/shell:h-6 pointer-coarse:@rail/shell:h-11"
@@ -85,6 +86,6 @@ const topic = computed(() => {
       </h1>
       <p v-if="sheet.summary" class="mt-2 text-body text-balance text-ink-2">{{ sheet.summary }}</p>
     </header>
-    <component :is="SHEETS[sheet.id]" class="mt-6" />
+    <component :is="SHEETS[sheet.id]" class="mt-6 low:mt-3" />
   </div>
 </template>
