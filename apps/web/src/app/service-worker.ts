@@ -18,16 +18,13 @@ declare let self: ServiceWorkerGlobalScope
 cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
 
-// version.json and manifest.json must always be fresh — they report the live
-// deployed version and app/store metadata. Both are excluded from the precache
-// (see globIgnores in apps/web/vite.config.ts) and served network-first: an
-// already-installed app reflects the current release immediately, falling back
-// to the runtime-cached copy only when offline. assetlinks.json is likewise not
-// precached; it has no route and passes straight through to the network so TWA
-// verification always sees the current signing-key fingerprints.
+// manifest.json must always be fresh: it holds the app and store metadata. It
+// is excluded from the precache (globIgnores in apps/web/vite.config.ts) and
+// served network-first, from the runtime cache only when offline. version.json
+// and assetlinks.json aren't precached either; they have no route and always
+// come from the network.
 registerRoute(
   ({ url }) =>
-    url.pathname === '/version.json' ||
     url.pathname === '/manifest.json' ||
     url.pathname === '/manifest.webmanifest',
   new NetworkFirst({ cacheName: 'app-metadata' }),

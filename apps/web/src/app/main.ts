@@ -25,26 +25,12 @@ import { adapters } from 'virtual:adapters'
 import { startSync } from '@/features/sync'
 import { watchInstallPrompt } from '@/shared/lib/install-prompt'
 
-interface VersionInfo {
-  version: string
-  sha: string
-}
-
 async function main() {
   // the browser offers installing once, early; Settings shows it later
   if (import.meta.env.MODE !== 'tauri') watchInstallPrompt()
-  let versionInfo: VersionInfo = { version: 'unknown', sha: 'unknown' }
-  try {
-    const res = await fetch('/version.json')
-    versionInfo = (await res.json()) as VersionInfo
-  } catch (err) {
-    console.warn('Failed to fetch version.json:', err)
-  }
-
   if (
     import.meta.env.PROD &&
-    import.meta.env.VITE_FARO_ACTIVE === 'true' &&
-    versionInfo.version !== 'unknown'
+    import.meta.env.VITE_FARO_ACTIVE === 'true'
   ) {
     const to = {
       url: import.meta.env.VITE_FARO_URL,
@@ -52,7 +38,7 @@ async function main() {
     }
     const app = {
       name: import.meta.env.VITE_FARO_APP_NAME,
-      version: versionInfo.version,
+      version: __APP_VERSION__,
       environment: 'production',
       // the desktop app is this same build in a window
       namespace: import.meta.env.MODE === 'tauri' ? 'desktop' : 'web',

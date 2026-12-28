@@ -81,17 +81,7 @@ onMounted(async () => {
   }
 })
 
-// written at release; missing in development
 const { state: update } = useAppUpdate()
-const version = ref<{ version: string }>()
-onMounted(async () => {
-  try {
-    const res = await fetch('/version.json')
-    if (res.ok) version.value = await res.json()
-  } catch {
-    // offline before the first visit cached it: About shows no number
-  }
-})
 
 // the rows this device shows, with the text they show now
 const settings = computed(() =>
@@ -101,10 +91,8 @@ const settings = computed(() =>
     if (s.id === 'offline' && !serviceWorker) return []
     // rows of the phone app, which keeps Maestro on the device
     if (s.id.startsWith('maestro-')) return []
-    if (s.id === 'version') {
-      const v = version.value
-      return [v ? { ...s, help: `This is version ${v.version}` } : s]
-    }
+    if (s.id === 'version')
+      return [{ ...s, help: `This is version ${__APP_VERSION__}` }]
     if (s.id === 'updates')
       return update.value ? [{ ...s, help: updateLine(update.value) }] : []
     if (s.id === 'stored' && signedIn)
@@ -357,9 +345,6 @@ const paper = computed({
             <div class="h-px bg-hair" />
           </div>
         </template>
-        <p v-if="version" class="mt-5 ml-2.5 text-meta text-ink-2">
-          Version {{ version.version }}
-        </p>
       </nav>
 
       <RouterView

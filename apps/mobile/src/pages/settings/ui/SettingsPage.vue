@@ -172,7 +172,7 @@ const count = (id: Pick) => {
 function row(id: string) {
   const s = rows.value.find((r) => r.id === id)
   if (!s) return undefined
-  if (!search.value) return { label: s.label }
+  if (!search.value) return { label: s.label, help: s.help }
   if (!search.value.matches.has(id)) return undefined
   return {
     label: s.label,
@@ -646,7 +646,12 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                   <SettingsRow
                     :row="row(id)!"
                     :divider="i > 0"
-                    :button="row(id)!.label"
+                    :described="id === 'version'"
+                    :button="
+                      id === 'version'
+                        ? `${row(id)!.label}, ${row(id)!.help}`
+                        : row(id)!.label
+                    "
                     @tap="openPage(ABOUT[id], activeTab)"
                   >
                     <Icon name="chevron-right" :size="16" class="row-chevron" />

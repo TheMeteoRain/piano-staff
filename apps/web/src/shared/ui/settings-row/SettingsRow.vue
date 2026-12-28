@@ -5,8 +5,8 @@
 // A row with an `id` takes its text from the settings list and shows only
 // when the page's search finds it, its first match on the indigo wash; on
 // phone its description then shows when the match is there, or always where
-// the place showing the rows says so. A row without
-// one (a connected keyboard) shows only while nobody searches. A `line`
+// the place showing the rows, or the row itself (`described`), says so. A
+// row without one (a connected keyboard) shows only while nobody searches. A `line`
 // slot replaces the description with a line that shows at every width; a
 // `tag` slot follows the label. A `dim` row is inactive: faded and
 // aria-disabled. A row with `href` opens the browser; one with `to` opens a
@@ -20,6 +20,8 @@ const props = defineProps<{
   label?: string
   description?: string
   dim?: boolean
+  /** the description shows on phone too */
+  described?: boolean
   /** the label in 600 at every width (a row that names a thing, "Maestro 3") */
   strong?: boolean
   /** the row is a link, opened in a new tab */
@@ -75,7 +77,9 @@ const highlight = (part: 'label' | 'help', text: string) => {
         v-else-if="row.help"
         :class="[
           'mt-[3px] text-meta text-ink-2 @rail/shell:block',
-          !view.described && row.highlight?.in !== 'help' && 'hidden',
+          !view.described &&
+            !described &&
+            row.highlight?.in !== 'help' && 'hidden',
         ]"
       >
         <template v-for="(part, i) in highlight('help', row.help)" :key="i"

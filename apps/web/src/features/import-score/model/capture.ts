@@ -58,14 +58,8 @@ export async function folder(): Promise<string> {
   return ((await res.json()) as { dir: string }).dir
 }
 
-let appVersion: Promise<string> | undefined
-
 async function send(partial: Omit<CaptureSession, 'traceId' | 'device' | 'appVersion'>) {
   try {
-    appVersion ??= fetch('/version.json')
-      .then((r) => r.json() as Promise<{ version?: string }>)
-      .then((v) => v.version ?? 'unknown')
-      .catch(() => 'unknown')
     const nav = navigator as Navigator & { deviceMemory?: number }
     const facts = {
       device: {
@@ -74,7 +68,7 @@ async function send(partial: Omit<CaptureSession, 'traceId' | 'device' | 'appVer
         ...(nav.deviceMemory ? { memory: nav.deviceMemory } : {}),
         screen: { width: screen.width, height: screen.height, pixelRatio: devicePixelRatio },
       },
-      appVersion: await appVersion,
+      appVersion: __APP_VERSION__,
     }
     const traceId = recordImport({ ...partial, ...facts })
     const { manifest, files } = captureManifest({ ...partial, ...facts, traceId })

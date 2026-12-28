@@ -24,6 +24,11 @@ const manifest = JSON.parse(
 )
 
 // https://vite.dev/config/
+// the version of this build, written at release
+const { version } = JSON.parse(
+  fs.readFileSync(new URL('./public/version.json', import.meta.url), 'utf-8'),
+)
+
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)))
   const developmentTools =
@@ -96,7 +101,7 @@ export default defineConfig(({ mode, command }) => {
         // Keep release- and Play-related files out of the precache so the
         // service worker never pins an installed app to a stale copy (see the
         // routes in service-worker.ts):
-        //   version.json         — reports the live deployed version
+        //   version.json         — names the deployed release
         //   manifest.webmanifest — app/store metadata, changes every release
         //                          (manifest.json is nginx-mirrored from it)
         //   assetlinks.json      — TWA Digital Asset Links, must reflect current
@@ -217,6 +222,7 @@ export default defineConfig(({ mode, command }) => {
   // other in the app, with nothing from public/
   const phone = mode === 'phone'
   return {
+    define: { __APP_VERSION__: JSON.stringify(version) },
     ...(phone && { base: './', publicDir: false as const }),
     // DEVELOPMENT_TOOLS=true shows the developer pages to everyone
     envPrefix: ['VITE_', 'DEVELOPMENT_TOOLS'],

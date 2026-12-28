@@ -3,7 +3,8 @@
 // control on the right (the default slot), both centred. The control column
 // is as tall as a switch, so a row with a value and chevron is as tall as a
 // row with a switch and its label sits in the middle, not at the top. Its
-// help line shows while a search matched it, the match on the indigo wash.
+// help line shows while a search matched it, the match on the indigo wash,
+// or always on a `described` row.
 // A row with `choose` is one button that opens the platform's action sheet,
 // its value and a chevron on the right; `dim` fades an inactive row. Rows
 // after the first in a group take the divider (`divider`).
@@ -14,6 +15,7 @@ const props = defineProps<{
   row: { label: string; help?: string; highlight?: SettingHighlight }
   divider?: boolean
   dim?: boolean
+  described?: boolean
   /** the row is a button with this accessible name */
   button?: string
 }>()
@@ -26,7 +28,7 @@ const parts = (part: 'label' | 'help', text: string) => {
     : [text]
 }
 const help = computed(() =>
-  props.row.highlight?.in === 'help' && props.row.help
+  (props.described || props.row.highlight?.in === 'help') && props.row.help
     ? parts('help', props.row.help)
     : undefined,
 )

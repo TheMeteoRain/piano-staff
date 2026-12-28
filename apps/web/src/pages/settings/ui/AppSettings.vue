@@ -211,7 +211,7 @@ async function deleteEverything() {
     title="About"
     :rows="['version', 'updates', 'privacy', 'licences']"
   >
-    <SettingsRow id="version" to="/settings/updates">
+    <SettingsRow id="version" to="/settings/updates" described>
       <Icon name="chevron-right" :size="16" class="text-ink-2" />
     </SettingsRow>
     <SettingsRow id="updates">
