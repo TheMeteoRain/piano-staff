@@ -7,6 +7,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
     changes: [
       'Importing a PDF works on the web again.',
       'A score file can no longer run scripts hidden in it.',
+      'Drills and the circle of fifths fit a phone held sideways.',
       'Maestro keeps the C and ¢ time signatures as printed.',
       'Import says how many photos or pages fit in one go, and what to do when there are too many.',
       'With page breaks or two pages, and in print, full pages no longer run over the edge of the paper.',
