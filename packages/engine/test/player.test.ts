@@ -102,7 +102,7 @@ describe('smplrPlayer', () => {
   })
 
   // Safari stops a context for good after a long time in the background
-  it.each([
+  it.each<[string, { state?: string }]>([
     ['is interrupted', { state: 'interrupted' }],
     ['says it runs but stands still', {}],
   ])('plays on a new context when the old one %s', async (_, how) => {
