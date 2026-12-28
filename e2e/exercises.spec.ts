@@ -14,7 +14,7 @@ import {
   type DrillId,
 } from '../packages/core/src'
 import { contrast } from './contrast'
-import { countSounds, fakeMidi } from './fake-midi'
+import { countSounds, fakeMidi, pianoLoads } from './fake-midi'
 
 // The questions a seeded round asks: the game page takes ?seed= and
 // ?length= in developer builds, which these tests run against.
@@ -479,15 +479,7 @@ test('a MIDI keyboard answers a chord drill in any inversion, and the chord soun
   await open(page, 'chords-triads', 5, 2)
   await expect(page.getByText('Test Keyboard').first()).toBeVisible()
   // the piano loads when the drill opens
-  await expect
-    .poll(
-      async () => {
-        const s = await sounds()
-        return s.decoded > 0 && s.decoding === 0
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true)
+  await pianoLoads(sounds)
   const before = (await sounds()).started
 
   // first inversion, the third and fifth an octave down
@@ -498,7 +490,7 @@ test('a MIDI keyboard answers a chord drill in any inversion, and the chord soun
   await midi.press(root!)
   await expect(page.getByText('1 correct')).toBeVisible()
   await expect
-    .poll(async () => (await sounds()).started)
+    .poll(async () => (await sounds()).started, { timeout: 60_000 })
     .toBeGreaterThan(before)
   for (const key of [third! - 12, fifth! - 12, root!]) await midi.release(key)
 

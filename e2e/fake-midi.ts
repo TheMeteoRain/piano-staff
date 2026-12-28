@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 /** Gives the page a Web MIDI with one connected keyboard, in every browser
  * (WebKit has none of its own), before the app starts, and turns on "Use a
@@ -90,3 +90,15 @@ export async function countSounds(page: Page) {
         ).testSounds,
     )
 }
+
+type Sounds = Awaited<ReturnType<typeof countSounds>>
+
+/** Waits until the page has started loading the piano, not until all of it is
+ * in: a note pressed before its sample is sounds once it is. */
+export const pianoLoads = (sounds: Sounds) =>
+  expect.poll(async () => (await sounds()).decoded, { timeout: 60_000 }).toBeGreaterThan(0)
+
+/** Waits until this many notes have sounded since the page opened, on a slow
+ * machine a while after they were pressed. */
+export const sounded = (sounds: Sounds, notes: number) =>
+  expect.poll(async () => (await sounds()).started, { timeout: 60_000 }).toBe(notes)

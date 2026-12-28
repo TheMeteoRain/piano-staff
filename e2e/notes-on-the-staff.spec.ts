@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test'
-import { countSounds } from './fake-midi'
+import { countSounds, pianoLoads, sounded } from './fake-midi'
 
 // The Notes on the staff sheet (FEATURES.md › Notes on the staff): the
 // Treble | Bass | Grand staff switch, kept for next time; the chart; the learner's
@@ -121,26 +121,17 @@ test('a note plays when tapped; arrows move along the notes', async ({
 }) => {
   const sounds = await countSounds(page)
   await page.goto(`${SHEET}?topic=notes-treble`)
-  await expect
-    .poll(
-      async () => {
-        const s = await sounds()
-        return s.decoded > 0 && s.decoding === 0
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true)
-  const before = (await sounds()).started
+  await pianoLoads(sounds)
   await column(page, 'D4').click()
   await expect(column(page, 'D4')).toHaveClass(/bg-accent-soft/)
   await expect(column(page, 'D4')).not.toHaveClass(/bg-accent-soft/)
-  await expect.poll(async () => (await sounds()).started).toBe(before + 1)
+  await sounded(sounds, 1)
 
   await column(page, 'D4').focus()
   await page.keyboard.press('ArrowRight')
   await expect(column(page, 'E4')).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect.poll(async () => (await sounds()).started).toBe(before + 2)
+  await sounded(sounds, 2)
   // the chart is one focus stop
   await expect(column(page, 'F4')).toHaveAttribute('tabindex', '-1')
 })

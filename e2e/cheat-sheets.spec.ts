@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './test'
 import { KEY_SIGNATURES } from '../packages/core/src'
-import { countSounds } from './fake-midi'
+import { countSounds, pianoLoads, sounded } from './fake-midi'
 
 // Cheat sheets in Exercises (FEATURES.md › Cheat sheets): the section, the
 // key signatures sheet and the circle of fifths.
@@ -95,16 +95,7 @@ test('pressing a key plays its chords and lights the names in turn', async ({
   const sounds = await countSounds(page)
   await page.goto('/exercises/cheat-sheets/key-signatures')
   // the piano loads when the sheet opens
-  await expect
-    .poll(
-      async () => {
-        const s = await sounds()
-        return s.decoded > 0 && s.decoding === 0
-      },
-      { timeout: 60_000 },
-    )
-    .toBe(true)
-  const before = (await sounds()).started
+  await pianoLoads(sounds)
   const d = keyCards(page).nth(2)
   const lit = d.locator('[data-lit]')
   await d.focus()
@@ -113,9 +104,7 @@ test('pressing a key plays its chords and lights the names in turn', async ({
   await expect(lit).toHaveText('B minor')
   await expect(lit).toHaveCount(0)
   // three notes a chord, the major then the minor
-  await expect
-    .poll(async () => (await sounds()).started)
-    .toBeGreaterThanOrEqual(before + 6)
+  await sounded(sounds, 6)
 })
 
 test('with Sound off the names still light, silently', async ({ page }) => {
@@ -159,18 +148,6 @@ async function pressSlice(page: Page, index: number, radius: number) {
   )
 }
 
-async function pianoLoaded(page: Page, sounds: Awaited<ReturnType<typeof countSounds>>) {
-  await expect
-    .poll(
-      async () => {
-        const s = await sounds()
-        return s.decoded > 0 && s.decoding === 0
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true)
-}
-
 for (const width of [1180, 390]) {
   test(`the circle of fifths card opens its sheet at ${width}px`, async ({
     page,
@@ -211,7 +188,7 @@ test('pressing a slice selects it, plays its chord and lights the piano', async 
 }) => {
   const sounds = await countSounds(page)
   await page.goto('/exercises/cheat-sheets/circle-of-fifths')
-  await pianoLoaded(page, sounds)
+  await pianoLoads(sounds)
   expect((await sounds()).started).toBe(0)
 
   await pressSlice(page, 1, 150)
@@ -223,7 +200,7 @@ test('pressing a slice selects it, plays its chord and lights the piano', async 
     circle(page).getByRole('option', { selected: true }),
   ).toHaveAccessibleName('G major, 1 sharp, relative minor E minor: G, B, D')
   expect(await litKeys(page)).toEqual(['G3', 'B3', 'D4'])
-  await expect.poll(async () => (await sounds()).started).toBe(3)
+  await sounded(sounds, 3)
 
   // the inner ring: B♭ minor, voiced from B♭3
   await pressSlice(page, 7, 86)
@@ -232,13 +209,13 @@ test('pressing a slice selects it, plays its chord and lights the piano', async 
   await expect(panel(page)).toContainText('B♭ · D♭ · F')
   // white keys come first
   expect(await litKeys(page)).toEqual(['F4', 'A♯3', 'C♯4'])
-  await expect.poll(async () => (await sounds()).started).toBe(6)
+  await sounded(sounds, 6)
 })
 
 test('the keyboard moves around the circle and plays', async ({ page }) => {
   const sounds = await countSounds(page)
   await page.goto('/exercises/cheat-sheets/circle-of-fifths')
-  await pianoLoaded(page, sounds)
+  await pianoLoads(sounds)
   await circle(page).focus()
   const at = (id: string) =>
     expect(circle(page)).toHaveAttribute('aria-activedescendant', id)
@@ -256,9 +233,9 @@ test('the keyboard moves around the circle and plays', async ({ page }) => {
   // moving is silent; Enter and Space play
   expect((await sounds()).started).toBe(0)
   await page.keyboard.press('Enter')
-  await expect.poll(async () => (await sounds()).started).toBe(3)
+  await sounded(sounds, 3)
   await page.keyboard.press(' ')
-  await expect.poll(async () => (await sounds()).started).toBe(6)
+  await sounded(sounds, 6)
 })
 
 test('the walk plays each key in turn, either way round, until stopped', async ({
@@ -267,7 +244,9 @@ test('the walk plays each key in turn, either way round, until stopped', async (
   await page.clock.install()
   const sounds = await countSounds(page)
   await page.goto('/exercises/cheat-sheets/circle-of-fifths')
-  await pianoLoaded(page, sounds)
+  await pianoLoads(sounds)
+  // only the test moves the walk on, however long the piano takes
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
   const heading = panel(page).getByRole('heading')
 
   await page.getByRole('button', { name: 'Play majors' }).click()
@@ -278,7 +257,7 @@ test('the walk plays each key in turn, either way round, until stopped', async (
   await expect(heading).toHaveText('G major')
   await page.clock.runFor(2_000)
   await expect(heading).toHaveText('D major')
-  await expect.poll(async () => (await sounds()).started).toBe(9)
+  await sounded(sounds, 9)
   await stop.click()
   await expect(page.getByRole('button', { name: 'Play majors' })).toBeVisible()
   await page.clock.runFor(6_000)
@@ -301,9 +280,10 @@ test('the walk plays each key in turn, either way round, until stopped', async (
   // leaving the page stops it
   await page.getByRole('main').getByRole('link', { name: 'Exercises' }).click()
   await expect(page).toHaveURL(/\/exercises$/)
-  const played = (await sounds()).started
+  // two chords more than before, and then none
+  await sounded(sounds, 9 + 6)
   await page.clock.runFor(9_000)
-  expect((await sounds()).started).toBe(played)
+  expect((await sounds()).started).toBe(9 + 6)
 })
 
 // ---- chords and scales -------------------------------------------------
@@ -527,27 +507,13 @@ test('pressing the view plays a chord block then broken, a scale up', async ({
 }) => {
   const sounds = await countSounds(page)
   await page.goto(CHORDS)
-  await expect
-    .poll(
-      async () => {
-        const s = await sounds()
-        return s.decoded > 0 && s.decoding === 0
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true)
-  let before = (await sounds()).started
+  await pianoLoads(sounds)
   await page.getByRole('button', { name: 'Play C major' }).click()
   // three notes together, then the three one by one
-  await expect
-    .poll(async () => (await sounds()).started)
-    .toBeGreaterThanOrEqual(before + 6)
+  await sounded(sounds, 6)
   await choose(page, 'What to see', 'Scale')
-  before = (await sounds()).started
   await page.getByRole('button', { name: 'Play C major scale' }).press('Enter')
-  await expect
-    .poll(async () => (await sounds()).started)
-    .toBeGreaterThanOrEqual(before + 8)
+  await sounded(sounds, 6 + 8)
 })
 
 test('with Sound off the view plays nothing', async ({ page }) => {
