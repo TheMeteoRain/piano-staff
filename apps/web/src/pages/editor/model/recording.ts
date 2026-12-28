@@ -13,6 +13,7 @@ import {
   type SnapTo,
 } from '@piano-staff/core/score-edit'
 import { useAdapters } from '@/shared/adapters'
+import { whenHidden } from '@/shared/lib/app-hidden'
 
 export type RecordingPhase = 'idle' | 'counting' | 'recording' | 'review'
 
@@ -292,6 +293,7 @@ export function useRecording(session: {
     if (phase.value === 'review') redraft()
   }
 
+  whenHidden(stop)
   onBeforeUnmount(() => {
     if (phase.value === 'counting' || phase.value === 'recording') halt()
   })

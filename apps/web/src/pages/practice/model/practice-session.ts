@@ -15,6 +15,7 @@ import {
   type SharedVersion,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { whenHidden } from '@/shared/lib/app-hidden'
 import { pieceFile } from '@piano-staff/core/score-edit'
 
 export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
@@ -227,15 +228,15 @@ export function usePracticeSession(openedFrom?: string) {
     },
     { immediate: true },
   )
-  const onHidden = () => {
-    if (document.visibilityState === 'hidden') void save()
-  }
-  document.addEventListener('visibilitychange', onHidden)
+  // music nobody sees the score of stops where it is
+  whenHidden(() => {
+    if (state.playing) session.value?.pause()
+    void save()
+  })
 
   onBeforeUnmount(() => {
     closed = true
     cancelAnimationFrame(frame)
-    document.removeEventListener('visibilitychange', onHidden)
     if (state.playing) session.value?.pause()
     player.stop()
     keepAwake.release()

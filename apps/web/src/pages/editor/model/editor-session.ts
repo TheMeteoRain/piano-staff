@@ -41,6 +41,7 @@ import {
 } from '@piano-staff/core/score-edit'
 import { markAdded, spliceLine } from '@piano-staff/engine'
 import { useAdapters } from '@/shared/adapters'
+import { whenHidden } from '@/shared/lib/app-hidden'
 import { usePreference } from '@/shared/lib/preferences'
 
 export type EditorStatus = 'loading' | 'ready' | 'missing' | 'failed'
@@ -621,6 +622,9 @@ export function useEditorSession(screen: () => PageView | undefined = () => unde
     }
   }
 
+  whenHidden(() => {
+    if (listening.value) stopListening()
+  })
   onBeforeUnmount(() => {
     clearTimeout(freshTimer)
     if (listening.value) stopListening()

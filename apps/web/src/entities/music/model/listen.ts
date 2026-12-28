@@ -3,6 +3,7 @@
 import { computed, onScopeDispose, readonly, ref, shallowRef } from 'vue'
 import { clip, type Part } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { whenHidden } from '@/shared/lib/app-hidden'
 import type { Music } from './music'
 
 const LISTEN_MS = 10_000
@@ -70,6 +71,7 @@ export function useListen(ended: () => void = () => {}) {
   }
 
   onScopeDispose(stop)
+  whenHidden(stop)
   return {
     now: readonly(now),
     loading: readonly(loading),
