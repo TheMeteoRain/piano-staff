@@ -6,7 +6,8 @@
 name: piano-staff-build
 
 x-repo: &repo ../..:/src
-x-store: &store pnpm-store:/pnpm/store
+# PNPM_STORE: a store on the host to use instead (GitHub's saved one)
+x-store: &store ${PNPM_STORE:-pnpm-store}:/pnpm/store
 x-registry: &registry cargo-registry:/usr/local/cargo/registry
 x-git: &git cargo-git:/usr/local/cargo/git
 # set in the shell for a release build (docs/desktop-updates.md): the signing

@@ -39,14 +39,11 @@ jobs:
           ref: ${{ fromJson(needs.release-please.outputs.pr).headBranchName }}
           fetch-depth: 0
 
-      - uses: ./.github/actions/mise-setup
-      - uses: ./.github/actions/pnpm
-
       - name: Get version from package.json
         id: get-version
         run: |
           VERSION=$(jq -r '.version' package.json)
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Update apps/web/public/version.json
         run: |

@@ -37,6 +37,13 @@ function stamp() {
   return hash.digest('hex')
 }
 
+// GitHub's test jobs get the build another job made (application.yml)
+if (process.env.E2E_BUILT) {
+  statSync(join(root, 'apps/web/dist/index.html'))
+  console.log('Using the build made before.')
+  process.exit()
+}
+
 const now = stamp()
 let last
 try {

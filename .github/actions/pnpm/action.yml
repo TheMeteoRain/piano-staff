@@ -1,11 +1,15 @@
-name: Cache install with cache
-description: Cache pnpm and install
+name: Install dependencies
+description: Install the dependencies from the saved pnpm store, and save it when they changed
+inputs:
+  only-save:
+    description: "true: only make sure the store is saved, for the jobs after this one"
+    default: 'false'
 runs:
   using: 'composite'
   steps:
     - name: Set cache
       id: pnpm-store-path
-      run: echo "dir=$(pnpm store path)" >> $GITHUB_OUTPUT
+      run: echo "dir=$(pnpm store path)" >> "$GITHUB_OUTPUT"
       shell: bash
 
     - uses: actions/cache@v6
@@ -15,6 +19,9 @@ runs:
         key: ${{ runner.os }}-pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
         restore-keys: |
           ${{ runner.os }}-pnpm-store-
+        # looks without downloading; a store that is missing is still saved
+        lookup-only: ${{ inputs.only-save == 'true' }}
 
-    - run: pnpm install --frozen-lockfile
+    - if: inputs.only-save != 'true' || steps.cache-pnpm-store.outputs.cache-hit != 'true'
+      run: pnpm install --frozen-lockfile --prefer-offline
       shell: bash

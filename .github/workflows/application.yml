@@ -10,8 +10,48 @@ env:
   # for the phone app only
   MISE_DISABLE_TOOLS: java,maestro
 
+# The dependencies are downloaded once (install) and the app is built once
+# (build); every other job reuses them.
 jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/mise-setup
+      - uses: ./.github/actions/pnpm
+        with:
+          only-save: true
+
+  # the web app as the browser tests use it, with the samples and scores from
+  # Git LFS that they need
+  build:
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - uses: ./.github/actions/mise-setup
+      - uses: ./.github/actions/pnpm
+
+      - name: Build for the browser tests
+        run: node scripts/e2e-build.mjs
+        env:
+          DEVELOPMENT_TOOLS: true
+          VITE_ACCOUNT_API: ''
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-build
+          path: |
+            apps/web/dist
+            data/shared
+          if-no-files-found: 'error'
+          include-hidden-files: true # .well-known
+          retention-days: 1
+
   lint:
+    needs: install
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,13 +73,13 @@ jobs:
             apps/desktop/src-tauri
             apps/desktop/update-signer
 
-      - name: lint, reporting only
-        run: pnpm exec run-s 'check:*'
-
-      - name: pnpm type-check
-        run: pnpm type-check
+      # everything a push runs (.husky/pre-push), going on after a failure so
+      # one run tells them all
+      - name: Every lint and the type check
+        run: pnpm exec run-s --continue-on-error 'check:*' type-check
 
   test:
+    needs: install
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,7 +93,7 @@ jobs:
         id: coverage
         run: |
           pnpm coverage
-          echo "COVERAGE_DIR=$(pwd)/coverage" >> $GITHUB_OUTPUT
+          echo "COVERAGE_DIR=$(pwd)/coverage" >> "$GITHUB_OUTPUT"
 
       - name: Deploy coverage report to GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -67,6 +107,7 @@ jobs:
 
   e2e:
     name: e2e (${{ matrix.browser }} ${{ matrix.part }})
+    needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -80,17 +121,27 @@ jobs:
           - { browser: chromium, part: 3/3 }
     steps:
       - uses: actions/checkout@v7
-        with:
-          lfs: true # piano samples
       - uses: ./.github/actions/mise-setup
       - uses: ./.github/actions/pnpm
+      - uses: actions/download-artifact@v8
+        with:
+          name: e2e-build
 
+      - name: Playwright's version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | tr -dc '0-9.')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
+      # the browser only when it isn't saved, and the system libraries it needs
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
       - name: pnpm test:e2e
         run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.part }}
         env:
+          E2E_BUILT: true
           PLAYWRIGHT_BLOB_OUTPUT_NAME: ${{ matrix.browser }}-${{ strategy.job-index }}.zip
 
       - name: Upload results
@@ -106,7 +157,7 @@ jobs:
   e2e-report:
     runs-on: ubuntu-latest
     needs: e2e
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/mise-setup
