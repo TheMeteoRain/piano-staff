@@ -3,6 +3,7 @@
 // question, the staff on white paper (Settings › Music in dark mode), four answers in a 2×2 grid and a
 // fixed-height line under them: the tally while asking, then the right
 // answer with what it is made of, and the connected MIDI keyboard's name.
+// Held sideways, the staff is on the left and the rest on the right.
 import { computed } from 'nativescript-vue'
 import {
   chordMei,
@@ -18,6 +19,7 @@ import {
   type Round,
 } from '@piano-staff/core'
 import { DrillStaff } from '@/entities/drill'
+import { useLowScreen } from '@/shared/lib/low-screen'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 import { AnswerButton } from '@/shared/ui/answer-button'
 import { KeyboardPill } from '@/shared/ui/keyboard-pill'
@@ -33,6 +35,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ answer: [given: string] }>()
 const { paperClass } = useNotationPaper()
+const low = useLowScreen()
+const col = computed(() => (low.value ? 1 : 0))
 
 const answered = computed(() => props.phase === 'answered')
 // the question shown: the one asked, or the one just answered
@@ -78,14 +82,20 @@ const answer = (choice: string) => {
 </script>
 
 <template>
-  <GridLayout rows="auto, *, auto, auto, auto" class="choice-board">
+  <GridLayout
+    :rows="low ? '*, auto, auto, *' : 'auto, *, auto, auto, auto'"
+    :columns="low ? '*, *' : '*'"
+    :class="['choice-board', { 'choice-board-low': low }]"
+  >
     <Label
       row="0"
+      :col="col"
       :text="drill.kind === 'keys' ? 'Which major key?' : 'Which chord?'"
       class="choice-prompt"
     />
     <GridLayout
-      row="1"
+      :row="low ? 0 : 1"
+      :rowSpan="low ? 4 : 1"
       :class="['choice-card', paperClass]"
       accessible="true"
       :accessibilityLabel="
@@ -99,7 +109,8 @@ const answer = (choice: string) => {
       <DrillStaff :mei="mei" />
     </GridLayout>
     <GridLayout
-      row="2"
+      :row="low ? 1 : 2"
+      :col="col"
       columns="*, *"
       rows="auto, auto"
       class="choices"
@@ -116,14 +127,20 @@ const answer = (choice: string) => {
         @press="answer(choice)"
       />
     </GridLayout>
-    <Label row="3" class="choice-footer">
+    <Label :row="low ? 2 : 3" :col="col" class="choice-footer">
       <FormattedString>
         <Span :text="footer[0]" />
         <Span :text="footer[1]" class="choice-footer-strong" />
         <Span :text="footer[2]" />
       </FormattedString>
     </Label>
-    <KeyboardPill v-if="midi" row="4" :name="midi" class="choice-midi" />
+    <KeyboardPill
+      v-if="midi"
+      :row="low ? 3 : 4"
+      :col="col"
+      :name="midi"
+      class="choice-midi"
+    />
   </GridLayout>
 </template>
 
@@ -164,7 +181,14 @@ const answer = (choice: string) => {
   font-size: 14;
   color: var(--ink-2);
 }
+.choice-board-low .choice-card {
+  margin-right: 20;
+}
+.choice-board-low .choice-prompt {
+  vertical-align: bottom;
+}
 .choice-midi {
+  vertical-align: top;
   margin: 8 0;
 }
 .choice-footer-strong {

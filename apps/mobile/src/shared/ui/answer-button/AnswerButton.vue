@@ -3,7 +3,8 @@
 // Rest shadow; correct is the indigo fill, wrong the ember wash with an ember
 // outline, revealed (the right answer after a miss) the wash with an indigo
 // border, dim the others after answering, disabled while the next note loads.
-// A small check or cross sits before the label.
+// A small check or cross sits before the label. A button still marked from the
+// last answer can be pressed again: the next note may have the same name.
 import { computed } from 'nativescript-vue'
 import { usePressed } from '../../lib/pressed'
 import { Icon } from '../icon'
@@ -18,7 +19,7 @@ const props = withDefaults(
 const emit = defineEmits<{ press: [] }>()
 const { pressed, onTouch } = usePressed()
 
-const live = computed(() => props.state === 'default')
+const live = computed(() => props.state !== 'disabled')
 const mark = computed(() =>
   props.state === 'wrong'
     ? 'x'
@@ -38,7 +39,7 @@ const spoken = {
     :class="[
       'answer',
       `answer-${state}`,
-      { 'answer-pressed': pressed && live },
+      { 'answer-pressed': pressed && state === 'default' },
     ]"
     :isEnabled="live"
     accessible="true"

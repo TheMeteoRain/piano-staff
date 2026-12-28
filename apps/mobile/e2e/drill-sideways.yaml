@@ -1,0 +1,95 @@
+# A note drill answered with the same letter twice in a row, its sheets pulled
+# away, and the drill held sideways. Seed 6 asks the treble clef C5, C4, F5;
+# length 3 ends it there. At your own pace the last answer stays marked on its
+# button, which must take the next press all the same.
+appId: fi.akash.piano.mobile
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      seed: 6
+      length: 3
+      seconds: 60
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- tapOn:
+    id: 'own-pace'
+- back
+- tapOn: 'Exercises'
+
+# a pull down closes the sheet
+- tapOn: 'Treble clef, .*'
+- assertVisible: 'No timer, no score'
+- swipe:
+    start: 50%, 72%
+    end: 50%, 96%
+    duration: 400
+- assertNotVisible: 'No timer, no score'
+- tapOn: 'Treble clef, .*'
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Name the note on the line'
+    timeout: 30000
+
+# the drill's settings: the list under the finger is at its top, so the pull
+# moves the sheet
+- tapOn: 'Exercise settings'
+- assertVisible: 'Round length'
+- swipe:
+    start: 50%, 60%
+    end: 50%, 95%
+    duration: 400
+- assertNotVisible: 'Round length'
+- assertVisible: 'Question 1 of 3'
+
+# C5, then C4, each with the letter C
+- tapOn:
+    text: 'C'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Question 2 of 3'
+    timeout: 10000
+- tapOn: 'C, correct'
+- extendedWaitUntil:
+    visible: 'Question 3 of 3'
+    timeout: 10000
+
+# sideways: the answers are beside the staff, all on the screen
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible:
+    text: 'F'
+    rightOf: '.*, .*'
+- takeScreenshot: note-drill-sideways
+
+# its settings, taller than the screen, scroll; pulled at their end they
+# scroll back, and only then close
+- tapOn: 'Exercise settings'
+- assertVisible: 'Round length'
+- swipe:
+    start: 50%, 85%
+    end: 50%, 40%
+    duration: 500
+- assertVisible: 'Round length and your misses count from the next round.'
+- swipe:
+    start: 50%, 45%
+    end: 50%, 90%
+    duration: 500
+- assertVisible: 'Questions in each drill round.'
+- swipe:
+    start: 50%, 30%
+    end: 50%, 95%
+    duration: 400
+- assertNotVisible: 'Questions in each drill round.'
+- tapOn:
+    text: 'F'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Play again'
+    timeout: 10000
+- setOrientation: PORTRAIT
+- assertVisible: '100.*'

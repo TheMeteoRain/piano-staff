@@ -4,7 +4,8 @@
 // on, the one asked in a band on the question line, the next three fading
 // in from the right), a fixed-height line that asks or says what the answer
 // was, seven letter buttons and one octave of the on-screen piano, with the
-// connected MIDI keyboard named under it.
+// connected MIDI keyboard named under it. Held sideways, the staff is on the
+// left and the rest on the right.
 import { computed } from 'nativescript-vue'
 import {
   LETTERS,
@@ -18,6 +19,7 @@ import {
   type Round,
 } from '@piano-staff/core'
 import { DrillStaff } from '@/entities/drill'
+import { useLowScreen } from '@/shared/lib/low-screen'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 import { AnswerButton } from '@/shared/ui/answer-button'
 import { PianoKeyboard } from '@/shared/ui/piano-keyboard'
@@ -38,6 +40,9 @@ const props = defineProps<{
   midi?: string
 }>()
 const { paperClass } = useNotationPaper()
+const low = useLowScreen()
+// the part under the staff, or beside it
+const at = (row: number) => ({ row: low.value ? row - 1 : row, col: low.value ? 1 : 0 })
 const emit = defineEmits<{ answer: [given: string] }>()
 
 const AHEAD = 3
@@ -100,10 +105,15 @@ const answer = (given: string) => emit('answer', given)
 </script>
 
 <template>
-  <GridLayout rows="*, auto, auto, auto, auto" class="note-board">
+  <GridLayout
+    :rows="low ? 'auto, auto, *, auto' : '*, auto, auto, auto, auto'"
+    :columns="low ? '*, *' : '*'"
+    :class="['note-board', { 'note-board-low': low }]"
+  >
     <!-- the staff: white paper unless Match theme is chosen (The White Paper Rule) -->
     <GridLayout
       row="0"
+      :rowSpan="low ? 4 : 1"
       :class="['drill-card', paperClass]"
       accessible="true"
       :accessibilityLabel="
@@ -141,7 +151,7 @@ const answer = (given: string) => emit('answer', given)
     </GridLayout>
 
     <!-- fixed height, so feedback never moves the buttons -->
-    <Label row="1" class="feedback">
+    <Label v-bind="at(1)" class="feedback">
       <FormattedString>
         <Span :text="feedback[0]" :class="['feedback-item', feedbackClass]" />
         <Span :text="feedback[1]" />
@@ -155,7 +165,7 @@ const answer = (given: string) => emit('answer', given)
     </Label>
 
     <GridLayout
-      row="2"
+      v-bind="at(2)"
       columns="*, *, *, *, *, *, *"
       class="letters"
       accessibilityLabel="Answers"
@@ -172,14 +182,14 @@ const answer = (given: string) => emit('answer', given)
     </GridLayout>
 
     <PianoKeyboard
-      row="3"
+      v-bind="at(3)"
       from="C4"
       to="B4"
       :keys="keys"
       class="note-piano"
       @press="answer"
     />
-    <KeyboardPill v-if="midi" row="4" :name="midi" class="note-midi" />
+    <KeyboardPill v-if="midi" v-bind="at(4)" :name="midi" class="note-midi" />
   </GridLayout>
 </template>
 
@@ -249,5 +259,11 @@ const answer = (given: string) => emit('answer', given)
 .note-piano {
   height: 95;
   margin-top: 12;
+}
+.note-board-low .drill-card {
+  margin-right: 20;
+}
+.note-board-low .note-piano {
+  height: auto;
 }
 </style>
