@@ -57,7 +57,10 @@ test('reads a PDF: its pages in Arrange, a blank page left out until included', 
   await openImport(page, 1180)
   const entry = page.getByRole('dialog', { name: 'Import score' })
   await expect(entry.getByRole('button', { name: 'Choose files' })).toBeVisible()
+  // .js: the web server has no type for .mjs, and browsers then refuse it
+  const worker = page.waitForRequest(/\/pdf\.worker[^/]*\.js$/)
   await page.getByTestId('import-input').setInputFiles(PDF)
+  await worker
 
   const arrange = page.getByRole('dialog', { name: '2 pages' })
   const pages = arrange.getByRole('list', { name: `Pages of ${NAME}` })

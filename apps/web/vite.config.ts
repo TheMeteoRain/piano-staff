@@ -72,12 +72,12 @@ export default defineConfig(({ mode, command }) => {
       injectManifest: {
         // the app shell, the notation worker and its WebAssembly (Verovio,
         // about 6 MB, apps/web/build/verovio-wasm.ts), PDF.js
-        // (about 2 MB with its worker, .mjs) and one piano layer, so
+        // (about 2 MB with its worker) and one piano layer, so
         // notation, PDF import and sound work offline from the first visit;
         // the other piano layers are cached in the background after the
         // first screen (app/warm-piano.ts, stored by service-worker.ts)
         globPatterns: [
-          '**/*.{js,mjs,wasm,css,html,json,webp,woff2}',
+          '**/*.{js,wasm,css,html,json,webp,woff2}',
           ...layerFiles('MF').map((f) => `piano/splendid-grand-piano/${f}`),
         ],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
@@ -283,7 +283,18 @@ export default defineConfig(({ mode, command }) => {
       ...(phone && { chunkSizeWarningLimit: Infinity }),
       // the desktop build gets its own folder so it never mixes with the PWA build
       outDir: mode === 'tauri' ? 'dist-tauri' : phone ? '../mobile/src/assets/editor-webview' : 'dist',
-      ...(phone && { emptyOutDir: true, rollupOptions: { input: 'phone.html' } }),
+      ...(phone && { emptyOutDir: true }),
+      rollupOptions: {
+        ...(phone && { input: 'phone.html' }),
+        output: {
+          // PDF.js's worker is an .mjs file; web servers know scripts as .js
+          // (nginx has no type for .mjs, and browsers then refuse it)
+          assetFileNames: ({ names }) =>
+            names[0]?.endsWith('.mjs')
+              ? 'assets/[name]-[hash].js'
+              : 'assets/[name]-[hash][extname]',
+        },
+      },
     },
   }
 })
