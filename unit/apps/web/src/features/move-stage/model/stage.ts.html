@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/46</span>
+                <span class='fraction'>0/47</span>
             </div>
         
             
@@ -39,14 +39,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/17</span>
+                <span class='fraction'>0/18</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/37</span>
+                <span class='fraction'>0/38</span>
             </div>
         
             
@@ -197,7 +197,12 @@
 <a name='L132'></a><a href='#L132'>132</a>
 <a name='L133'></a><a href='#L133'>133</a>
 <a name='L134'></a><a href='#L134'>134</a>
-<a name='L135'></a><a href='#L135'>135</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -275,17 +280,10 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -294,16 +292,28 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -408,10 +418,12 @@ interface Move {
 export function <span class="fstat-no" title="function not covered" >useMoveStage(c</span>hanged: (pieces: Piece[]) =&gt; void | Promise&lt;void&gt;) {
   const { scores } = <span class="cstat-no" title="statement not covered" >useAdapters()</span>
 &nbsp;
-  async function <span class="fstat-no" title="function not covered" >store(m</span>oved: Move[]) {
+  /** `stored` runs before anything hears of the change. */
+  async function <span class="fstat-no" title="function not covered" >store(m</span>oved: Move[], stored?: () =&gt; void) {
     const updated = <span class="cstat-no" title="statement not covered" >await Promise.all(</span>
       moved.<span class="fstat-no" title="function not covered" >map(({</span> piece, to }) =&gt; <span class="cstat-no" title="statement not covered" >scores.update(piece.id, to))</span>,
     )
+<span class="cstat-no" title="statement not covered" >    stored?.()</span>
 <span class="cstat-no" title="statement not covered" >    libraryChanges.value++</span>
 <span class="cstat-no" title="statement not covered" >    await changed(updated)</span>
   }
@@ -430,22 +442,25 @@ export function <span class="fstat-no" title="function not covered" >useMoveStag
   /** Changes the pieces' stages and places; `message` shows a toast whose
    * Undo puts each back, after `undone`. */
   async function <span class="fstat-no" title="function not covered" >arrange(m</span>oved: Move[], message?: string, undone?: () =&gt; unknown) {
-<span class="cstat-no" title="statement not covered" >    await store(moved)</span>
-<span class="cstat-no" title="statement not covered" >    if (!message) <span class="cstat-no" title="statement not covered" >return</span></span>
-<span class="cstat-no" title="statement not covered" >    offerUndo({</span>
-      message,
-      undo: <span class="fstat-no" title="function not covered" >async () =&gt; {</span>
-<span class="cstat-no" title="statement not covered" >        await undone?.()</span>
-<span class="cstat-no" title="statement not covered" >        await store(</span>
-          moved.<span class="fstat-no" title="function not covered" >map(({</span> piece, to }) =&gt; (<span class="cstat-no" title="statement not covered" >{</span>
-            piece,
-            to: {
-              ...('stage' in to &amp;&amp; { stage: piece.stage }),
-              ...('place' in to &amp;&amp; { place: piece.place }),
-            },
-          })),
-        )
-      },
+    // the toast comes first: a step of First steps told meanwhile would show
+    // beside it (StepNotice)
+<span class="cstat-no" title="statement not covered" >    await store(<span class="fstat-no" title="function not covered" >moved, () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" >      if (!message) <span class="cstat-no" title="statement not covered" >return</span></span>
+<span class="cstat-no" title="statement not covered" >      offerUndo({</span>
+        message,
+        undo: <span class="fstat-no" title="function not covered" >async () =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >          await undone?.()</span>
+<span class="cstat-no" title="statement not covered" >          await store(</span>
+            moved.<span class="fstat-no" title="function not covered" >map(({</span> piece, to }) =&gt; (<span class="cstat-no" title="statement not covered" >{</span>
+              piece,
+              to: {
+                ...('stage' in to &amp;&amp; { stage: piece.stage }),
+                ...('place' in to &amp;&amp; { place: piece.place }),
+              },
+            })),
+          )
+        },
+      })
     })
   }
 &nbsp;
@@ -472,7 +487,7 @@ export const <span class="cstat-no" title="statement not covered" ><span class="
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-28T13:05:33.659Z
+                at 2026-12-28T13:59:23.311Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>
