@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.0.0-beta5](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta4...v1.0.0-beta5) (2026-12-28)
+
+
+### Features
+
+* count how often the app's parts are used, and report from the desktop app too ([7069559](https://github.com/TheMeteoRain/piano-staff/commit/7069559639149157db205a430a20a14d6214bf18))
+* Grafana sees page switches, and reports go in batches ([f209437](https://github.com/TheMeteoRain/piano-staff/commit/f2094377c45c0b08a53de124a7dccde2f7221204))
+* Import tells how many photos and pages fit in one go ([3c72efc](https://github.com/TheMeteoRain/piano-staff/commit/3c72efc2a98636e53afa53040c9796bb71d394e4))
+* **mobile:** Import again replaces a score in place, unless the new one is worse ([da15830](https://github.com/TheMeteoRain/piano-staff/commit/da158306bd3a79408e3a9f334d669180487c994b))
+* **mobile:** Place playhead, and the music stops when the app goes to the background ([83422a5](https://github.com/TheMeteoRain/piano-staff/commit/83422a52e5e2de54a4bd0ac995272571862447ef))
+* one trace id finds a request in the backend, Kratos and Maestro ([edb384d](https://github.com/TheMeteoRain/piano-staff/commit/edb384d1299dacb7260bdac2c3ba5e029efff264))
+* the backend logs failed requests with their trace id ([972a320](https://github.com/TheMeteoRain/piano-staff/commit/972a3203ccfd8e523c692799d215530e36c2fdc7))
+* **web:** Import again replaces a score in place, unless the new one is worse ([5750362](https://github.com/TheMeteoRain/piano-staff/commit/5750362eb83aa252be563efc52749e833ef62d5a))
+* **web:** Place playhead on touch, and the page follows the playhead smoothly in Safari ([4d41745](https://github.com/TheMeteoRain/piano-staff/commit/4d41745a85c7431b907aecf2802b5ebb6b5539f3))
+* **web:** Profile installs and opens the app, and Settings marks MIDI as not supported ([8d17ef3](https://github.com/TheMeteoRain/piano-staff/commit/8d17ef3ab5f71aa0149fbbd6100e7a830d7c14cb))
+* **web:** the circle of fifths fits a phone held sideways ([8e1ca44](https://github.com/TheMeteoRain/piano-staff/commit/8e1ca446e14fb606a1a3f42683b169a44f8a9e36))
+* **web:** the logo opens the Library ([b263f24](https://github.com/TheMeteoRain/piano-staff/commit/b263f2487ff6c6934cc7925f9b583d3dd2b1fc79))
+
+
+### Bug Fixes
+
+* 15 scores still in copyright are no longer in Shared ([e6bc0b2](https://github.com/TheMeteoRain/piano-staff/commit/e6bc0b200a2e6f18348f6d83fd9ddc315cd6157d))
+* a score file can't run scripts in the app ([5bece76](https://github.com/TheMeteoRain/piano-staff/commit/5bece76c3b1de51f584d3b33b361e10043ed86c5))
+* a sync stops when the account changes ([cdb6f6b](https://github.com/TheMeteoRain/piano-staff/commit/cdb6f6bcd63ca664bcae153711739a38249d9d4d))
+* **api:** an upload holds at most 200 photos ([64ed146](https://github.com/TheMeteoRain/piano-staff/commit/64ed14675bc930da3595e6c9635bccd4d26e2eb3))
+* **api:** one person can't use up the backend's memory ([37f5141](https://github.com/TheMeteoRain/piano-staff/commit/37f51412cd50eff12a6112d6f6df498d8ad34571))
+* **engine:** full pages stay on the paper, and players' staves stand apart ([a38c5e2](https://github.com/TheMeteoRain/piano-staff/commit/a38c5e2b5e792d6de69cb5da59ad13e921e200a9))
+* **mobile:** a drawer closes when it is pulled down ([83a632c](https://github.com/TheMeteoRain/piano-staff/commit/83a632ce4a533d5b65ba35584f0cbc0cd0b621ba))
+* **mobile:** a script in a score can't read the app's files or send anything out ([e47a7ee](https://github.com/TheMeteoRain/piano-staff/commit/e47a7ee47a380da665d84c1224491c41214480ff))
+* **mobile:** drills fit a phone held sideways, and the same answer works twice in a row ([a98fa4c](https://github.com/TheMeteoRain/piano-staff/commit/a98fa4c7ef7c3c6d66ef0d80ef302434428de0e7))
+* **mobile:** the circle of fifths shows in the dark theme and fits a phone held sideways ([5513a72](https://github.com/TheMeteoRain/piano-staff/commit/5513a7247ab618fed1641ca8ceaef1d2833336d5))
+* photos stay in Import when a reading fails ([6fea81a](https://github.com/TheMeteoRain/piano-staff/commit/6fea81a013590069e3e62d388b50db33421c413d))
+* Play works again after the system has stopped the sound ([59e4d66](https://github.com/TheMeteoRain/piano-staff/commit/59e4d663af5aa46f9cad2e7f6dc9e65d342e0579))
+* restoring a backup keeps the first steps done since ([1ffb2a1](https://github.com/TheMeteoRain/piano-staff/commit/1ffb2a1cf01b80df4a95f4b57c9f29d8f8098e84))
+* **web:** a new version waits until nothing is going on ([88bddf5](https://github.com/TheMeteoRain/piano-staff/commit/88bddf58017560ec044bf54089683176dfcc32d3))
+* **web:** a score changed in another tab is not written over ([eed51b6](https://github.com/TheMeteoRain/piano-staff/commit/eed51b6cf451ebcfae551d0d7a43e4c1638911a6))
+* **web:** drills fit a phone held sideways ([25141b8](https://github.com/TheMeteoRain/piano-staff/commit/25141b8a154f821178bb89fc90b07b32dc082abe))
+* **web:** PDF import works behind nginx ([aee8aea](https://github.com/TheMeteoRain/piano-staff/commit/aee8aea51509a3e11b1320d3d2b642312e51ea5b))
+* **web:** practice time and place are saved while the music plays ([c746754](https://github.com/TheMeteoRain/piano-staff/commit/c746754029512138f6b1c8948008905b51500767))
+* **web:** saving an edit keeps the rhythm of the other measures, and triplets keep their beams ([22c8482](https://github.com/TheMeteoRain/piano-staff/commit/22c8482ca84c1be3d581e8d6b215aaa309ac9bbd))
+* **web:** the dev server preloads the font its styles use ([727de91](https://github.com/TheMeteoRain/piano-staff/commit/727de915ab4d2c31f2bb08bff9bb32212c4a92fc))
+* **web:** the music stops when the app goes out of sight ([0a854a7](https://github.com/TheMeteoRain/piano-staff/commit/0a854a7eb494ceb99f43c46c743798a9c2b64f11))
+
 ## [1.0.0-beta4](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta3...v1.0.0-beta4) (2026-12-27)
 
 
