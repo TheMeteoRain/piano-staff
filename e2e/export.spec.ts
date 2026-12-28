@@ -321,6 +321,7 @@ test.describe('on phone and tablet', () => {
     await expect(actions.getByRole('button')).toHaveText([
       'Practice',
       'Edit',
+      'Import again…',
       'Select',
       'Details…',
       'Export…',
