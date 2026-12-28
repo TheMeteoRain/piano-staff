@@ -69,6 +69,9 @@ export const privacySections = (monitored: boolean): PrivacySection[] => [
         '**Google** also makes the scanner that takes photos in the Android app. It gets technical data when you use it, such as the phone’s model, the app’s version, a number for the installation and how fast the scanner ran.',
         '**Have I Been Pwned** tells whether a new password is known from a leak. It gets the first 5 characters of a scrambled form of the password, never the password or who you are.',
         '**GitHub** serves the desktop app and its updates, and sees your IP address then.',
+        ...(monitored
+          ? ['**Grafana Cloud** gets the reports, and sees your IP address.']
+          : []),
       ],
       'Some of them handle data outside the EU, with safeguards such as the EU’s standard contractual clauses where the law asks for them.',
       'Our server also uses your IP address, for 15 minutes, to stop people guessing passwords, and web servers note addresses in their logs. That keeps the service running and safe, which is our legitimate interest.',
