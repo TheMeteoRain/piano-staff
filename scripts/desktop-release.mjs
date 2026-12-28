@@ -1,9 +1,12 @@
 // Gathers what a desktop release puts on GitHub:
-//   node scripts/desktop-release.mjs <folder with the built bundles> <out>
+//   node scripts/desktop-release.mjs <version> <systems> <folder with the built bundles> <out>
 // copies the installers there (without spaces: GitHub changes them in names)
-// and writes latest.json, which installed apps read to find a new version.
+// and writes ./latest.json, which installed apps read to find a new version.
+// The Mac app is built apart from the others: a latest.json that is already
+// there keeps its other systems.
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -31,10 +34,18 @@ const ATTACHED = [
 ]
 const assetName = (path) => basename(path).replaceAll(' ', '-')
 
-/** @param {string} version @param {{ path: string, signature?: string }[]} files */
-export function manifest(version, files) {
+/**
+ * @param {string} version
+ * @param {string[]} systems the ones that were built: linux, windows, darwin
+ * @param {{ path: string, signature?: string }[]} files
+ * @param {{ platforms: object }} [released] the release's latest.json so far
+ */
+export function manifest(version, systems, files, released) {
+  const built = Object.entries(SELF_UPDATING).filter(([platform]) =>
+    systems.includes(platform.split('-')[0]),
+  )
   const platforms = Object.fromEntries(
-    Object.entries(SELF_UPDATING).map(([platform, ending]) => {
+    built.map(([platform, ending]) => {
       const file = files.find(
         (f) => f.path.endsWith(ending) && f.path.includes(`_${version}_`),
       )
@@ -49,12 +60,11 @@ export function manifest(version, files) {
       ]
     }),
   )
-  return { version, platforms }
+  return { version, platforms: { ...released?.platforms, ...platforms } }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [from, out] = process.argv.slice(2)
-  const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  const [version, systems, from, out] = process.argv.slice(2)
   const all = readdirSync(from, { recursive: true }).map((f) => join(from, f))
   const files = all
     .filter((path) => ATTACHED.some((ending) => path.endsWith(ending)))
@@ -64,8 +74,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
         ? readFileSync(`${path}.sig`, 'utf8').trim()
         : undefined,
     }))
-  const latest = manifest(version, files)
+  const released = existsSync('latest.json')
+    ? JSON.parse(readFileSync('latest.json', 'utf8'))
+    : undefined
+  const latest = manifest(version, systems.split(' '), files, released)
   mkdirSync(out, { recursive: true })
   for (const { path } of files) cpSync(path, join(out, assetName(path)))
-  writeFileSync(join(out, 'latest.json'), JSON.stringify(latest, null, 2))
+  writeFileSync('latest.json', JSON.stringify(latest, null, 2))
 }

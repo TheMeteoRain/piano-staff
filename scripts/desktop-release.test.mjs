@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { manifest } from './desktop-release.mjs'
 
+const ALL = ['linux', 'windows', 'darwin']
 const linux = { path: 'a/Musical Sight_0.9.0_amd64.AppImage', signature: 'L' }
 const windows = { path: 'b/Musical Sight_0.9.0_x64-setup.exe', signature: 'W' }
 const mac = {
@@ -18,7 +19,7 @@ it('names each signed installer of this version, at its address on GitHub', () =
     signature: 'M',
     url: `${at}/Musical-Sight_0.9.0_universal.app.tar.gz`,
   }
-  expect(manifest('0.9.0', [old, deb, linux, windows, dmg, mac])).toEqual({
+  expect(manifest('0.9.0', ALL, [old, deb, linux, windows, dmg, mac])).toEqual({
     version: '0.9.0',
     platforms: {
       'linux-x86_64-appimage': {
@@ -36,11 +37,25 @@ it('names each signed installer of this version, at its address on GitHub', () =
 })
 
 it('refuses a release where an installer is missing or unsigned', () => {
-  expect(() => manifest('0.9.0', [linux])).toThrow('No signed -setup.exe')
-  expect(() => manifest('0.9.0', [linux, windows])).toThrow(
+  expect(() => manifest('0.9.0', ALL, [linux])).toThrow('No signed -setup.exe')
+  expect(() => manifest('0.9.0', ALL, [linux, windows])).toThrow(
     'No signed .app.tar.gz',
   )
-  expect(() => manifest('0.9.0', [windows, { path: linux.path }])).toThrow(
+  expect(() => manifest('0.9.0', ALL, [windows, { path: linux.path }])).toThrow(
     'No signed .AppImage',
   )
+})
+
+it('adds the Mac app and the others to one list, whichever comes first', () => {
+  const all = manifest('0.9.0', ALL, [linux, windows, mac])
+  const others = manifest('0.9.0', ['linux', 'windows'], [linux, windows])
+  expect(Object.keys(others.platforms)).toEqual([
+    'linux-x86_64-appimage',
+    'windows-x86_64-nsis',
+  ])
+  expect(manifest('0.9.0', ['darwin'], [mac], others)).toEqual(all)
+  const onlyMac = manifest('0.9.0', ['darwin'], [mac])
+  expect(
+    manifest('0.9.0', ['linux', 'windows'], [linux, windows], onlyMac),
+  ).toEqual(all)
 })

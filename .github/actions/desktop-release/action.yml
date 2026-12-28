@@ -1,0 +1,33 @@
+name: Desktop release
+description: Attaches the desktop apps this run built to a release, and adds them to its latest.json
+inputs:
+  tag:
+    required: true
+    description: The release's tag
+  systems:
+    required: true
+    description: The systems this run built, of linux, windows and darwin
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/mise-setup
+
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: desktop-*
+        path: ./bundles
+
+    # latest.json last: apps look for it, so its installers must be there
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ inputs.tag }}
+        SYSTEMS: ${{ inputs.systems }}
+      run: |
+        attached=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+        if grep -qx latest.json <<< "$attached"; then
+          gh release download "$TAG" --pattern latest.json
+        fi
+        node scripts/desktop-release.mjs "${TAG#v}" "$SYSTEMS" bundles release
+        gh release upload "$TAG" release/* --clobber
+        gh release upload "$TAG" latest.json --clobber
