@@ -38,7 +38,8 @@ async function main() {
     const app = {
       name: import.meta.env.VITE_FARO_APP_NAME,
       version: __APP_VERSION__,
-      environment: 'production',
+      // a dev server reports too, when its .env file says so
+      environment: import.meta.env.DEV ? 'development' : 'production',
       // the desktop app is this same build in a window
       namespace: import.meta.env.MODE === 'tauri' ? 'desktop' : 'web',
     }
