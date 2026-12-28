@@ -25,28 +25,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/135</span>
+                <span class='fraction'>0/140</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/66</span>
+                <span class='fraction'>0/68</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/25</span>
+                <span class='fraction'>0/26</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/118</span>
+                <span class='fraction'>0/122</span>
             </div>
         
             
@@ -308,7 +308,18 @@
 <a name='L243'></a><a href='#L243'>243</a>
 <a name='L244'></a><a href='#L244'>244</a>
 <a name='L245'></a><a href='#L245'>245</a>
-<a name='L246'></a><a href='#L246'>246</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -331,6 +342,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -412,6 +429,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -441,6 +459,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -533,10 +552,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -557,6 +579,7 @@
 import {
   barAt,
   initialPracticeState,
+  LEVELS,
   loopWithin,
   practice,
   practiceRecord,
@@ -569,17 +592,21 @@ import {
   type SharedVersion,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { whenHidden } from '@/shared/lib/app-hidden'
 import { pieceFile } from '@piano-staff/core/score-edit'
 &nbsp;
 export type SessionStatus = 'loading' | 'ready' | 'missing' | 'failed'
+&nbsp;
+/** how often the practice record is saved while it plays */
+const SAVE_MS = <span class="cstat-no" title="statement not covered" >15_000</span>
 &nbsp;
 /**
  * A piece opened for practice: its score loaded for engraving and playback
  * (without the empty measures at its end),
  * the practice state (core, practice.ts) kept reactive and following the
  * player's clock every frame, the screen kept awake while it plays, and the
- * piece's practice record saved whenever playback pauses and when the
- * screen closes, once the learner has played in this visit, with the time
+ * piece's practice record saved every few seconds of playing, whenever
+ * playback pauses and when the screen closes, once the learner has played in this visit, with the time
  * playback played (waiting for the learner in wait mode included, the
  * lead-in measures not). A score of Shared that isn't in the
  * Library opens the same way (openShared) and saves nothing until it is
@@ -596,6 +623,7 @@ export function <span class="fstat-no" title="function not covered" >usePractice
     preferences,
     exporter,
     shared,
+    countUsage,
   } = <span class="cstat-no" title="statement not covered" >useAdapters()</span>
   const status = <span class="cstat-no" title="statement not covered" >ref&lt;SessionStatus&gt;('loading')</span>
   const piece = <span class="cstat-no" title="statement not covered" >shallowRef&lt;Piece&gt;()</span>
@@ -657,6 +685,7 @@ export function <span class="fstat-no" title="function not covered" >usePractice
         { played: true },
       )
 <span class="cstat-no" title="statement not covered" >      await start(file!, sheetShown)</span>
+<span class="cstat-no" title="statement not covered" >      countUsage('shared-opened', LEVELS[version.level])</span>
     } catch (error) {
 <span class="cstat-no" title="statement not covered" >      console.warn('Could not open a score from Shared', error)</span>
 <span class="cstat-no" title="statement not covered" >      status.value = 'failed'</span>
@@ -680,6 +709,7 @@ export function <span class="fstat-no" title="function not covered" >usePractice
 <span class="cstat-no" title="statement not covered" >    score.value = loaded</span>
 <span class="cstat-no" title="statement not covered" >    session.value = practice(player, loaded.playback, state)</span>
 <span class="cstat-no" title="statement not covered" >    status.value = 'ready'</span>
+<span class="cstat-no" title="statement not covered" >    countUsage('score-opened')</span>
 <span class="cstat-no" title="statement not covered" >    await sheetShown</span>
 <span class="cstat-no" title="statement not covered" >    if (closed) <span class="cstat-no" title="statement not covered" >return</span></span>
 <span class="cstat-no" title="statement not covered" >    await player.load(loaded.playback)</span>
@@ -778,15 +808,18 @@ export function <span class="fstat-no" title="function not covered" >usePractice
     },
     { immediate: true },
   )
-  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >onHidden = () =&gt; {</span></span>
-<span class="cstat-no" title="statement not covered" >    if (document.visibilityState === 'hidden') <span class="cstat-no" title="statement not covered" >void save()</span></span>
-  }
-<span class="cstat-no" title="statement not covered" >  document.addEventListener('visibilitychange', onHidden)</span>
+  // a reload or a closed tab ends the page before it can save
+  const saving = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >setInterval(() =&gt; <span class="cstat-no" title="statement not covered" >s</span>tate.playing &amp;&amp; void save(), S</span>AVE_MS)</span>
+  // music nobody sees the score of stops where it is
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  whenHidden(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" >    if (state.playing) <span class="cstat-no" title="statement not covered" >session.value?.pause()</span></span>
+<span class="cstat-no" title="statement not covered" >    void save()</span>
+  })
 &nbsp;
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  onBeforeUnmount(() =&gt; {</span></span>
 <span class="cstat-no" title="statement not covered" >    closed = true</span>
 <span class="cstat-no" title="statement not covered" >    cancelAnimationFrame(frame)</span>
-<span class="cstat-no" title="statement not covered" >    document.removeEventListener('visibilitychange', onHidden)</span>
+<span class="cstat-no" title="statement not covered" >    clearInterval(saving)</span>
 <span class="cstat-no" title="statement not covered" >    if (state.playing) <span class="cstat-no" title="statement not covered" >session.value?.pause()</span></span>
 <span class="cstat-no" title="statement not covered" >    player.stop()</span>
 <span class="cstat-no" title="statement not covered" >    keepAwake.release()</span>
@@ -805,7 +838,7 @@ export function <span class="fstat-no" title="function not covered" >usePractice
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-27T18:04:34.260Z
+                at 2026-12-28T13:05:33.659Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

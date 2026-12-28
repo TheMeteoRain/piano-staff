@@ -311,10 +311,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">113x</span>
+<span class="cline-any cline-yes">115x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">113x</span>
+<span class="cline-any cline-yes">115x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -333,7 +333,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">113x</span>
+<span class="cline-any cline-yes">115x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -484,34 +484,34 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">3612x</span>
-<span class="cline-any cline-yes">3612x</span>
-<span class="cline-any cline-yes">3612x</span>
-<span class="cline-any cline-yes">3612x</span>
-<span class="cline-any cline-yes">3612x</span>
+<span class="cline-any cline-yes">3660x</span>
+<span class="cline-any cline-yes">3660x</span>
+<span class="cline-any cline-yes">3660x</span>
+<span class="cline-any cline-yes">3660x</span>
+<span class="cline-any cline-yes">3660x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8444x</span>
-<span class="cline-any cline-yes">7576x</span>
-<span class="cline-any cline-yes">15428x</span>
+<span class="cline-any cline-yes">8407x</span>
+<span class="cline-any cline-yes">7535x</span>
+<span class="cline-any cline-yes">15346x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7576x</span>
-<span class="cline-any cline-yes">7576x</span>
+<span class="cline-any cline-yes">7535x</span>
+<span class="cline-any cline-yes">7535x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">868x</span>
-<span class="cline-any cline-yes">1843x</span>
+<span class="cline-any cline-yes">872x</span>
+<span class="cline-any cline-yes">1855x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">868x</span>
+<span class="cline-any cline-yes">872x</span>
 <span class="cline-any cline-yes">304x</span>
 <span class="cline-any cline-yes">304x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">113x</span>
-<span class="cline-any cline-yes">15270x</span>
+<span class="cline-any cline-yes">115x</span>
+<span class="cline-any cline-yes">15491x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -538,10 +538,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2020x</span>
-<span class="cline-any cline-yes">8246x</span>
-<span class="cline-any cline-yes">2325x</span>
-<span class="cline-any cline-yes">241x</span>
+<span class="cline-any cline-yes">2030x</span>
+<span class="cline-any cline-yes">8277x</span>
+<span class="cline-any cline-yes">2335x</span>
+<span class="cline-any cline-yes">248x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// The score editor's model of a piece: what it edits (notes, rests, voices,
 // clefs, keys, times) is structured; everything else MusicXML can say is kept
@@ -549,9 +549,9 @@
 &nbsp;
 import type { XmlElement } from './xml'
 &nbsp;
-/** Ticks per quarter note: exact for dotted 64ths and 3/5/6/7-tuplets of
- * 16ths. */
-export const TICKS = 1680
+/** Ticks per quarter note: 2^7 · 3^2 · 5 · 7 · 11 · 13, exact for 128ths, 64th
+ * triplets and every group of up to 16 notes. */
+export const TICKS = 5_765_760
 &nbsp;
 export type Step = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'
 export const STEPS: readonly Step[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
@@ -790,7 +790,7 @@ export function partStaves(part: EditPart): number {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-27T18:04:34.260Z
+                at 2026-12-28T13:05:33.659Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

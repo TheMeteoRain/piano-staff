@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/147</span>
+                <span class='fraction'>0/151</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/110</span>
+                <span class='fraction'>0/115</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/121</span>
+                <span class='fraction'>0/123</span>
             </div>
         
             
@@ -317,7 +317,11 @@
 <a name='L252'></a><a href='#L252'>252</a>
 <a name='L253'></a><a href='#L253'>253</a>
 <a name='L254'></a><a href='#L254'>254</a>
-<a name='L255'></a><a href='#L255'>255</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -389,6 +393,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -460,6 +466,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -539,7 +546,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -551,9 +557,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -563,7 +572,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -575,7 +583,7 @@
 // gestures), on touch, as the web app's ScoreSheet has them: the playhead and
 // the loop's two ends are handles, dragged to move them (the playhead
 // snapping to notes, a loop end to measures); a double tap jumps to a
-// measure's start; a long press on a measure catches it, and dragging on
+// measure's start, as one tap does while the app asks for a place; a long press on a measure catches it, and dragging on
 // draws a loop over whole measures; any other drag scrolls. A loop dragged
 // back into the measure it started in, or an end dragged past the other one,
 // drops the loop. The app is told what was done and does it (SheetGesture).
@@ -634,6 +642,8 @@ export function <span class="fstat-no" title="function not covered" >sheetGestur
     loop(): LoopBars | null
     positionMs(): number
     continuous(): boolean
+    /** the next tap puts the playhead on its measure */
+    placing(): boolean
     /** draws what the gesture shows */
     show(view: GestureView): void
     seek(timeMs: number): void
@@ -707,6 +717,7 @@ export function <span class="fstat-no" title="function not covered" >sheetGestur
 <span class="cstat-no" title="statement not covered" >    if (bar === undefined) <span class="cstat-no" title="statement not covered" >return</span></span>
     const { clientX: x, clientY: y } = <span class="cstat-no" title="statement not covered" >e</span>
 <span class="cstat-no" title="statement not covered" >    gesture = { kind: 'press', x, y, bar, drawing: false, left: false }</span>
+<span class="cstat-no" title="statement not covered" >    if (music.placing()) <span class="cstat-no" title="statement not covered" >return</span></span>
 <span class="cstat-no" title="statement not covered" >    longPress = <span class="fstat-no" title="function not covered" >setTimeout(() =&gt; {</span></span>
 <span class="cstat-no" title="statement not covered" >      if (gesture?.kind !== 'press') <span class="cstat-no" title="statement not covered" >return</span></span>
 <span class="cstat-no" title="statement not covered" >      gesture.drawing = true</span>
@@ -792,8 +803,7 @@ export function <span class="fstat-no" title="function not covered" >sheetGestur
 <span class="cstat-no" title="statement not covered" >      music.tell({ kind: 'loop', loop: draft === 'none' ? null : draft })</span>
 <span class="cstat-no" title="statement not covered" >    if (g.kind === 'press' &amp;&amp; g.drawing)</span>
 <span class="cstat-no" title="statement not covered" >      music.tell({ kind: 'drawing', label: null })</span>
-<span class="cstat-no" title="statement not covered" >    swallow =</span>
-      g.kind === 'press' ? g.drawing : g.kind === 'loop-end' || g.moved
+<span class="cstat-no" title="statement not covered" >    swallow = g.kind === 'press' ? g.drawing : g.kind === 'loop-end' || g.moved</span>
 <span class="cstat-no" title="statement not covered" >    return g</span>
   }
 &nbsp;
@@ -801,10 +811,13 @@ export function <span class="fstat-no" title="function not covered" >sheetGestur
     const g = <span class="cstat-no" title="statement not covered" >end(true)</span>
 <span class="cstat-no" title="statement not covered" >    if (g?.kind !== 'press' || g.drawing) <span class="cstat-no" title="statement not covered" >return</span></span>
 <span class="cstat-no" title="statement not covered" >    if (</span>
-      lastTap &amp;&amp;
-      e.timeStamp - lastTap.at &lt; DOUBLE_TAP_MS &amp;&amp;
-      Math.hypot(g.x - lastTap.x, g.y - lastTap.y) &lt; DOUBLE_TAP_PX
+      music.placing() ||
+      (lastTap &amp;&amp;
+        e.timeStamp - lastTap.at &lt; DOUBLE_TAP_MS &amp;&amp;
+        Math.hypot(g.x - lastTap.x, g.y - lastTap.y) &lt; DOUBLE_TAP_PX)
     ) {
+      // it hides no controls
+<span class="cstat-no" title="statement not covered" >      if (music.placing()) <span class="cstat-no" title="statement not covered" >swallow = true</span></span>
 <span class="cstat-no" title="statement not covered" >      music.tell({ kind: 'seek-bar', bar: g.bar })</span>
 <span class="cstat-no" title="statement not covered" >      lastTap = undefined</span>
     } else <span class="cstat-no" title="statement not covered" >lastTap = { at: e.timeStamp, x: g.x, y: g.y }</span>
@@ -819,8 +832,7 @@ export function <span class="fstat-no" title="function not covered" >sheetGestur
 <span class="cstat-no" title="statement not covered" >  return {</span>
     /** a gesture is moving something on the sheet: the page neither follows
      * the playhead nor takes the finger for a scroll */
-<span class="fstat-no" title="function not covered" >    busy: () =&gt;</span>
-<span class="cstat-no" title="statement not covered" >      !!gesture &amp;&amp; (gesture.kind !== 'press' || gesture.drawing),</span>
+<span class="fstat-no" title="function not covered" >    busy: () =&gt; <span class="cstat-no" title="statement not covered" >!</span>!gesture &amp;&amp; (gesture.kind !== 'press' || gesture.drawing),</span>
     /** whether the click that ends a touch is a tap on the music */
 <span class="fstat-no" title="function not covered" >    tapped: () =&gt; <span class="cstat-no" title="statement not covered" >!</span>swallow,</span>
   }
@@ -832,7 +844,7 @@ export function <span class="fstat-no" title="function not covered" >sheetGestur
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-27T18:04:34.260Z
+                at 2026-12-28T13:05:33.659Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
