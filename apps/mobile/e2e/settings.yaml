@@ -109,7 +109,9 @@ appId: fi.akash.piano.mobile
     end: '10%,24%'
 - tapOn:
     id: 'chip-about'
-- tapOn: 'Update log, This is version \d.*'
+- assertVisible: 'Version'
+- assertVisible: '\d+\.\d+\.\d+.*'
+- tapOn: 'Update log'
 - extendedWaitUntil:
     visible: 'Version \d.*'
     timeout: 10000

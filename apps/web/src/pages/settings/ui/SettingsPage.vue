@@ -92,7 +92,7 @@ const settings = computed(() =>
     // rows of the phone app, which keeps Maestro on the device
     if (s.id.startsWith('maestro-')) return []
     if (s.id === 'version')
-      return [{ ...s, help: `This is version ${__APP_VERSION__}` }]
+      return [{ ...s, help: __APP_VERSION__ }]
     if (s.id === 'updates')
       return update.value ? [{ ...s, help: updateLine(update.value) }] : []
     if (s.id === 'stored' && signedIn)

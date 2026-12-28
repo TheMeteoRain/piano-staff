@@ -94,6 +94,7 @@ const PHONE_ROWS = new Set([
   'reset',
   'delete-all',
   'version',
+  'update-log',
   'privacy',
   'licences',
   'notice',
@@ -119,7 +120,7 @@ const rows = computed(() =>
     if (s.id === 'delete-all' && user.value)
       return { ...s, help: `${s.help} Your online account keeps its copy.` }
     if (s.id === 'version')
-      return { ...s, help: `This is version ${__APP_VERSION__}` }
+      return { ...s, help: __APP_VERSION__ }
     if (s.id === 'developer-pages')
       return { ...s, help: 'UI kit and notation proof' }
     if (s.id === 'licences')
@@ -381,7 +382,13 @@ const NOTE = [
   'If Musical Sight has helped you on your musical journey and you are financially secure, you are free to support the project with a small donation.',
 ]
 /** About's rows and the page each opens */
-const ABOUT = { version: 'updates', privacy: 'privacy', licences: 'licences' }
+/** About's rows, and the page each opens */
+const ABOUT = {
+  version: undefined,
+  'update-log': 'updates',
+  privacy: 'privacy',
+  licences: 'licences',
+}
 const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
 </script>
 
@@ -647,14 +654,15 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     :row="row(id)!"
                     :divider="i > 0"
                     :described="id === 'version'"
-                    :button="
-                      id === 'version'
-                        ? `${row(id)!.label}, ${row(id)!.help}`
-                        : row(id)!.label
-                    "
-                    @tap="openPage(ABOUT[id], activeTab)"
+                    :button="ABOUT[id] && row(id)!.label"
+                    @tap="openPage(ABOUT[id]!, activeTab)"
                   >
-                    <Icon name="chevron-right" :size="16" class="row-chevron" />
+                    <Icon
+                      v-if="ABOUT[id]"
+                      name="chevron-right"
+                      :size="16"
+                      class="row-chevron"
+                    />
                   </SettingsRow>
                 </template>
               </StackLayout>

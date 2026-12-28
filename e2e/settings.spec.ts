@@ -256,11 +256,10 @@ test('App and About: scores kept, settings reset, the version', async ({
     await page.request.get('/version.json')
   ).json()) as { version: string }
   // in About at every width, and nowhere else
-  const line = page.getByText(new RegExp(`version ${version.replaceAll('.', '\\.')}`, 'i'))
   for (const width of [390, 800, 1280]) {
     await page.setViewportSize({ width, height: 844 })
-    await expect(line).toHaveCount(1)
-    await expect(about.getByText(`This is version ${version}`)).toBeVisible()
+    await expect(page.getByText(version, { exact: true })).toHaveCount(1)
+    await expect(about.getByText(version, { exact: true })).toBeVisible()
   }
   await expect(about.getByRole('link')).toHaveText([
     /^Update log/,

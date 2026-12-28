@@ -168,7 +168,13 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     help: 'Scores, collections, progress and settings, from this device.',
   },
   {
+    // the app gives its number as the help line
     id: 'version',
+    category: 'about',
+    label: 'Version',
+  },
+  {
+    id: 'update-log',
     category: 'about',
     label: 'Update log',
     help: 'What changed in each version',
