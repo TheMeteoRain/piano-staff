@@ -15,7 +15,7 @@ function make() {
   view.set('mediaPlaybackRequiresUserAction', false)
   view.scrollBarIndicatorVisible = false
   view.on('loadFinished', () => loaded.add(view))
-  view.src = '~/assets/score-webview/index.html'
+  view.src = 'https://appassets.androidplatform.net/score-webview/index.html'
   return view
 }
 

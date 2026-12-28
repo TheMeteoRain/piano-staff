@@ -49,7 +49,7 @@ function onLayout(e: EventData) {
     @layoutChanged="onLayout"
   >
     <AWebView
-      src="~/assets/at-work-webview/index.html"
+      src="https://appassets.androidplatform.net/at-work-webview/index.html"
       scrollBarIndicatorVisible="false"
       isUserInteractionEnabled="false"
       accessibilityHidden="true"

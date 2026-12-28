@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
   >
     <GridLayout class="editor">
       <AWebView
-        src="~/assets/editor-webview/phone.html"
+        src="https://appassets.androidplatform.net/editor-webview/phone.html"
         :mediaPlaybackRequiresUserAction="false"
         scrollBarIndicatorVisible="false"
         backgroundColor="transparent"

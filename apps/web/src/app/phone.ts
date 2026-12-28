@@ -65,17 +65,6 @@ const remote = <T extends object>(port: string) =>
       (...args: unknown[]) => call(port, String(method), ...args),
   })
 
-// the samples are files: fetch cannot read file URLs, XHR can
-const readFile = (url: string) =>
-  new Promise<Response>((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('GET', url)
-    xhr.responseType = 'arraybuffer'
-    xhr.onload = () => resolve(new Response(xhr.response as ArrayBuffer))
-    xhr.onerror = () => reject(new Error(`Could not read ${url}`))
-    xhr.send()
-  })
-
 let onNote: ((event: MidiNoteEvent) => void) | undefined
 let onDevices: (() => void) | undefined
 let keyboards: string[] = []
@@ -101,8 +90,8 @@ function open({ piece, measure, dark, midi, preferences }: PhoneStart) {
       remove: (key) => kept.delete(key),
     }),
     notation,
-    player: smplrPlayer(piano, readFile),
-    noteSound: smplrNoteSound(piano, readFile),
+    player: smplrPlayer(piano),
+    noteSound: smplrNoteSound(piano),
     midi: {
       supported: midi,
       async start(note, devices) {

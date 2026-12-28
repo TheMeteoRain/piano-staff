@@ -137,7 +137,7 @@ async function onThumbnailerLoaded(args: { object: AWebView }) {
       <AWebView
         v-if="mode === 'page'"
         row="3"
-        src="~/assets/score-webview/index.html"
+        src="https://appassets.androidplatform.net/score-webview/index.html"
         @loadFinished="onPageLoaded"
       />
       <GridLayout v-else row="3">
@@ -147,7 +147,7 @@ async function onThumbnailerLoaded(args: { object: AWebView }) {
           width="1"
           height="1"
           opacity="0"
-          src="~/assets/score-webview/index.html"
+          src="https://appassets.androidplatform.net/score-webview/index.html"
           @loadFinished="onThumbnailerLoaded"
         />
         <ListView :items="thumbnails" class="dev-list">

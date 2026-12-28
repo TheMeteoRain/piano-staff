@@ -43,18 +43,6 @@ declare global {
   }
 }
 
-// the bundled samples are files: fetch cannot read file URLs, XHR can
-export function readFile(url: string): Promise<Response> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('GET', url)
-    xhr.responseType = 'arraybuffer'
-    xhr.onload = () => resolve(new Response(xhr.response as ArrayBuffer))
-    xhr.onerror = () => reject(new Error(`Could not read ${url}`))
-    xhr.send()
-  })
-}
-
 const WAIT_GAP_PX = 12
 // the readout beside a dragged playhead, and the loop's label, start this far
 // from their line
@@ -64,7 +52,7 @@ const LABEL_GAP = 20
 const CROSS = 24
 
 export function practiceSheet(engrave: Promise<Engraver>) {
-  const player = smplrPlayer('piano', readFile)
+  const player = smplrPlayer('piano')
   const sheet = document.getElementById('score')!
   const overlay = document.createElement('div')
   overlay.className = 'marks'

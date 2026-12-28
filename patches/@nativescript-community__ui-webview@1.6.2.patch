@@ -1,5 +1,5 @@
 diff --git a/index.android.js b/index.android.js
-index 96cb5633c994c2b1857351c53a48fe95ca2da426..187921d8b98e5a9bda68ac268d94deb20faea2a6 100644
+index 96cb5633c994c2b1857351c53a48fe95ca2da426..bed370a151b136c1afe9839710bb5dfa5d30f8b4 100644
 --- a/index.android.js
 +++ b/index.android.js
 @@ -97,69 +97,10 @@ function initializeWebViewClient() {
@@ -72,7 +72,33 @@ index 96cb5633c994c2b1857351c53a48fe95ca2da426..187921d8b98e5a9bda68ac268d94deb2
 +    // No shouldInterceptRequest: Android calls it on a background thread for
 +    // every file a page loads, and a garbage collection at that moment makes
 +    // the runtime lose the client and the app crash ("Cannot find runtime for
-+    // instance"). It only served x-local:// files, which this app doesn't use.
++    // instance"). AppPages answers it in Java.
      WebViewExtClientImpl.prototype.onPageStarted = function (view, url, favicon) {
          _super.prototype.onPageStarted.call(this, view, url, favicon);
          var owner = this.owner.get();
+@@ -558,13 +499,9 @@ export class AWebView extends WebViewExtBase {
+         const settings = nativeView.getSettings();
+         // Needed for the bridge library
+         settings.setJavaScriptEnabled(true);
+-        settings.setAllowFileAccess(true); // Needed for Android 11
+-        if (sdkVersion() >= 21) {
+-            // Needed for x-local in https-sites
+-            settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+-        }
+-        // Needed for XHRRequests with x-local://
+-        settings.setAllowUniversalAccessFromFileURLs(true);
++        // the app's pages come from AppPages (App_Resources), never from files
++        settings.setAllowFileAccess(false);
++        settings.setAllowContentAccess(false);
+         return nativeView;
+     }
+     initNativeView() {
+@@ -581,7 +518,7 @@ export class AWebView extends WebViewExtBase {
+         }
+         else {
+             this.nativeWebClient = new WebViewExtClient(this);
+-            nativeView.setWebViewClient(this.nativeWebClient);
++            nativeView.setWebViewClient(new fi.akash.piano.mobile.AppPages(this._context, this.nativeWebClient));
+             // nativeView.client = client;
+         }
+         this.nativeChromeClient = new WebChromeViewExtClient(this);

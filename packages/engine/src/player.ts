@@ -320,8 +320,7 @@ function makePiano(
 /**
  * Player on Web Audio with smplr's Splendid Grand Piano. `sampleUrl` is where
  * the app serves the sample folder; sample files are named with "s" for "#".
- * `load` fetches a sample (a WebView reading the app's own files passes one
- * that can read them).
+ * `load` fetches a sample.
  */
 export function smplrPlayer(
   sampleUrl: string,

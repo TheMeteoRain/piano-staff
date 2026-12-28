@@ -24,7 +24,7 @@ import {
 import { smplrNoteSound, smplrPlayer } from '@piano-staff/engine/player'
 import { browserScoreExporter } from '@piano-staff/platform-web/score-exporter'
 import { base64 as toBase64 } from '../score-webview-host'
-import { practiceSheet, readFile } from './practice'
+import { practiceSheet } from './practice'
 
 const started = performance.now()
 // one toolkit holds the loaded score, the other draws thumbnails and drill
@@ -35,7 +35,7 @@ const toolkits = createVerovioModule().then((m) => ({
 }))
 const engrave = toolkits.then((t) => engraver(t.score, t.sketch))
 const sheet = practiceSheet(engrave)
-const noteSound = smplrNoteSound('piano', readFile)
+const noteSound = smplrNoteSound('piano')
 // the browser exporter needs only the printed score from the renderer
 const exporter = browserScoreExporter({
   printed: async (file: ArrayBuffer) => (await engrave).printed(file),
@@ -83,7 +83,7 @@ const score = {
     async start(base64: string, ms: number) {
       const { playback } = (await engrave).load(bytes(base64))
       const part = clip(playback, ms)
-      listening ??= smplrPlayer('piano', readFile)
+      listening ??= smplrPlayer('piano')
       await listening.load(part)
       listening.play(0)
       return part.durationMs

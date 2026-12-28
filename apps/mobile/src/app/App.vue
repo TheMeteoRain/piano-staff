@@ -108,7 +108,7 @@ const deciding = useStepMessages()
       opacity="0"
       isUserInteractionEnabled="false"
       accessibilityHidden="true"
-      src="~/assets/score-webview/index.html"
+      src="https://appassets.androidplatform.net/score-webview/index.html"
       @loadFinished="attachNotation"
     />
     <Frame
