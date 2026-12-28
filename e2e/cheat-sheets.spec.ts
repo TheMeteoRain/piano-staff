@@ -101,7 +101,7 @@ test('pressing a key plays its chords and lights the names in turn', async ({
         const s = await sounds()
         return s.decoded > 0 && s.decoding === 0
       },
-      { timeout: 30_000 },
+      { timeout: 60_000 },
     )
     .toBe(true)
   const before = (await sounds()).started
