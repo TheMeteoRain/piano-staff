@@ -33,6 +33,35 @@ export interface SyncOptions {
   alone(work: () => Promise<void>): Promise<void>
 }
 
+/** The backend for as long as `user` is signed in: when they sign out, or
+ * someone else signs in, halfway through a sync, nothing more is sent and
+ * what came back is not used. */
+function asUser(account: Account, server: SyncServer, user: string): SyncServer {
+  const only =
+    <A extends unknown[], R>(ask: (...args: A) => Promise<R>) =>
+    async (...args: A) => {
+      // takes over a sign-in from another tab
+      await account.accessToken()
+      if (account.user()?.id !== user) throw new AccountChanged()
+      const answer = await ask(...args)
+      if (account.user()?.id !== user) throw new AccountChanged()
+      return answer
+    }
+  return {
+    changes: only(server.changes),
+    push: only(server.push),
+    follow: server.follow,
+    hasFile: only(server.hasFile),
+    file: only(server.file),
+    putFile: only(server.putFile),
+  }
+}
+
+/** The account changed during a sync; the next one starts by itself. */
+class AccountChanged extends Error {
+  override name = 'AccountChanged'
+}
+
 /** Keeps this device and the signed-in account the same: a sync when the app
  * opens, on sign-in, when the network or the app comes back, a moment after
  * a change here, and when the backend says that another device changed
@@ -57,10 +86,12 @@ export function keepSynced(
       if (!seam || !user) return tell({ is: 'off' })
       if (last.is !== 'done') tell({ is: 'syncing' })
       try {
-        const result = await sync(seam.store, seam.server, user.id, { join })
+        const server = asUser(account!, seam.server, user.id)
+        const result = await sync(seam.store, server, user.id, { join })
         if (result.received) options.received()
         tell({ is: 'done', at: new Date(), last: result })
       } catch (error) {
+        if (error instanceof AccountChanged) return run()
         const other = error instanceof OtherAccount
         tell({ is: other ? 'other-account' : 'failed' })
         // offline or signed out is expected; anything else is a fault

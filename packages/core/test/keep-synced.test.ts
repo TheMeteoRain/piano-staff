@@ -19,6 +19,7 @@ function setUp(user: AccountUser | null = ada) {
   }))
   const account = {
     user: () => now,
+    accessToken: async () => 'token',
     watch(listener: () => void) {
       signedIn = listener
       return () => {}
@@ -144,4 +145,43 @@ it('says a sync failed and another account’s library is here', async () => {
   await s.syncNow({ join: true })
   expect(s.statuses.at(-1)).toBe('done')
   warn.mockRestore()
+})
+
+it('sends nothing more when someone else signs in halfway, and marks nothing as synced', async () => {
+  let user: AccountUser | null = ada
+  const piece = (id: string) => ({ kind: 'piece', id, body: { piece: { id, scoreHash: id } } })
+  const markSynced = vi.fn(async () => {})
+  const state = vi.fn(async () => ({ user: 'ada', seq: 0 }))
+  const push = vi.fn(async () => [])
+  const putFile = vi.fn(async () => {
+    user = { ...ada, id: 'bo' }
+  })
+  const statuses: SyncStatus['is'][] = []
+  const { syncNow } = keepSynced(
+    {
+      account: { user: () => user, accessToken: async () => 'token' } as unknown as Account,
+      sync: {
+        store: {
+          state,
+          changed: async () => [piece('a'), piece('b')],
+          file: async () => new ArrayBuffer(1),
+          markSynced,
+        } as unknown as SyncStore,
+        server: { hasFile: async () => false, putFile, push } as unknown as SyncServer,
+      },
+    },
+    {
+      status: (s) => statuses.push(s.is),
+      received: () => {},
+      showing: () => true,
+      alone: (work) => work(),
+    },
+  )
+  await syncNow()
+  expect(putFile).toHaveBeenCalledTimes(1)
+  expect(push).not.toHaveBeenCalled()
+  expect(markSynced).not.toHaveBeenCalled()
+  // the next sync asks first, as the library is Ada's
+  await syncNow()
+  expect(statuses.at(-1)).toBe('other-account')
 })
