@@ -1,6 +1,6 @@
 import { openFromLibrary, openPieceToPlay, PIECES, storedPieces, tile } from './pieces'
 import { fakeMidi } from './fake-midi'
-import { expect, test } from './test'
+import { expect, later, test } from './test'
 
 
 // First steps on Profile (FEATURES.md › First steps)
@@ -130,14 +130,15 @@ test.describe('with scores in the Library', () => {
 
   test('a step done says so after the score is left, never in it', async ({ page }) => {
     test.setTimeout(120_000)
+    await page.clock.install()
     const notice = page.getByTestId('step-notice')
     await openPieceToPlay(page)
     await page.getByTestId('play').click()
     await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
-    await page.waitForTimeout(1_500)
+    await page.clock.fastForward(1_500)
     await page.getByTestId('play').click()
     // saved by now, and still nothing after the time the message would take
-    await page.waitForTimeout(2_500)
+    await later(page, 2_500)
     await expect(notice).toHaveCount(0)
 
     await page.goBack()
@@ -149,7 +150,8 @@ test.describe('with scores in the Library', () => {
     await expect(page).toHaveURL(/\/practice\//)
     await expect(notice).toHaveCount(0)
     await page.goBack()
-    await page.waitForTimeout(2_500)
+    await expect(tile(page, PIECES.brahms.title)).toBeVisible()
+    await later(page, 2_500)
     await expect(notice).toHaveCount(0)
 
     // on an ordinary page, once the dialog is shut

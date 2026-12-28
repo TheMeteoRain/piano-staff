@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test'
+import { test as base, type Page } from '@playwright/test'
 import { CoverageReport } from 'monocart-coverage-reports'
 import { e2eCoverage } from './coverage-options'
 
@@ -58,3 +58,11 @@ export const test = base.extend<{
     { auto: true },
   ],
 })
+
+/** Lets `ms` pass on the page's clock (`page.clock.install()` first) without
+ * waiting for it, then a moment for what a timer started, like a read from
+ * storage: for checks that nothing happens. */
+export async function later(page: Page, ms: number) {
+  await page.clock.fastForward(ms)
+  await page.waitForTimeout(300)
+}

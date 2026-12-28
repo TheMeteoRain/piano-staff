@@ -142,10 +142,14 @@ test('a reload while the music plays keeps the time played so far', async ({ pag
   await openPieceToPlay(page)
   await page.getByTestId('play').click()
   await expect(page.getByTestId('play')).toHaveAccessibleName('Pause')
-  await page.clock.runFor(16_000)
+  // it is saved every 15 s from when the score opened, however long before
+  // playing that was: a jump past 15 s always saves, at its end
+  await page.clock.fastForward(16_000)
   await page.waitForTimeout(300)
   await page.goto('/progress')
-  await expect(page.getByTestId('piece-time')).toHaveText(/^1\d s$/)
+  const time = page.getByTestId('piece-time')
+  await expect(time).toHaveText(/^\d+ s$/)
+  expect(parseInt((await time.textContent())!)).toBeGreaterThanOrEqual(15)
 })
 
 test('a tool’s button pressed again closes its panel', async ({ page }) => {

@@ -1,10 +1,11 @@
-import { expect, test } from './test'
+import { expect, later, test } from './test'
 
 // The cog in a drill's bar (FEATURES.md › Exercise settings)
 
 test('the cog pauses the round and shows what changes that drill', async ({
   page,
 }) => {
+  await page.clock.install()
   await page.goto('/exercises/notes-bass')
   const board = page.locator('[data-phase]')
   await expect(board).toHaveAttribute('data-phase', 'asking', { timeout: 30_000 })
@@ -16,7 +17,7 @@ test('the cog pauses the round and shows what changes that drill', async ({
   ).toBeVisible()
   await expect(settings.getByText('Get ready after a pause')).toHaveCount(0)
   // longer than the 5 s to answer: nothing was missed meanwhile
-  await page.waitForTimeout(6_000)
+  await later(page, 6_000)
   await settings.getByRole('switch', { name: 'Answer at your own pace' }).click()
   // letters typed here answer nothing, and Escape leaves the drill open
   await page.keyboard.press('c')

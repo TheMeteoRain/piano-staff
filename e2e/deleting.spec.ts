@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, later, test, type Page } from './test'
 import { openFromLibrary, openPiece, PIECES, storedPieces } from './pieces'
 
 // Deleting (FEATURES.md): pieces and collections with Undo, everything on
@@ -83,6 +83,7 @@ test.beforeEach(async ({ page }) => {
 test('Undo brings a deleted piece back in its stage and its place in a collection', async ({
   page,
 }) => {
+  await page.clock.install()
   await page.goto('/')
   await collectAll(page, 'Recital in May')
   await card(page, brahms.title).dragTo(stage(page, /^Done/))
@@ -99,7 +100,7 @@ test('Undo brings a deleted piece back in its stage and its place in a collectio
   await expect(stage(page, /^Done 1$/)).toBeVisible()
 
   // longer than the clean-up after an Undo not taken
-  await page.waitForTimeout(1500)
+  await later(page, 1_500)
   const after = await stored(page)
   expect(after.collections).toEqual(before.collections)
   expect(after.files.sort()).toEqual(before.files.sort())
