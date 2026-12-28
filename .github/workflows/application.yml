@@ -14,6 +14,10 @@ env:
 # (build); every other job reuses them.
 jobs:
   install:
+    # a release changes only version numbers and the changelog, and what it
+    # releases was tested when it was pushed: neither its pull request nor its
+    # merge is tested again (every other job needs this one)
+    if: ${{ !contains(github.head_ref, 'release-please--') && !(startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release-please--')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
