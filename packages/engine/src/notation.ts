@@ -17,6 +17,7 @@ import {
 import type { VerovioToolkit } from './toolkit'
 import { readMidi } from './midi'
 import { buildPlayback, namePlayback, quarterBeats } from './playback'
+import { drawn } from './safe-svg'
 
 // Engraving options shared by every page; the app shows title and bar
 // numbers in its own chrome, so Verovio draws no page header or footer.
@@ -314,7 +315,7 @@ export function renderPage(
     tk.redoLayout()
     layouts.set(tk, layout)
   }
-  return tk.renderToSVG(page)
+  return drawn(tk, page)
 }
 
 function viewOptions(tk: VerovioToolkit, layout: Layout, view: PageView, smaller = 1) {
@@ -364,7 +365,7 @@ export function renderPages(
 }
 
 const allPages = (tk: VerovioToolkit) =>
-  Array.from({ length: tk.getPageCount() }, (_, i) => tk.renderToSVG(i + 1))
+  Array.from({ length: tk.getPageCount() }, (_, i) => drawn(tk, i + 1))
 
 /** How many times the sheet's height the tallest page takes. */
 const fullest = (pages: string[], view: PageView) =>
@@ -423,7 +424,7 @@ export function renderFirstPage(tk: VerovioToolkit, file: ArrayBuffer): string {
     tk.select({ measureRange: `1-${FIRST_PAGE_BARS}` })
   tk.setOptions(viewOptions(tk, 'page', PAPER_VIEW))
   tk.redoLayout()
-  const [svg] = fitSheets(tk, PAPER_VIEW, () => [tk.renderToSVG(1)])
+  const [svg] = fitSheets(tk, PAPER_VIEW, () => [drawn(tk, 1)])
   tk.resetOptions()
   layouts.delete(tk)
   return svg!
@@ -545,7 +546,7 @@ export function engrave(
     if (apart !== mei) tk.loadData(apart)
   }
   if (mode === 'line') {
-    const pages = [tk.renderToSVG(1)]
+    const pages = [drawn(tk, 1)]
     return { pages, bars: barPlaces(pages) }
   }
   const count = tk.getPageCount()
@@ -572,7 +573,7 @@ export function engrave(
     }
   }
   const pages = Array.from({ length: count }, (_, i) =>
-    changed(i + 1) ? tk.renderToSVG(i + 1) : null,
+    changed(i + 1) ? drawn(tk, i + 1) : null,
   )
   return { pages, bars: barPlaces(pages, keep?.bars) }
 }
@@ -709,7 +710,7 @@ export function renderThumbnail(
   tk.select({ measureRange: `${bars[0]}-${bars[1]}` })
   tk.redoLayout()
   layouts.delete(tk)
-  return tk.renderToSVG(1)
+  return drawn(tk, 1)
 }
 
 /** SVG of a small MEI snippet (a drill staff, core's drill-staff.ts) on one
@@ -729,7 +730,7 @@ export function renderSnippet(tk: VerovioToolkit, mei: string): string {
   })
   if (!tk.loadData(mei)) throw new Error('Verovio could not read the snippet')
   layouts.delete(tk)
-  return tk.renderToSVG(1)
+  return drawn(tk, 1)
 }
 
 /** A thumbnail or snippet SVG with its view cropped to its staves and a

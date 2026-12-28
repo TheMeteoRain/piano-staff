@@ -25,6 +25,7 @@ export {
 } from './notation'
 export type { Engraver } from './notation'
 export { markAdded } from './mark-added'
+export { drawn } from './safe-svg'
 export type { BarPlaces, Engraving } from '@piano-staff/core'
 export {
   barIndexAt,

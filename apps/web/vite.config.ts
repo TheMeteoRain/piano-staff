@@ -129,6 +129,22 @@ export default defineConfig(({ mode, command }) => {
   // removes them, so no app or site gives them out
   const faro = mode === 'production' && env.VITE_FARO_ACTIVE === 'true'
   if (mode === 'production') plugins.push(privacyPage(faro))
+  // the built page runs only the app's own scripts, whatever a file brings
+  if (command === 'build')
+    plugins.push({
+      name: 'own-scripts-only',
+      transformIndexHtml: () => [
+        {
+          tag: 'meta',
+          attrs: {
+            'http-equiv': 'Content-Security-Policy',
+            content:
+              "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'",
+          },
+          injectTo: 'head-prepend',
+        },
+      ],
+    })
   if (faro) {
     plugins.push(
       faroUploader({

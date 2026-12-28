@@ -15,6 +15,7 @@ import {
   type SnippetHead,
 } from '@piano-staff/core'
 import {
+  drawn,
   engraver,
   loadScore,
   notePositions,
@@ -140,7 +141,7 @@ const score = {
         measureRange: `${first}-${Math.min(first + 2, bars)}`,
       })
       tk.redoLayout()
-      svgs.push(coloured(tk.renderToSVG(1), note, staff))
+      svgs.push(coloured(drawn(tk, 1), note, staff))
     }
     const t1 = performance.now()
     const thumbnails = await Promise.all(svgs.map((s) => toPng(s, width)))
