@@ -47,7 +47,7 @@ import { usePreference } from '@/shared/lib/preferences'
 export type EditorStatus = 'loading' | 'ready' | 'missing' | 'failed'
 /** the save line: nothing unsaved, edits not saved yet, saving them, or
  * the last save failed */
-export type SaveState = 'saved' | 'unsaved' | 'saving' | 'failed'
+export type SaveState = 'saved' | 'unsaved' | 'saving' | 'failed' | 'changed'
 
 // the draft of a new piece not saved yet is kept under this id
 const NEW_DRAFT = 'new'
@@ -332,6 +332,10 @@ export function useEditorSession(screen: () => PageView | undefined = () => unde
     try {
       const last = s.parts[0]!.measures.at(-1)?.attrs.number
       const patch = diffScore(before, s)
+      if (p && !(await isStill(p.id, before))) {
+        saveState.value = 'changed'
+        return false
+      }
       let saving = p
       if (!saving && fresh.value) {
         saving = await scores.add(bytes(fresh.value.xml), {
@@ -361,6 +365,46 @@ export function useEditorSession(screen: () => PageView | undefined = () => unde
     // edits made while it saved stay unsaved
     changed()
     await drafting
+    return true
+  }
+
+  /** Whether the stored score is still `was`: another tab may have saved,
+   * and edits on top of its measures would hide them. */
+  async function isStill(id: string, was: EditScore) {
+    const stored = await scores.get(id)
+    const now = stored && (await savedScore(stored, { scores, exporter }))
+    if (!now || now.parts.length !== was.parts.length) return false
+    // the header may say other names, saved with the piece's details
+    return !diffScore({ ...was, header: now.header }, now).length
+  }
+
+  /** Saves the score as it is now as another piece, which is edited from
+   * then on; the one it was opened from keeps what is stored. Resolves to
+   * whether it did. */
+  async function saveCopy(): Promise<boolean> {
+    const s = score.value
+    const p = piece.value
+    if (!s || !p) return false
+    saveState.value = 'saving'
+    try {
+      const copy = await scores.add(bytes(writeMusicXml(s)), {
+        title: `${p.title} (copy)`,
+        composer: p.composer,
+        bars: s.parts[0]!.measures.at(-1)?.attrs.number ?? p.bars,
+        source: p.source,
+      })
+      await keepDraft((id) => scores.saveDraft(id, undefined))
+      const { arranger } = p
+      piece.value = arranger ? await scores.update(copy.id, { arranger }) : copy
+      saved = s
+      savedAt.value = new Date()
+      saveState.value = 'saved'
+    } catch (error) {
+      console.warn('Could not save the copy', error)
+      saveState.value = 'failed'
+      return false
+    }
+    changed()
     return true
   }
 
@@ -664,6 +708,7 @@ export function useEditorSession(screen: () => PageView | undefined = () => unde
     undo: () => step(edits?.undo()),
     redo: () => step(edits?.redo()),
     save,
+    saveCopy,
     discard,
     restoreDraft,
     saveDetails,

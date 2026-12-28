@@ -1333,8 +1333,20 @@ async function saveAndLeave() {
 /** Ctrl S: a new piece gets its own address once it is in the library. */
 async function saveAndStay() {
   const first = !piece.value
-  if ((await session.save()) && first && piece.value)
-    await router.replace({ name: 'edit-piece', params: { piece: piece.value.id } })
+  if ((await session.save()) && first && piece.value) await ownAddress()
+}
+const ownAddress = () =>
+  router.replace({ name: 'edit-piece', params: { piece: piece.value!.id } })
+
+/** the score was saved in another tab since it was opened here */
+const changedOpen = ref(false)
+watch(saveState, (state) => {
+  if (state === 'changed') changedOpen.value = true
+})
+async function saveCopy() {
+  const saved = await session.saveCopy()
+  changedOpen.value = false
+  if (saved) await ownAddress()
 }
 
 // --- a new piece: the empty page under the New piece dialog
@@ -1635,7 +1647,7 @@ const sheetOpen = computed({
         v-model:zoom="zoom"
         :title="title ?? 'Untitled score'"
         :save-line="saveLine"
-        :save-failed="saveState === 'failed'"
+        :save-failed="saveState === 'failed' || saveState === 'changed'"
         :can-save="canSave && !playingIn"
         :can-open="!!piece && !canSave && !playingIn"
         :saving="saveState === 'saving'"
@@ -1873,6 +1885,24 @@ const sheetOpen = computed({
           label="Save"
           :loading="saveState === 'saving'"
           @press="saveAndLeave"
+        />
+      </template>
+    </Dialog>
+    <Dialog
+      v-model:open="changedOpen"
+      :title="`${title} was changed in another tab`"
+      :width="500"
+    >
+      <p class="text-ink-2">
+        Saving here would undo those changes. Save your version as a separate
+        score, and both are kept.
+      </p>
+      <template #footer>
+        <Button kind="ghost" label="Keep editing" @press="changedOpen = false" />
+        <Button
+          label="Save as a copy"
+          :loading="saveState === 'saving'"
+          @press="saveCopy"
         />
       </template>
     </Dialog>

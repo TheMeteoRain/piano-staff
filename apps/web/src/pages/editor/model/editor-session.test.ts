@@ -17,6 +17,9 @@ import {
 import { adaptersKey, type Adapters } from '@/shared/adapters'
 import { useEditorSession } from './editor-session'
 
+// the page, for hearing when it goes out of sight
+vi.stubGlobal('document', new EventTarget())
+
 // small in-memory stand-ins: the editor only needs these calls
 function store() {
   const pieces = new Map<string, Piece>()

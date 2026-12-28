@@ -203,6 +203,35 @@ test('a save that fails keeps the editor open with the edits, and Save tries aga
   await expect(page).toHaveURL(/\/$/)
 })
 
+test('a score saved in another tab meanwhile is not written over: this one is saved as a copy', async ({
+  page,
+}) => {
+  await openEditor(page)
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  await expect(other.locator('.score-page').first()).toBeVisible()
+  for (const tab of [other, page]) {
+    await tab.keyboard.press('4')
+    await tab.keyboard.press('n')
+    await tab.keyboard.press(tab === page ? 'e' : 'd')
+    await expect(rests(tab)).toHaveCount(1)
+  }
+  await other.getByTestId('save').click()
+  await expect(other).toHaveURL(/\/$/)
+  await other.close()
+
+  await page.getByTestId('save').click()
+  const ask = page.getByRole('dialog', { name: 'short was changed in another tab' })
+  await expect(ask).toBeVisible()
+  await expect(saveLine(page)).toHaveText('Changed elsewhere · not saved')
+  await ask.getByRole('button', { name: 'Save as a copy' }).click()
+  await expect(ask).toBeHidden()
+  await expect(saveLine(page)).toHaveText(/saved at/)
+  await expect(page.getByText('short (copy)').first()).toBeVisible()
+  await page.reload()
+  await expect(rests(page)).toHaveCount(1)
+})
+
 test('phone and portrait tablet top bars', async ({ page }) => {
   await openEditor(page)
   // portrait tablet: no ×, Cancel is the one way out; Listen as an icon, every control 44px

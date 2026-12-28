@@ -11,9 +11,11 @@ const day = (d: Date) =>
 /** "Editing · no changes yet", "… · unsaved changes", "… · saved at 14:32"
  * (after a save in this visit, until the next edit); `lead` is "Editing"
  * or "Transcribed by Maestro 3". A failed save reads "Couldn’t save · try
- * again" on its own. */
+ * again" on its own, one of a score changed elsewhere "Changed elsewhere ·
+ * not saved". */
 export function saveLine(lead: string, state: SaveState, savedAt?: Date) {
   if (state === 'failed') return 'Couldn’t save · try again'
+  if (state === 'changed') return 'Changed elsewhere · not saved'
   const where = {
     saved: savedAt ? `saved at ${clock(savedAt)}` : 'no changes yet',
     unsaved: 'unsaved changes',
