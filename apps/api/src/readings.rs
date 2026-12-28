@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS readings (
 /// its turn comes, but keeps the lines cut out of each it looked at (1.3 MB a
 /// photo): this many fit in its MEMORY_MB beside its work.
 const MOST: i64 = 60;
+/// Photos of one reading, as many as the reader takes (its MAX_PHOTOS).
+const PHOTOS: i64 = 200;
 /// A person's readings on the server, done ones included.
 const PER_PERSON: i64 = 6;
 /// How long a finished score waits for the app.
@@ -477,6 +479,9 @@ impl Readings {
             let name = field.name().unwrap_or_default().to_owned();
             let bytes = field.bytes().await.map_err(broken)?;
             match name.as_str() {
+                "photo" if photos == PHOTOS => {
+                    return Err(fail(StatusCode::BAD_REQUEST, "too_many_photos"));
+                }
                 "photo" => {
                     files.push((photos.to_string(), bytes.into()));
                     photos += 1;
@@ -946,6 +951,18 @@ mod tests {
         assert_eq!(api.status("DELETE", "ada", &id(1), &[]).await, 204);
         assert_eq!(api.status("GET", "ada", &id(1), &[]).await, 404);
         assert!(!api.dir.join(id(1)).exists());
+    }
+
+    #[tokio::test]
+    async fn takes_no_more_photos_than_the_reader() {
+        let (_reader, url) = Reader::start(vec![Act::Say(vec![score()])]).await;
+        let api = Api::open("many", &url, 1 << 20).await;
+        let photos = vec![""; PHOTOS as usize + 1];
+        assert_eq!(api.status("PUT", "ada", &id(1), &photos).await, 400);
+        until(async || !api.dir.join(id(1)).exists()).await;
+        assert_eq!(api.status("GET", "ada", &id(1), &[]).await, 404);
+        assert_eq!(api.status("PUT", "ada", &id(2), &photos[1..]).await, 201);
+        assert_eq!(api.reports("ada", &id(2)).await, [score()]);
     }
 
     #[tokio::test]
