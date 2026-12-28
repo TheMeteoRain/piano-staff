@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs'
-import { expect, test, type Page } from './test'
+import { expect, passUntil, test, type Page } from './test'
 import { expectNoMusicalBars } from './wording'
 import { newPieceBy } from './pieces'
 
@@ -171,6 +171,7 @@ test('Score details: each field waits for Maestro, then is editable, found or no
 }) => {
   // a reader that reads the title and composer on photo 1 while it finds its lines
   await useFakeReader(page, { stepMs: 1000, text: { title: 'Menuet en sol', composer: 'Christian Petzold' } })
+  await page.clock.install()
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await page.getByTestId('photo-input').setInputFiles(await photos(page, 2))
@@ -194,13 +195,13 @@ test('Score details: each field waits for Maestro, then is editable, found or no
 
   // found: the value, with where it was read, and editable
   const title = field('Title')
-  await expect(title).toHaveValue('Menuet en sol', { timeout: 20_000 })
+  await passUntil(page, () => expect(title).toHaveValue('Menuet en sol', { timeout: 100 }))
   await expect(title).toHaveAccessibleDescription('From photo 1 · check the spelling')
   await expect(title).not.toHaveAttribute('readonly')
   await expect(field('Composer')).toHaveValue('Christian Petzold')
   await expect(field('Composer')).toHaveAccessibleDescription('From photo 1')
   // key and time from line 1; line 1 has no metronome mark, so no tempo
-  await expect(field('Key')).toHaveValue('C major', { timeout: 20_000 })
+  await passUntil(page, () => expect(field('Key')).toHaveValue('C major', { timeout: 100 }))
   await expect(field('Key')).toHaveAccessibleDescription('From line 1')
   await expect(field('Time')).toHaveValue('4/4')
   const tempo = field('Tempo')
@@ -219,7 +220,7 @@ test('Score details: each field waits for Maestro, then is editable, found or no
 
   // at Ready the closing line drops its last sentence; Open score takes the title typed
   const ready = page.getByRole('dialog', { name: 'Ready' })
-  await expect(ready).toBeVisible({ timeout: 30_000 })
+  await passUntil(page, () => expect(ready).toBeVisible({ timeout: 100 }))
   await expect(ready).toContainText('Maestro fills in what it can read; anything you type stays as you typed it.')
   await expect(ready).not.toContainText('Maestro keeps transcribing')
   await expect(ready.getByLabel('Title', { exact: true })).toHaveValue('Minuet in G')

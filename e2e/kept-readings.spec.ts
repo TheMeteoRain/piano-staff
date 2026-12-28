@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, passUntil, test, type Page } from './test'
 import { newPieceBy } from './pieces'
 
 // A reading of photos is kept on the device and picked up after a reload
@@ -44,12 +44,15 @@ const current = (page: Page) => reading(page).getByRole('list', { name: 'Steps' 
 /** Starts reading two photos and waits until `lines` lines are finished
  * (Maestro is on the next one). */
 async function readUntil(page: Page, lines: number) {
+  await page.clock.install()
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/')
   await newPieceBy(page, 'import')
   await page.getByTestId('photo-input').setInputFiles(await photos(page, 2))
   await page.getByRole('dialog', { name: '2 photos' }).getByRole('button', { name: 'Transcribe 2 photos' }).click()
-  await expect(current(page)).toContainText(`Line ${lines + 1} of 4`, { timeout: 40_000 })
+  await passUntil(page, () =>
+    expect(current(page)).toContainText(`Line ${lines + 1} of 4`, { timeout: 100 }),
+  )
 }
 
 /** Records every meta the current step shows, to look back at. */
@@ -83,7 +86,9 @@ test('reloaded mid-reading, it carries on by itself from the kept line', async (
   // the steps before are done, with their results
   await expect(reading(page).getByRole('list', { name: 'Steps' })).toContainText('4 lines in 2 photos')
 
-  await expect(page.getByTestId('stage')).toContainText(/^Ready ·/, { timeout: 40_000 })
+  await passUntil(page, () =>
+    expect(page.getByTestId('stage')).toContainText(/^Ready ·/, { timeout: 100 }),
+  )
   // the lines kept were never read again
   const steps = await page.evaluate(() => (window as unknown as { steps: string[] }).steps)
   expect(steps.filter((s) => /Line [12] of 4/.test(s))).toEqual([])
@@ -160,7 +165,9 @@ test('signed out: the card waits for a sign-in, then carries on', async ({ page 
   await expect(card).toContainText('Your photos and 2 lines are kept.')
   await card.getByRole('button', { name: 'Sign in' }).click()
   await expect(reading(page)).toContainText('Maestro went on while the app was closed.', { timeout: 20_000 })
-  await expect(page.getByTestId('stage')).toContainText(/^Ready ·/, { timeout: 40_000 })
+  await passUntil(page, () =>
+    expect(page.getByTestId('stage')).toContainText(/^Ready ·/, { timeout: 100 }),
+  )
 })
 
 test('Stop transcribing asks once when lines are read, then stops and forgets the kept reading', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 import { CoverageReport } from 'monocart-coverage-reports'
 import { e2eCoverage } from './coverage-options'
 
@@ -66,3 +66,11 @@ export async function later(page: Page, ms: number) {
   await page.clock.fastForward(ms)
   await page.waitForTimeout(300)
 }
+
+/** Moves the page's clock on in small jumps until `check` passes. A jump runs
+ * a timer once at most, so nothing that lasts longer than one is skipped. */
+export const passUntil = (page: Page, check: () => Promise<void>) =>
+  expect(async () => {
+    await page.clock.fastForward(300)
+    await check()
+  }).toPass({ timeout: 60_000, intervals: [20] })
