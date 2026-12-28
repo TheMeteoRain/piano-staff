@@ -49,7 +49,7 @@ import {
   type Piece,
 } from '@piano-staff/core'
 import { useAdapters, type PickedPhoto } from '@/shared/adapters'
-import { BottomSheet } from '@/shared/ui/bottom-sheet'
+import { BottomSheet, holdSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { SegmentedControl } from '@/shared/ui/segmented'
@@ -955,6 +955,7 @@ defineExpose({
                 :opacity="leftOut(photo) ? 0.4 : 1"
                 accessible="true"
                 :accessibilityLabel="`Move ${photoName(photo)}`"
+                @touch="holdSheet"
                 @pan="onPan(photo.id, $event)"
               >
                 <Icon

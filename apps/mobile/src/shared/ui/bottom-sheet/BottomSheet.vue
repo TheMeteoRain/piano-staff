@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // A bottom sheet (DESIGN.md, Player Bar and Tools): a modal page with a dim
 // scrim and the sheet at the bottom; its content comes from the default
-// slot. Bind it with `v-model:open`: the scrim and back close it.
+// slot. Bind it with `v-model:open`: the scrim, back and a pull
+// down close it.
 import { useModal } from '../../lib/modal'
 import SheetPage from './SheetPage.vue'
 

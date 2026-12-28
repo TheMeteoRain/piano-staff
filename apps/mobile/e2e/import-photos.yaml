@@ -47,6 +47,13 @@ appId: fi.akash.piano.mobile
     timeout: 30000
 - takeScreenshot: photos-arrange
 
+# dragging a page by its handle moves the page, not the sheet around it
+- swipe:
+    from: 'Move .*'
+    direction: DOWN
+    duration: 600
+- assertVisible: '2 lines detected'
+
 # closed, the next Import shows the page again
 - back
 - extendedWaitUntil:

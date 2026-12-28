@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The modal page a BottomSheet opens: a scrim over the screen and the sheet
 // at the bottom (card, 12pt top corners, grab handle, Raised shadow). A tap
-// on the scrim closes it.
+// on the scrim or a pull down closes it. A sheet too
+// tall for the screen ends below the status bar; a ScrollView in it scrolls.
 import { getCurrentInstance, watch } from 'nativescript-vue'
 import { fillModalPage, type ModalState } from '../../lib/modal'
 
@@ -29,11 +30,16 @@ const Content = () => props.state.content()
         accessibilityLabel="Close"
         @tap="closeModal"
       />
-      <StackLayout row="1" class="sheet" androidOverflowEdge="all-but-bottom">
+      <SheetView
+        row="1"
+        class="sheet"
+        androidOverflowEdge="all-but-bottom"
+        @pulledAway="closeModal"
+      >
         <StackLayout class="sheet-grab" />
         <Label v-if="state.title" :text="state.title" class="sheet-title" />
         <Content />
-      </StackLayout>
+      </SheetView>
     </GridLayout>
   </Page>
 </template>

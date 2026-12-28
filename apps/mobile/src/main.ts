@@ -5,9 +5,12 @@ import { AWebView } from '@nativescript-community/ui-webview'
 import App from './app/App.vue'
 import { adapters } from './app/adapters'
 import { adaptersKey } from './shared/adapters'
+import { SheetView } from './shared/ui/bottom-sheet'
 
 // the WebView notation surfaces render in (ARCHITECTURE.md, Notation)
 registerElement('AWebView', () => AWebView)
+// the sheet of a BottomSheet, which a pull down closes
+registerElement('SheetView', () => SheetView)
 
 // provided on the app, so pages opened by navigation and modals get them too
 createApp(App).provide(adaptersKey, adapters).start()
