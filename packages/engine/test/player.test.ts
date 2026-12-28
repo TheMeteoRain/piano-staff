@@ -59,12 +59,20 @@ const node = () => ({
 class FakeAudioContext {
   baseLatency = 0
   outputLatency = 0
+  static made: FakeAudioContext[] = []
   sampleRate = 8000
   destination = node()
+  state = 'running'
+  /** the clock's reading once it stands still */
+  stands?: number
+  constructor() {
+    FakeAudioContext.made.push(this)
+  }
   get currentTime() {
-    return Date.now() / 1000
+    return this.stands ?? Date.now() / 1000
   }
   resume = async () => {}
+  close = async () => {}
   createGain = node
   createBufferSource = node
   createBiquadFilter = node
@@ -86,10 +94,41 @@ describe('smplrPlayer', () => {
     clicks.length = 0
     vi.useFakeTimers()
     vi.stubGlobal('AudioContext', FakeAudioContext)
+    vi.stubGlobal('OfflineAudioContext', FakeAudioContext)
   })
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+
+  // Safari stops a context for good after a long time in the background
+  it.each([
+    ['is interrupted', { state: 'interrupted' }],
+    ['says it runs but stands still', {}],
+  ])('plays on a new context when the old one %s', async (_, how) => {
+    const player = smplrPlayer(`/${_}`, answer)
+    FakeAudioContext.made = []
+    await player.load(score)
+    const [old] = FakeAudioContext.made
+    player.play(0)
+    await vi.advanceTimersByTimeAsync(300)
+    player.pause()
+    Object.assign(old!, how, { stands: old!.currentTime })
+    // a first press on one that stands still can't tell yet
+    if (!how.state) {
+      player.play(0)
+      await vi.advanceTimersByTimeAsync(1500)
+      player.pause()
+    }
+    struck.length = 0
+    player.play(0)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(player.playing()).toBe(true)
+    expect(player.position()).toBeGreaterThan(300)
+    expect(struck.map((s) => s.note)).toEqual([60])
+    smplrNoteSound(`/${_}`, answer).play([72])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(struck.map((s) => s.note)).toEqual([60, 72])
   })
 
   const nearTheEnd = async () => {
@@ -355,6 +394,7 @@ describe('the samples a screen needs', () => {
 
   it("is only the drill's range at its velocity", async () => {
     vi.stubGlobal('AudioContext', FakeAudioContext)
+    vi.stubGlobal('OfflineAudioContext', FakeAudioContext)
     const urls: string[] = []
     const sounds = drillItems('notes-treble').map((item) =>
       itemPitches('notes-treble', item),
@@ -382,6 +422,7 @@ describe('two pieces loaded one after the other', () => {
     struck.length = 0
     vi.useFakeTimers()
     vi.stubGlobal('AudioContext', FakeAudioContext)
+    vi.stubGlobal('OfflineAudioContext', FakeAudioContext)
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -395,7 +436,8 @@ describe('two pieces loaded one after the other', () => {
     const fresh = await import('../src/player')
     const player = fresh.smplrPlayer('/late', async (url) => {
       // only the first piece's one sample is slow
-      if (fileOf(url).includes('C6')) await new Promise<void>((r) => held.push(r))
+      if (fileOf(url).includes('C6'))
+        await new Promise<void>((r) => held.push(r))
       return answer()
     })
     const slow = player.load({

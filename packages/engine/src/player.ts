@@ -208,15 +208,21 @@ function makePiano(
   sampleUrl: string,
   load: (url: string) => Promise<Response>,
 ) {
-  const context = new AudioContext()
   let commit!: (
     preset: SmplrPreset,
     buffers: Map<string, AudioBuffer>,
   ) => Promise<void>
-  const piano = Instrument<object>((_context, _options, smplr) => {
-    commit = (preset, buffers) =>
-      smplr.loadInstrument(preset, { buffers, notesToLoad: undefined })
-  })(context)
+  const open = () => {
+    const context = new AudioContext()
+    const piano = Instrument<object>((_context, _options, smplr) => {
+      commit = (preset, buffers) =>
+        smplr.loadInstrument(preset, { buffers, notesToLoad: undefined })
+    })(context)
+    return { context, piano }
+  }
+  let output = open()
+  // decodes without the speakers, so also while Safari has stopped them
+  const decoder = new OfflineAudioContext(1, 1, output.context.sampleRate)
   // SplendidGrandPiano's own preset and defaults
   const full = pianoToPreset({
     baseUrl: sampleUrl,
@@ -242,7 +248,7 @@ function makePiano(
       },
       urgent,
     )
-      .then((data) => context.decodeAudioData(data))
+      .then((data) => decoder.decodeAudioData(data))
       .then((buffer) => void buffers.set(name, buffer))
       .catch((error: unknown) => {
         // the key stays silent; a later request tries again
@@ -314,7 +320,27 @@ function makePiano(
     await settled()
     loadRest()
   }
-  return { context, piano, has, need }
+  // where the clock stood at the last wake, once it has started
+  let last: { time: number; at: number } | undefined
+  /** The context and piano to play on, started; call it from a user gesture.
+   * After a long time in the background Safari can stop a context for good:
+   * resume() does nothing. One that ran and stands still is replaced. */
+  const wake = () => {
+    const { context } = output
+    const now = performance.now()
+    const stopped = context.currentTime > 0 && context.state !== 'running'
+    const stuck =
+      last && now - last.at > 1000 && context.currentTime === last.time
+    if (stopped || stuck) {
+      void context.close().catch(() => {})
+      output = open()
+      if (playable.size) refresh()
+    }
+    void output.context.resume()
+    last = { time: output.context.currentTime, at: now }
+    return output
+  }
+  return { output: () => output, wake, has, need }
 }
 
 /**
@@ -326,8 +352,8 @@ export function smplrPlayer(
   sampleUrl: string,
   load: (url: string) => Promise<Response> = (url) => fetch(url),
 ): Player {
+  let shared: ReturnType<typeof sharedPiano> | undefined
   let context: AudioContext | undefined
-  let piano: ReturnType<typeof sharedPiano>['piano'] | undefined
   let seq: ReturnType<typeof Sequencer> | undefined
   // builds the loaded piece's sequencer for a new run
   let fresh = () => {}
@@ -360,6 +386,15 @@ export function smplrPlayer(
   const dropCountIn = () => {
     counting?.disconnect()
     counting = undefined
+  }
+
+  /** Starts the sound; the sequencer goes on to a new context if it had to
+   * be replaced. */
+  const wake = () => {
+    if (!seq || shared!.wake().context === context) return
+    seq.stop()
+    latency = undefined
+    fresh()
   }
 
   const ticksNow = () => {
@@ -494,18 +529,18 @@ export function smplrPlayer(
   return {
     async load(score: PlaybackScore) {
       const mine = ++loads
-      const shared = sharedPiano(sampleUrl, load)
-      ;({ context, piano } = shared)
+      shared = sharedPiano(sampleUrl, load)
       // ready once every sample the piece strikes is decoded
       await shared.need(score.notes)
       if (mine !== loads) return
       seq?.stop()
-      const ctx = context
-      const instrument = piano
       // smplr's Sequencer times the piece's end with a timer that stopping,
       // pausing or seeking never clears, so each run gets its own sequencer
       // and a stale timer only stops the run it belonged to
+      const { output } = shared
       fresh = () => {
+        const { context: ctx, piano: instrument } = output()
+        context = ctx
         const s = Sequencer(ctx, { bpm: BASE_BPM * tempo, ppq: PPQ })
         const passes: Set<unknown>[] = []
         // a note without an id goes by its place in its track
@@ -550,8 +585,8 @@ export function smplrPlayer(
       pausedAt = 0
     },
     play(fromMs?: number) {
-      if (!seq || !context) return
-      void context.resume()
+      if (!seq) return
+      wake()
       dropCountIn()
       if (fromMs !== undefined) pausedAt = fromMs
       if (seq.state === 'paused') seq.stop()
@@ -601,8 +636,8 @@ export function smplrPlayer(
       if (counting) counting.gain.value = clicks === 'off' ? 0 : 1
     },
     countIn(beats: number, beatMs: number, sinceMs = 0) {
+      wake()
       if (!context) return
-      void context.resume()
       dropCountIn()
       counting = context.createGain()
       counting.gain.value = metronome === 'off' ? 0 : 1
@@ -654,13 +689,19 @@ export function smplrNoteSound(
     load: (sounds) =>
       sharedPiano(sampleUrl, load).need(sounds?.flatMap(strikes) ?? anyKey),
     play(pitches) {
-      const { context, piano, has, need } = sharedPiano(sampleUrl, load)
-      void context.resume()
+      const { output, wake, has, need } = sharedPiano(sampleUrl, load)
+      const before = output().context
+      const { context } = wake()
       const strike = () => {
         for (const note of pitches)
-          piano.start({ note, velocity: velocity(pitches), duration: 1.8 })
+          output().piano.start({
+            note,
+            velocity: velocity(pitches),
+            duration: 1.8,
+          })
       }
-      if (has(strikes(pitches))) strike()
+      // a piano on a new context is handed its samples first
+      if (context === before && has(strikes(pitches))) strike()
       else void need(strikes(pitches)).then(strike)
     },
   }
