@@ -30,6 +30,7 @@ export function fakeScoreSurface(score: LoadedScore): FakeScoreSurface {
     setMarks: (next) => void (marks = next),
     close: () => player.stop(),
     follow: () => undefined,
+    setPlacing: () => {},
     get options() {
       return options
     },

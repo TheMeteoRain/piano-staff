@@ -1,5 +1,6 @@
 // Listening to the start of a score from the list, as on the web: about ten
 // seconds, one score at a time.
+import { Application } from '@nativescript/core'
 import { computed, onScopeDispose, ref } from 'nativescript-vue'
 import type { Piece } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
@@ -59,7 +60,11 @@ export function useListen() {
     }
   }
 
-  onScopeDispose(stop)
+  Application.on(Application.suspendEvent, stop)
+  onScopeDispose(() => {
+    Application.off(Application.suspendEvent, stop)
+    stop()
+  })
   return {
     now: computed(() => now.value),
     loading: computed(() => loading.value),

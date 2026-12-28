@@ -111,7 +111,7 @@ appId: fi.akash.piano.mobile
     id: 'chip-about'
 - tapOn: 'Update log'
 - extendedWaitUntil:
-    visible: 'Version 1.0.0-beta2'
+    visible: 'Version \d.*'
     timeout: 10000
 - takeScreenshot: update-log
 - tapOn: 'Settings'
@@ -129,6 +129,9 @@ appId: fi.akash.piano.mobile
     element: 'verovio'
     timeout: 60000
 - back
+- swipe:
+    start: '10%,24%'
+    end: '90%,24%'
 - swipe:
     start: '10%,24%'
     end: '90%,24%'

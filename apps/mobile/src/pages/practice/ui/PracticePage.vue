@@ -294,13 +294,25 @@ const LAYOUTS = [
 
 // where the playhead is while the learner has scrolled away from it
 const side = ref('following')
-const followChip = computed(
-  () => side.value !== 'following' && state.playing && view.value === 'sheet',
-)
 const chipSide = computed(() =>
   ['up', 'down', 'left', 'right'].includes(side.value)
     ? (side.value as 'up' | 'down' | 'left' | 'right')
     : undefined,
+)
+// Place playhead: the next tap on the music puts the playhead there, which
+// follows it again
+const placing = ref(false)
+watch(placing, (on) => surface.setPlacing(on))
+watch([side, view], ([now], [was]) => {
+  if (now === 'following' || now === was) placing.value = false
+})
+// with the music stopped, only once the playhead is out of view
+const followChip = computed(
+  () =>
+    (state.playing
+      ? side.value !== 'following'
+      : !!chipSide.value || placing.value) &&
+    view.value === 'sheet',
 )
 // scrolling the music away from the playhead is a sign of the learner: the
 // controls show, with the chip above them
@@ -620,6 +632,7 @@ onBeforeUnmount(leave)
       <StackLayout row="2" class="practice-above" verticalAlignment="bottom">
         <FollowChip
           v-if="shown && followChip"
+          v-model:placing="placing"
           :side="chipSide"
           horizontalAlignment="right"
           class="practice-follow"
@@ -691,6 +704,7 @@ onBeforeUnmount(leave)
       >
         <FollowChip
           v-if="followChip"
+          v-model:placing="placing"
           :side="chipSide"
           horizontalAlignment="right"
           class="practice-follow"

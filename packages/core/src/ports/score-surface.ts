@@ -60,6 +60,8 @@ export interface ScoreSurface {
   /** Follows the playhead again after the learner scrolled the score away
    * from it. */
   follow(): void
+  /** Whether the next tap puts the playhead on its measure ('seek-bar'). */
+  setPlacing(on: boolean): void
   /** Stops the player and takes the score away, for the next one. */
   close(): void
   /** The player that plays this score inside the surface. */

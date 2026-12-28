@@ -140,6 +140,8 @@ export function webViewScoreSurface(): ScoreSurface & {
     setMarks: (marks) =>
       void view.call('practice.marks', marks).catch(() => undefined),
     follow: () => void view.call('practice.follow').catch(() => undefined),
+    setPlacing: (on) =>
+      void view.call('practice.placing', on).catch(() => undefined),
     close() {
       anchor(0)
       playing = false

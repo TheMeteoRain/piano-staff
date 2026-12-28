@@ -33,6 +33,7 @@ import { ScreenTitle } from '@/shared/ui/screen-title'
               <Label
                 col="0"
                 text="•"
+                verticalAlignment="top"
                 accessibilityHidden="true"
                 class="updates-change"
               />

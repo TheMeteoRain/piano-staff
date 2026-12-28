@@ -1,0 +1,76 @@
+# Practice away from the playhead: Place playhead puts it on the measure
+# tapped next, and the music stops when the app goes to the background.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      controls: 30
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn:
+    text: 'Import'
+    retryTapIfNoChange: true
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/pick-download.yaml
+    env:
+      FILE: 'brahms-op19-2-scheiden-und-meiden.mxl'
+- extendedWaitUntil:
+    visible: 'Add to library'
+    timeout: 30000
+- tapOn: 'Add to library'
+- extendedWaitUntil:
+    visible: 'Scheiden und Meiden'
+    timeout: 30000
+
+# open it: the sheet, its first bar and the player bar
+- tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Measure 1 of 23'
+    timeout: 60000
+- assertVisible: 'Previous measure'
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 60000
+
+# scrolled away with the music stopped, both chips show
+- swipe:
+    start: '50%,55%'
+    end: '50%,15%'
+    duration: 300
+- swipe:
+    start: '50%,55%'
+    end: '50%,15%'
+    duration: 300
+- extendedWaitUntil:
+    visible: 'Place playhead'
+    timeout: 10000
+- assertVisible: 'Follow playhead'
+- tapOn: 'Place playhead'
+- assertVisible: 'Tap a measure'
+- tapOn: 'Cancel'
+- assertVisible: 'Follow playhead'
+- tapOn: 'Place playhead'
+- assertVisible: 'Tap a measure'
+- tapOn:
+    point: '50%,35%'
+- extendedWaitUntil:
+    notVisible: 'Tap a measure'
+    timeout: 10000
+- assertNotVisible: 'Measure 1 of 23'
+- takeScreenshot: placed
+
+# in the background the music stops, and stays stopped
+- tapOn: 'Play'
+- extendedWaitUntil:
+    notVisible: 'Previous measure'
+    timeout: 45000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Play'
+    timeout: 15000

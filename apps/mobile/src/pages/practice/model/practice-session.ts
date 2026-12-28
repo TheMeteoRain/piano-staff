@@ -271,8 +271,12 @@ export function usePracticeSession(openedFrom?: string) {
     playTapped = 0
   }
 
-  // the system may end an app in the background without another word
-  const onSuspend = () => void save()
+  // out of sight the music stops where it is; and the system may end an app
+  // in the background without another word
+  const onSuspend = () => {
+    if (state.playing) session.value?.pause()
+    void save()
+  }
   Application.on(Application.suspendEvent, onSuspend)
 
   onUnmounted(() => {

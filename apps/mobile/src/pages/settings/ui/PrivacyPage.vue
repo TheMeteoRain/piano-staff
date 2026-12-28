@@ -57,6 +57,7 @@ const sections = privacySections(false)
                   <Label
                     col="0"
                     text="•"
+                    verticalAlignment="top"
                     accessibilityHidden="true"
                     class="privacy-text"
                   />

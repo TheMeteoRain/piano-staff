@@ -29,9 +29,10 @@ watch(wanted, () => (lastNote.value = ''))
     <Label text="MIDI keyboard" class="group-title" />
     <StackLayout class="group">
       <SettingsRow v-if="row('use-midi')" :row="row('use-midi')!">
+        <Label v-if="!supported" text="Not supported" class="row-value" />
         <Switch
-          :model-value="supported && wanted"
-          :disabled="!supported"
+          v-else
+          :model-value="wanted"
           accessibilityLabel="Use a MIDI keyboard"
           testID="use-midi"
           @update:model-value="wanted = $event"

@@ -13,6 +13,7 @@ export const GLYPHS = {
   'chevron-left': '\u{e06e}',
   'chevron-up': '\u{e070}',
   'locate-fixed': '\u{e1db}',
+  pointer: '\u{e1e8}',
   x: '\u{e1b2}',
   play: '\u{e13c}',
   pause: '\u{e12e}',

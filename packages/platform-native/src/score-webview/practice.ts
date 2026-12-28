@@ -46,6 +46,8 @@ declare global {
 const WAIT_GAP_PX = 12
 // the readout beside a dragged playhead, and the loop's label, start this far
 // from their line
+// narrower, the app shows its phone layout
+const PHONE_WIDTH = 700
 const HINT_GAP = 40
 const LABEL_GAP = 20
 // how much of the cross's touch area stands clear after the label
@@ -77,6 +79,8 @@ export function practiceSheet(engrave: Promise<Engraver>) {
   }
   let geometry: SheetGeometry | undefined
   let follow = true
+  // the next tap puts the playhead on its measure
+  let placing = false
   // what the app was last told about following
   let side = 'following'
   const tell = (next: string) => {
@@ -266,7 +270,14 @@ export function practiceSheet(engrave: Promise<Engraver>) {
       )
       return
     }
-    // the playhead stays centred until the music's start or end shows
+    // the playhead stays centred until the music's start or end shows; on a
+    // phone held upright its line rests a third down the music the controls
+    // leave free, so the next line shows above them
+    const free = innerHeight - options.top - options.bottom
+    const rest =
+      innerWidth < PHONE_WIDTH
+        ? options.top + Math.max(at.h / 2, free / 3)
+        : innerHeight / 2
     if (options.layout === 'continuous') {
       const left = Math.max(0, x - innerWidth / 2)
       if (player.playing()) view.scrollLeft = left
@@ -278,7 +289,7 @@ export function practiceSheet(engrave: Promise<Engraver>) {
     // edge
     const top = Math.min(
       view.scrollHeight - innerHeight,
-      Math.max(0, at.y + at.h / 2 + sheet.offsetTop - innerHeight / 2),
+      Math.max(0, at.y + at.h / 2 + sheet.offsetTop - rest),
     )
     const under =
       aim && Math.abs(view.scrollLeft - aim.left) > 1 ? aim.left : undefined
@@ -322,6 +333,7 @@ export function practiceSheet(engrave: Promise<Engraver>) {
     positionMs: () => player.position(),
     seek: (timeMs) => player.seek(timeMs),
     continuous: () => options?.layout === 'continuous',
+    placing: () => placing,
     show(view) {
       const drawn = gesture
       gesture = view
@@ -433,12 +445,15 @@ export function practiceSheet(engrave: Promise<Engraver>) {
       gesture = {}
       aim = undefined
       follow = true
+      placing = false
       side = 'following'
       sheet.replaceChildren()
       scrollTo(0, 0)
     },
     /** Follows the playhead again after the learner scrolled away. */
     follow: startFollowing,
+    /** Whether the next tap puts the playhead on its measure. */
+    placing: (on: boolean) => void (placing = on),
   }
 
   const playerApi = {

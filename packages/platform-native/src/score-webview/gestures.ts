@@ -2,7 +2,7 @@
 // gestures), on touch, as the web app's ScoreSheet has them: the playhead and
 // the loop's two ends are handles, dragged to move them (the playhead
 // snapping to notes, a loop end to measures); a double tap jumps to a
-// measure's start; a long press on a measure catches it, and dragging on
+// measure's start, as one tap does while the app asks for a place; a long press on a measure catches it, and dragging on
 // draws a loop over whole measures; any other drag scrolls. A loop dragged
 // back into the measure it started in, or an end dragged past the other one,
 // drops the loop. The app is told what was done and does it (SheetGesture).
@@ -61,6 +61,8 @@ export function sheetGestures(
     loop(): LoopBars | null
     positionMs(): number
     continuous(): boolean
+    /** the next tap puts the playhead on its measure */
+    placing(): boolean
     /** draws what the gesture shows */
     show(view: GestureView): void
     seek(timeMs: number): void
@@ -134,6 +136,7 @@ export function sheetGestures(
     if (bar === undefined) return
     const { clientX: x, clientY: y } = e
     gesture = { kind: 'press', x, y, bar, drawing: false, left: false }
+    if (music.placing()) return
     longPress = setTimeout(() => {
       if (gesture?.kind !== 'press') return
       gesture.drawing = true
@@ -219,8 +222,7 @@ export function sheetGestures(
       music.tell({ kind: 'loop', loop: draft === 'none' ? null : draft })
     if (g.kind === 'press' && g.drawing)
       music.tell({ kind: 'drawing', label: null })
-    swallow =
-      g.kind === 'press' ? g.drawing : g.kind === 'loop-end' || g.moved
+    swallow = g.kind === 'press' ? g.drawing : g.kind === 'loop-end' || g.moved
     return g
   }
 
@@ -228,10 +230,13 @@ export function sheetGestures(
     const g = end(true)
     if (g?.kind !== 'press' || g.drawing) return
     if (
-      lastTap &&
-      e.timeStamp - lastTap.at < DOUBLE_TAP_MS &&
-      Math.hypot(g.x - lastTap.x, g.y - lastTap.y) < DOUBLE_TAP_PX
+      music.placing() ||
+      (lastTap &&
+        e.timeStamp - lastTap.at < DOUBLE_TAP_MS &&
+        Math.hypot(g.x - lastTap.x, g.y - lastTap.y) < DOUBLE_TAP_PX)
     ) {
+      // it hides no controls
+      if (music.placing()) swallow = true
       music.tell({ kind: 'seek-bar', bar: g.bar })
       lastTap = undefined
     } else lastTap = { at: e.timeStamp, x: g.x, y: g.y }
@@ -246,8 +251,7 @@ export function sheetGestures(
   return {
     /** a gesture is moving something on the sheet: the page neither follows
      * the playhead nor takes the finger for a scroll */
-    busy: () =>
-      !!gesture && (gesture.kind !== 'press' || gesture.drawing),
+    busy: () => !!gesture && (gesture.kind !== 'press' || gesture.drawing),
     /** whether the click that ends a touch is a tap on the music */
     tapped: () => !swallow,
   }
