@@ -316,6 +316,9 @@ jobs:
           printf '%s\n' "$PASSWORD" | apps/mobile/play.sh \
             "$RUNNER_TEMP/android.keystore" android-musical-sight musical-sight.aab
         env:
+          # NativeScript's own check also wants the emulator, which GitHub's
+          # machines don't have and a build doesn't need
+          NS_SKIP_ENV_CHECK: true
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 
