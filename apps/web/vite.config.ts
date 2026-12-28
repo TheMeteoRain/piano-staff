@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
+import { realpathSync } from 'node:fs'
 import { defineConfig, loadEnv, PluginOption } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import basicSsl from '@vitejs/plugin-basic-ssl'
@@ -167,6 +168,22 @@ export default defineConfig(({ mode, command }) => {
           fileURLToPath(new URL('../../data/shared/', import.meta.url)),
         ),
       )
+    },
+  })
+
+  // the page preloads its font from where the dev server's styles fetch it: the
+  // file pnpm links to. A build gives both the same address by itself.
+  plugins.push({
+    name: 'font-preload-address',
+    apply: 'serve',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) =>
+        html.replace(
+          /href="\/(node_modules\/@fontsource-variable\/[^"]+)"/,
+          (_, file: string) =>
+            `href="/@fs${realpathSync(fileURLToPath(new URL(file, import.meta.url)))}"`,
+        ),
     },
   })
 

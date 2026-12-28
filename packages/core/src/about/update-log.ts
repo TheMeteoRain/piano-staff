@@ -6,6 +6,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
     version: '1.0.0-beta5',
     changes: [
       'Importing a PDF works on the web again.',
+      'Maestro keeps the C and ¢ time signatures as printed, and no longer ties notes that aren’t next to each other.',
       'Import says how many photos or pages fit in one go, and what to do when there are too many.',
       'With page breaks or two pages, and in print, full pages no longer run over the edge of the paper.',
       'Scores for four or more players are drawn with a bracket, and bar lines that stop at each staff.',
