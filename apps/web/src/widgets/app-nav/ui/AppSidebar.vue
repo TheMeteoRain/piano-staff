@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Sidebar from a "rail" wide shell: the 72px icon rail, then from "sidebar"
-// width the full 224px sidebar, with the app's name beside its mark
+// width the full 224px sidebar, with the app's name beside its mark,
+// which lead to the Library
 // (DESIGN.md, Navigation). The sidebar shows
 // how many pieces the library holds, read again on every navigation and
 // import, and how many collections there are. The starred collections list
@@ -9,7 +10,7 @@
 // steps back. As a `drawer` (AppTopBar) it is the full sidebar at any
 // width, on an opaque ground so the page never shows through.
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { initials, starredCollections } from '@piano-staff/core'
 import { useCollections } from '@/features/collections'
 import { usePhotoJob } from '@/features/import-score'
@@ -68,13 +69,17 @@ const reading = computed(() =>
     "
     class="relative z-10 w-[72px] shrink-0 flex-col items-center border-r border-hair px-3 pt-6 pb-6 full-side:w-[224px] full-side:items-stretch full-side:px-3.5 full-side:pb-5"
   >
-    <div class="mb-[26px] flex items-center gap-2.5 full-side:mx-[9px]">
+    <RouterLink
+      to="/"
+      aria-label="Musical Sight"
+      class="relative mb-[26px] flex w-fit items-center gap-2.5 rounded-control after:absolute after:-inset-1.5 full-side:mx-[9px]"
+    >
       <BrandMark />
       <span
         class="hidden font-bold tracking-[-0.01em] whitespace-nowrap text-ink full-side:inline"
         >Musical Sight</span
       >
-    </div>
+    </RouterLink>
     <nav aria-label="Main" class="flex flex-col gap-0.5">
       <NavLink
         v-for="item in MAIN_ITEMS"

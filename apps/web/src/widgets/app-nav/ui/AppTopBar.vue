@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The top bar in a narrow window that isn't a phone: a menu button and the
-// app mark with its name. The button opens the full sidebar as a drawer from the left,
+// app mark with its name, which lead to the Library. The button opens the full sidebar as a drawer from the left,
 // over the scrim. Escape, the scrim or following one of its links closes it,
 // and focus goes back to the button. A dot on the button says photos are
 // being transcribed, as the Library's icon does in the sidebar, or that an
@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from 'reka-ui'
+import { RouterLink } from 'vue-router'
 import { usePhotoJob } from '@/features/import-score'
 import { useAppUpdate } from '@/shared/lib/app-updates'
 import { BrandMark } from '@/shared/ui/brand-mark'
@@ -63,9 +64,15 @@ function onClick(e: MouseEvent) {
         </DialogContent>
       </DialogPortal>
     </DialogRoot>
-    <BrandMark class="size-[26px]! rounded-sm! [&>svg]:h-4" />
-    <span class="ml-1 text-body font-bold tracking-[-0.01em] text-ink"
-      >Musical Sight</span
+    <RouterLink
+      to="/"
+      aria-label="Musical Sight"
+      class="flex h-10 items-center gap-2.5 rounded-control pr-2 pointer-coarse:h-11"
     >
+      <BrandMark class="size-[26px]! rounded-sm! [&>svg]:h-4" />
+      <span class="text-body font-bold tracking-[-0.01em] text-ink"
+        >Musical Sight</span
+      >
+    </RouterLink>
   </header>
 </template>

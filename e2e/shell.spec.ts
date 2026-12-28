@@ -83,6 +83,18 @@ for (const [width, height] of [
   })
 }
 
+for (const [width, height] of [
+  [1180, 820],
+  [834, 1194],
+]) {
+  test(`${width} wide: the logo opens the Library`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/exercises')
+    await page.getByRole('link', { name: 'Musical Sight', exact: true }).click()
+    await expect(page).toHaveURL('/')
+  })
+}
+
 test('the Developer page lists the developer pages', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 })
   await page.goto('/dev')

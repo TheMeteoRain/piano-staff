@@ -177,3 +177,16 @@ test('Practice opens its tools and More as popovers', async ({ page }) => {
   await expect(more.getByRole('button', { name: /^Move to\s*Backlog/ })).toBeVisible()
   await expect(page.getByTestId('tool-tempo')).toContainText('240')
 })
+
+test('the logo opens the Library from the top bar and the drawer', async ({ page }) => {
+  const logo = { name: 'Musical Sight', exact: true }
+  await page.goto('/exercises')
+  await page.getByRole('link', logo).click()
+  await expect(page).toHaveURL('/')
+
+  await page.goto('/exercises')
+  await menuButton(page).click()
+  await drawer(page).getByRole('link', logo).click()
+  await expect(page).toHaveURL('/')
+  await expect(drawer(page)).toHaveCount(0)
+})
