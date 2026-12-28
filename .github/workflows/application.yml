@@ -15,6 +15,7 @@ env:
 jobs:
   install:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/mise-setup
@@ -27,6 +28,7 @@ jobs:
   build:
     needs: install
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,6 +55,7 @@ jobs:
   lint:
     needs: install
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/mise-setup
@@ -81,6 +84,7 @@ jobs:
   test:
     needs: install
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -109,6 +113,7 @@ jobs:
     name: e2e (${{ matrix.browser }} ${{ matrix.part }})
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -136,7 +141,7 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
       # the browser only when it isn't saved, and the system libraries it needs
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: bash scripts/ci-browser.sh ${{ matrix.browser }}
 
       - name: pnpm test:e2e
         run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.part }}
@@ -156,6 +161,7 @@ jobs:
   # (pictures and traces of what failed) to download
   e2e-report:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: e2e
     if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     steps:
