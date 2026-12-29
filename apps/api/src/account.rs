@@ -646,8 +646,7 @@ async fn arrive_app(
     let from = format!("vendor {}", address(&headers));
     let keys = [(from.as_str(), STEPS_PER_ADDRESS)];
     accounts.tries.take(&keys, Instant::now()).map_err(wait)?;
-    let session = accounts
-        .exchange(&form.secret, &form.code)
+    let session = exchange_once(&app, &form.secret, &form.code)
         .await?
         .ok_or_else(not_signed_in)?;
     let person = accounts.who(&session).await?;
@@ -794,7 +793,7 @@ async fn returned(
     if let Some(to) = app_at {
         return back_to_app(to, &in_query(&[("code", &code)]));
     }
-    match accounts.exchange(left_with, &code).await {
+    match exchange_once(&app, left_with, &code).await {
         Ok(Some(session)) => go(
             "/profile?signed-in",
             [
@@ -804,6 +803,18 @@ async fn returned(
         ),
         _ => back("failed"),
     }
+}
+
+/// The session for the two codes, which work this one time.
+async fn exchange_once(app: &App, left_with: &str, code: &str) -> Result<Option<String>, Failure> {
+    let session = app.accounts.exchange(left_with, code).await?;
+    if session.is_some() {
+        // the person is in either way; the codes go after a day (People::tidy)
+        if let Err(error) = app.people.use_up(left_with).await {
+            trace::log(format!("sign-in codes not used up: {error}"));
+        }
+    }
+    Ok(session)
 }
 
 /// `pairs` as a link's query.
@@ -1140,6 +1151,24 @@ mod tests {
     async fn api() -> Router {
         let accounts = Accounts::new(&kratos().await, KEY, true).offering("google", true);
         routes().with_state(app_with(accounts, None).await)
+    }
+
+    #[tokio::test]
+    async fn the_codes_of_a_sign_in_work_once() {
+        let accounts = Accounts::new(&kratos().await, KEY, true).offering("google", true);
+        let app = app_with(accounts, None).await;
+        let kept = "INSERT INTO session_token_exchanges (init_code) VALUES ('init1'), ('other')";
+        app.people.execute(kept).await;
+        let api = routes().with_state(app.clone());
+        let head = ("x-real-ip", "1.1.1.1");
+        for (secret, says) in [("no", StatusCode::UNAUTHORIZED), ("init1", StatusCode::OK)] {
+            let body = json!({ "secret": secret, "code": "back1" });
+            let answer = ask(&api, "/v1/account/app/arrive", head, body).await;
+            assert_eq!(answer.0, says);
+        }
+        let left = "DELETE FROM session_token_exchanges WHERE init_code = ";
+        assert_eq!(app.people.execute(&format!("{left}'init1'")).await, 0);
+        assert_eq!(app.people.execute(&format!("{left}'other'")).await, 1);
     }
 
     async fn ask(

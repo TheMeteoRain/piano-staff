@@ -56,6 +56,19 @@ impl People {
         Ok(changed > 0)
     }
 
+    /// Makes a sign-in's codes useless once they were exchanged: Kratos would
+    /// take them again, and they are in the address it was asked at, which
+    /// traces record.
+    pub async fn use_up(&self, init_code: &str) -> Result<(), Error> {
+        let db = self.0.connect()?;
+        db.execute(
+            "DELETE FROM session_token_exchanges WHERE init_code = ?1",
+            params![init_code],
+        )
+        .await?;
+        Ok(())
+    }
+
     /// Removes the forms and mails older than a day.
     pub async fn tidy(&self) -> Result<(), Error> {
         let db = self.0.connect()?;
@@ -66,6 +79,12 @@ impl People {
         Ok(())
     }
 
+    #[cfg(test)]
+    pub async fn execute(&self, sql: &str) -> u64 {
+        let db = self.0.connect().unwrap();
+        db.execute(sql, ()).await.unwrap()
+    }
+
     /// As much of Kratos's tables as this module touches.
     #[cfg(test)]
     pub async fn stand_in(path: &str) -> Self {
@@ -73,7 +92,8 @@ impl People {
         let mut tables =
             "CREATE TABLE identities (id TEXT, traits TEXT, metadata_public TEXT);".to_owned();
         for table in LEFT_BEHIND {
-            tables += &format!("CREATE TABLE {table} (recipient TEXT, created_at TEXT);");
+            tables +=
+                &format!("CREATE TABLE {table} (recipient TEXT, created_at TEXT, init_code TEXT);");
         }
         let db = people.0.connect().unwrap();
         db.execute_batch(&tables).await.unwrap();
@@ -93,8 +113,8 @@ mod tests {
         db.execute_batch(
             r#"INSERT INTO identities (id, traits)
               VALUES ('1', '{"email":"a@x"}'), ('2', '{"email":"b@x"}');
-            INSERT INTO courier_messages VALUES ('a@x', datetime('now')), ('b@x', datetime('now'));
-            INSERT INTO selfservice_login_flows VALUES
+            INSERT INTO courier_messages (recipient, created_at) VALUES ('a@x', datetime('now')), ('b@x', datetime('now'));
+            INSERT INTO selfservice_login_flows (recipient, created_at) VALUES
               ('old', strftime('%Y-%m-%d %H:%M:%f+00:00', 'now', '-25 hours')),
               ('new', strftime('%Y-%m-%d %H:%M:%f+00:00', 'now', '-1 hours'));"#,
         )
