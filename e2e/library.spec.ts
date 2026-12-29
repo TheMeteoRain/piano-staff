@@ -603,3 +603,14 @@ test('phone width previews the score in a sheet before adding it', async ({
   ).toBeVisible()
 })
 
+test('a score file that was cut off is refused, not kept as a shorter score', async ({ page }) => {
+  const whole = readFileSync(`${FIXTURES}/chopin-prelude-20.musicxml`, 'utf8')
+  await page.goto('/')
+  await page.getByTestId('import-input').setInputFiles({
+    name: 'half.musicxml',
+    mimeType: 'application/xml',
+    buffer: Buffer.from(whole.slice(0, whole.length / 2)),
+  })
+  await expect(page.getByText('This file couldn’t be opened')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Add to library' })).toHaveCount(0)
+})

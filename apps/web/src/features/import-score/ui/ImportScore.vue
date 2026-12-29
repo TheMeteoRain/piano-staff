@@ -73,6 +73,7 @@ import { SegmentedControl } from '@/shared/ui/segmented'
 import { captureAdded, capturePreview, ended, usePhotoImport, useReadingTimes, useWaitingReading } from '../model/photos'
 import CompareScores from './CompareScores.vue'
 import ImportEntry from './ImportEntry.vue'
+import { isPicture, opens } from '../model/pictures'
 import ImportSteps from './ImportSteps.vue'
 import MaestroPicker from './MaestroPicker.vue'
 import PhotoArrange from './PhotoArrange.vue'
@@ -104,6 +105,8 @@ type State =
   | { kind: 'camera'; replace?: number }
   | { kind: 'opening'; file: File; page: number; pages: number }
   | { kind: 'cant-open'; file: File }
+  /** photos this browser can't open, by name */
+  | { kind: 'cant-open-photos'; names: string[] }
   | { kind: 'arrange' }
   /** `fresh`: opened by starting the reading, not reopened mid-reading */
   | { kind: 'reading'; fresh?: boolean }
@@ -280,7 +283,7 @@ function close() {
 // Photos not transcribed yet stay until Cancel. Closed, the next Import
 // shows them again; left open with its page or by a reload, the view opens
 // again by itself.
-const holding = computed(() => ['sign-in', 'camera', 'arrange', 'opening', 'cant-open'].includes(state.value.kind))
+const holding = computed(() => ['sign-in', 'camera', 'arrange', 'opening', 'cant-open', 'cant-open-photos'].includes(state.value.kind))
 watch(holding, (now) => (importOpen.value = now))
 watch(
   () => importOpen.value && photos.value.length > 0 && !busy.value,
@@ -438,7 +441,7 @@ async function importFile(file: File) {
 /** Imports files of any kind: the MusicXML files one after another, until
  * one is cancelled or fails, then the photos and PDFs together. */
 async function importFiles(files: File[]) {
-  const printed = files.filter((f) => isPdf(f) || f.type.startsWith('image/'))
+  const printed = files.filter((f) => isPdf(f) || isPicture(f))
   // beside photos and PDFs, a file of another kind is left alone
   const scores = printed.length
     ? files.filter((f) => isScoreFileName(f.name))
@@ -535,10 +538,10 @@ const isPdf = (f: File) =>
  * on to Arrange. Other files are left alone. */
 async function addFiles(files: File[], pasted = false) {
   const pdfs = files.filter(isPdf)
-  const images = files.filter((f) => f.type.startsWith('image/'))
+  const images = files.filter(isPicture)
   if (!reader || (!pdfs.length && !images.length)) return
   const kind = state.value.kind
-  if (!['idle', 'entry', 'arrange', 'camera', 'cant-open', 'failed'].includes(kind)) return
+  if (!['idle', 'entry', 'arrange', 'camera', 'cant-open', 'cant-open-photos', 'failed'].includes(kind)) return
   // one reading at a time: Import says why it takes no photos now
   if (busy.value) {
     if (kind === 'idle') state.value = { kind: 'entry' }
@@ -548,8 +551,17 @@ async function addFiles(files: File[], pasted = false) {
     removed.value?.done()
     asNew()
   }
-  addToPhotos(images, { pasted })
+  const good: File[] = []
+  const names: string[] = []
+  for (const image of images)
+    if (await opens(image)) good.push(image)
+    else names.push(image.name)
+  addToPhotos(good, { pasted })
   for (const pdf of pdfs) if (!(await openPdf(pdf))) return
+  if (names.length) {
+    state.value = { kind: 'cant-open-photos', names }
+    return
+  }
   if (kind === 'arrange' && !pdfs.length) checkAll()
   else withReader('arrange')
 }
@@ -732,7 +744,7 @@ function openPhotos() {
 // view lives)
 function onPaste(e: ClipboardEvent) {
   const files = [...(e.clipboardData?.files ?? [])].filter(
-    (f) => f.type.startsWith('image/') || isPdf(f),
+    (f) => isPicture(f) || isPdf(f),
   )
   if (!files.length || !['idle', 'entry', 'arrange'].includes(state.value.kind) || (busy.value && state.value.kind !== 'idle'))
     return
@@ -808,6 +820,19 @@ const step = computed<Step | undefined>(() => {
       primary: { label: 'Choose another', run: rows.value ? choosePdf : choosePhotos },
       ghost: { label: 'Cancel', run: backOrClose },
     }
+  if (s.kind === 'cant-open-photos') {
+    const one = s.names.length === 1
+    const them = one ? 'it' : 'them'
+    return {
+      title: one ? 'Can’t open this photo' : `Can’t open ${s.names.length} photos`,
+      icon: 'triangle-alert',
+      warn: true,
+      body: `This browser can’t open ${s.names.join(', ')}. Save ${them} as JPEG, then choose ${them} again.`,
+      note: !sheet.value && n ? 'Your other photos are kept' : undefined,
+      primary: { label: 'Choose another', run: choosePhotos },
+      ghost: { label: n ? `Go on without ${them}` : 'Cancel', run: backOrClose },
+    }
+  }
   if (s.kind === 'arrange') {
     const pages = photos.value.filter((p) => p.pdf)
     const read = photos.value.filter((p) => !leftOut(p))

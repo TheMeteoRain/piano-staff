@@ -596,11 +596,14 @@ test('photos wait in Import while the learner looks something up elsewhere', asy
   await page.mouse.click(5, 400)
   await page.waitForTimeout(400)
   await expect(one).toBeVisible()
-  // another page and back
+  // Back closes Import first, then goes to the page before
+  await page.goBack()
+  await expect(one).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Start building your library' })).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(/exercises/)
-  await expect(one).toBeHidden()
   await page.goForward()
+  await newPieceBy(page, 'import')
   await expect(one).toContainText('Pasted screenshot')
   // a second one joins it, and both are there after a reload
   await paste(page)
@@ -658,4 +661,23 @@ test('says how many photos go in one import, before and after choosing too many'
   await expect(arrange.getByRole('button', { name: /^Transcribe 201 photos/ })).toBeDisabled()
   await arrange.getByRole('button', { name: 'Remove Photo 201', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Transcribe 200 photos/ })).toBeEnabled()
+})
+
+test('a photo the browser can’t open is named, and the others go on without it', async ({ page }) => {
+  await useFakeReader(page, {})
+  await page.goto('/')
+  await newPieceBy(page, 'import')
+  const heic = {
+    name: 'IMG_1.HEIC',
+    // as browsers on Windows and Linux give it
+    mimeType: '',
+    buffer: Buffer.from('\0\0\0\u0018ftypheic\0\0\0\0'),
+  }
+  await page.getByTestId('photo-input').setInputFiles([...(await photos(page, 2)), heic])
+  const cant = page.getByRole('dialog', { name: 'Can’t open this photo' })
+  await expect(cant).toContainText(
+    'This browser can’t open IMG_1.HEIC. Save it as JPEG, then choose it again.',
+  )
+  await cant.getByRole('button', { name: 'Go on without it' }).click()
+  await expect(page.getByRole('dialog', { name: '2 photos' })).toBeVisible()
 })

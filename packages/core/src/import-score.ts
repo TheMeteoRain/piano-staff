@@ -30,6 +30,13 @@ export class ImportError extends Error {
   }
 }
 
+/** A MusicXML or MEI text that ends before its last closing tag: a download
+ * or copy that stopped halfway, which would open as a shorter score. */
+function isCutOff(xml: string): boolean {
+  const root = xml.match(/<(score-partwise|score-timewise|mei)\b/)?.[1]
+  return root !== undefined && !xml.includes(`</${root}>`)
+}
+
 export const isScoreFileName = (name: string) =>
   SCORE_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext))
 
@@ -167,11 +174,14 @@ export async function importScore(
   let details: PieceNames
   let score: LoadedScore
   try {
+    const zipped = file.name.toLowerCase().endsWith('.mxl')
+    const xml = zipped ? '' : new TextDecoder().decode(bytes)
+    if (isCutOff(xml)) throw new Error('The file is cut off')
     score = await ports.notation.load(bytes)
     if (score.playback.measures.length === 0) throw new Error('No bars')
     // the file's own title and composer where it states them; a .mxl file
     // is zipped, so its come from the engraver's header
-    const own = file.name.toLowerCase().endsWith('.mxl') ? {} : musicXmlDetails(new TextDecoder().decode(bytes))
+    const own = zipped ? {} : musicXmlDetails(xml)
     details = pieceDetails({ title: own.title ?? score.title, composer: own.composer ?? score.composer }, file.name)
   } catch (cause) {
     throw new ImportError('unreadable', { cause })
