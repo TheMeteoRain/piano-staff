@@ -158,7 +158,9 @@ const percent = (z: number) => `${z}%`
       :class="[
         'relative min-w-0',
         mode === 'phone' && 'flex-1 text-center',
-        mode === 'desktop' && 'max-w-[calc(50%-292px)]',
+        // up to the centred toggle, less Add to library where it is shown
+        mode === 'desktop' &&
+          (stage ? 'max-w-[calc(50%-292px)]' : 'max-w-[calc(50%-452px)]'),
       ]"
     >
       <p class="truncate text-meta text-ink-2" data-testid="bar-readout">

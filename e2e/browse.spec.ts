@@ -410,3 +410,19 @@ test('the stage switch goes back beside the filters after a phone-sized window',
   const looks = page.getByRole('radiogroup', { name: 'Show as' })
   expect((await stages.boundingBox())!.y).toBeCloseTo((await looks.boundingBox())!.y, -1)
 })
+
+test('a long title leaves Add to library whole', async ({ page }) => {
+  for (const width of [1366, 1180, 1024]) {
+    await page.setViewportSize({ width, height: 768 })
+    await page.goto('/practice/shared/k:2ExUaLncjNAdByZX')
+    const add = page.getByRole('button', { name: 'Add to library' })
+    await expect(add).toBeVisible({ timeout: 60_000 })
+    const covered = await add.evaluate((button) => {
+      const { left, right, top, height } = button.getBoundingClientRect()
+      return [left + 2, right - 2].filter(
+        (x) => !button.contains(document.elementFromPoint(x, top + height / 2)),
+      ).length
+    })
+    expect(covered, `at ${width} pixels`).toBe(0)
+  }
+})
