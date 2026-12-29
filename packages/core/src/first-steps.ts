@@ -150,7 +150,7 @@ export function firstSteps(
       id: 'exercises',
       name: 'Exercises',
       basics: [
-        step('exercise', 'Finish an exercise', results.length > 0),
+        step('exercise', 'Finish an exercise', results.some((r) => !r.unfinished)),
         ...minutes(
           'exercise',
           'Exercise',

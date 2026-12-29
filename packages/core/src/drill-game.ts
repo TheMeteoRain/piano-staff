@@ -209,20 +209,28 @@ export function playDrill(options: GameOptions) {
     return round.answers[round.answers.length - 1]
   }
 
-  async function finish() {
+  let stored = false
+  async function store() {
+    stored = true
     // the time paused is not time practised
+    const paused = Date.now() - now()
     const result = newDrillResult(
       round!,
-      new Date(startedAt.getTime() + pausedMs),
+      new Date(startedAt.getTime() + paused),
     )
     await options.results.add(result)
+    return result
+  }
+
+  async function finish() {
+    const result = await store()
     if (!stopped) options.onFinished(result)
   }
 
   void (async () => {
     await options.ready?.catch(() => {})
     const weights = options.weightMisses
-      ? missWeights(await options.results.list(), drill.id)
+      ? missWeights(await options.results.list().catch(() => []), drill.id)
       : {}
     if (stopped) return
     round = startRound(drill.id, {
@@ -334,10 +342,15 @@ export function playDrill(options: GameOptions) {
       schedule()
       options.onChange()
     },
+    /** Ends the game. A round left early keeps the answers given so far. */
     stop() {
       stopped = true
       clearInterval(ticker)
       clearTimeout(hold)
+      if (!stored && round?.answers.some((a) => a.given !== null))
+        store().catch((error: unknown) =>
+          console.warn('Could not keep the answers', error),
+        )
     },
   }
 }

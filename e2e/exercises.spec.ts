@@ -15,6 +15,7 @@ import {
 } from '../packages/core/src'
 import { contrast } from './contrast'
 import { countSounds, fakeMidi, pianoLoads } from './fake-midi'
+import { stored } from './pieces'
 
 // The questions a seeded round asks: the game page takes ?seed= and
 // ?length= in developer builds, which these tests run against.
@@ -501,4 +502,41 @@ test('a MIDI keyboard answers a chord drill in any inversion, and the chord soun
   await expect(page.getByText('It was')).toBeVisible()
   await expect(page).toHaveURL(/\/exercises\/results\//)
   await expect(page.getByText('1 of 2 correct')).toBeVisible()
+})
+
+test('a drill waits while the app is out of sight', async ({ page }) => {
+  await open(page, 'notes-treble', 3, 4)
+  await asked(page)
+  const show = (visible: boolean) =>
+    page.evaluate((visible) => {
+      Object.defineProperty(document, 'visibilityState', {
+        value: visible ? 'visible' : 'hidden',
+        configurable: true,
+      })
+      Object.defineProperty(document, 'hidden', { value: !visible, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, visible)
+  await show(false)
+  await page.clock.runFor(60_000)
+  await show(true)
+  await expect(page.getByText(/Drill finished/)).toHaveCount(0)
+  expect(await phase(page)).toBe('asking')
+  await expect(page.getByText('Question 1 of 4').filter({ visible: true })).toBeVisible()
+  await page.keyboard.press(questions('notes-treble', 3, 4)[0]!.item[0]!)
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'answered')
+})
+
+test('a drill left early keeps its answers, without counting as a round', async ({ page }) => {
+  await open(page, 'keys-sharps', 5, 6)
+  const [first, second] = questions('keys-sharps', 5, 6)
+  const press = (label: string) =>
+    answers(page).getByRole('button', { name: label, exact: true }).click()
+  await press(choiceLabel('keys-sharps', first!.choices.find((c) => c !== first!.item)!))
+  await expect(page.getByText('Question 2 of 6').filter({ visible: true })).toBeVisible()
+  await press(choiceLabel('keys-sharps', second!.item))
+  await page.getByRole('button', { name: 'Close drill' }).click()
+  await expect(page).toHaveURL(/\/exercises$/)
+  await expect
+    .poll(() => stored(page, 'drillResults'))
+    .toMatchObject([{ drill: 'keys-sharps', asked: 2, correct: 1, unfinished: true }])
 })

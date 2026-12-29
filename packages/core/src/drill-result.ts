@@ -12,7 +12,7 @@ import {
 } from './drills'
 import type { Answer, Round } from './drill-round'
 
-/** A finished round of a drill. Records follow the same rules as pieces:
+/** A round of a drill, finished or left early. Records follow the same rules as pieces:
  * client id, timestamps, never hard-deleted, versioned. */
 export interface DrillResult {
   id: string
@@ -20,6 +20,9 @@ export interface DrillResult {
   /** a flash card deck (flash-cards.ts): played, but never the drill's
    * score; missing for a played round */
   mode?: 'cards'
+  /** left before its last question: its misses and time count, but it has
+   * no score */
+  unfinished?: true
   startedAt: string
   finishedAt: string
   /** questions answered (or timed out) */
@@ -42,6 +45,7 @@ export function newDrillResult(
   return {
     id: crypto.randomUUID(),
     drill: round.drill,
+    ...(!round.over() && { unfinished: true as const }),
     startedAt: startedAt.toISOString(),
     finishedAt: at,
     asked: round.answers.length,
@@ -105,8 +109,8 @@ export const MISS_WEIGHT = 3
  * REVISIT_STREAK times in a row since, over every stored round. */
 export function itemsToRevisit(results: DrillResult[], id: DrillId): string[] {
   const streaks = new Map<string, number>()
-  const rounds = scored(results)
-    .filter((r) => r.drill === id)
+  const rounds = results
+    .filter((r) => r.drill === id && r.mode !== 'cards')
     .sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
   for (const round of rounds)
     for (const a of round.answers) {
@@ -131,10 +135,10 @@ export function missWeights(
   )
 }
 
-/** Played rounds only: scores, misses and "last time" never come from flash
- * card decks. */
+/** Rounds played to the end: scores and "last time" never come from flash
+ * card decks or rounds left early. */
 export const scored = (results: DrillResult[]) =>
-  results.filter((r) => r.mode !== 'cards')
+  results.filter((r) => r.mode !== 'cards' && !r.unfinished)
 
 const newestFirst = (a: DrillResult, b: DrillResult) =>
   b.finishedAt.localeCompare(a.finishedAt)
@@ -152,7 +156,9 @@ export const previousResult = (results: DrillResult[], result: DrillResult) =>
 /** Rounds and flash card decks finished in the last seven days. */
 export const playedThisWeek = (results: DrillResult[], now = new Date()) =>
   results.filter(
-    (r) => now.getTime() - Date.parse(r.finishedAt) < 7 * 86_400_000,
+    (r) =>
+      !r.unfinished &&
+      now.getTime() - Date.parse(r.finishedAt) < 7 * 86_400_000,
   ).length
 
 /** The drill whose last result is lowest: "your weakest drill right now".

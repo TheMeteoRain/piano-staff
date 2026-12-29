@@ -8,7 +8,11 @@ import {
   START_DELAY_MS,
   type NoteMotion,
   drill,
+  durationMs,
+  itemsToRevisit,
+  lastResult,
   playDrill,
+  playedThisWeek,
   seededRandom,
   type DrillResult,
 } from '../src'
@@ -293,5 +297,44 @@ describe('paused', () => {
     game.resume({ motion: speeds })
     await vi.advanceTimersByTimeAsync(4100)
     expect(game.round!.answers).toHaveLength(1)
+  })
+})
+
+describe('leaving a round early', () => {
+  it('keeps the answers given, as a round without a score', async () => {
+    const { game, stored, finished } = play(5)
+    await vi.advanceTimersByTimeAsync(0)
+    game.answer(game.round!.current()!.item[0]!)
+    await vi.advanceTimersByTimeAsync(HOLD_RIGHT_MS + 5000)
+    game.pause()
+    await vi.advanceTimersByTimeAsync(60_000)
+    game.stop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(stored).toMatchObject([{ asked: 2, correct: 1, unfinished: true }])
+    // the minute paused is not time practised
+    expect(durationMs(stored[0]!)).toBe(HOLD_RIGHT_MS + 5000)
+    expect(finished).toEqual([])
+    expect(lastResult(stored, 'notes-treble')).toBeUndefined()
+    expect(playedThisWeek(stored)).toBe(0)
+    // what was missed still comes up more often
+    expect(itemsToRevisit(stored, 'notes-treble')).toEqual([stored[0]!.answers[1]!.item])
+  })
+
+  it('left while the last answer shows, the round counts, once', async () => {
+    const { game, stored } = play(1)
+    await vi.advanceTimersByTimeAsync(0)
+    game.answer('C')
+    game.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(stored).toHaveLength(1)
+    expect(stored[0]!.unfinished).toBeUndefined()
+  })
+
+  it('keeps nothing when nothing was answered', async () => {
+    const { game, stored } = play()
+    await vi.advanceTimersByTimeAsync(5000)
+    game.stop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(stored).toEqual([])
   })
 })

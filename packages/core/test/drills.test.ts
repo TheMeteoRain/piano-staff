@@ -222,6 +222,7 @@ function resultOf(
       new Date(Date.parse(finishedAt) - 60_000),
       new Date(finishedAt),
     ),
+    unfinished: undefined,
     asked: answers.length,
     correct: answers.filter(([, c]) => c).length,
     answers: answers.map(([item, correct]) => ({

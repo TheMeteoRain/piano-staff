@@ -1,0 +1,38 @@
+# A drill while the app is in the background waits, instead of missing every
+# question. Left early, it keeps its answers: the day counts as practised.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+      seed: 5
+      length: 3
+      seconds: 12
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn: 'Exercises'
+- tapOn: 'Bass clef, .*'
+- tapOn: 'Play'
+- extendedWaitUntil:
+    visible: 'Name the note on the line'
+    timeout: 30000
+- pressKey: HOME
+- extendedWaitUntil:
+    visible: 'never shown'
+    timeout: 25000
+    optional: true
+- launchApp:
+    stopApp: false
+- assertVisible: 'Question 1 of 3'
+- assertNotVisible: 'Play again'
+- tapOn:
+    text: 'F'
+    above: 'C4'
+- extendedWaitUntil:
+    visible: 'Question 2 of 3'
+    timeout: 20000
+- tapOn: 'Close drill'
+- tapOn: 'Profile'
+- assertVisible: '1 day'

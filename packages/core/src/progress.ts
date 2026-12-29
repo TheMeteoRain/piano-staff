@@ -50,7 +50,7 @@ export function practiceDays(
     const slot = out.find((d) => d.start.getTime() === day)
     if (!slot) continue
     slot.ms += Math.max(0, durationMs(r))
-    slot.rounds++
+    if (!r.unfinished) slot.rounds++
   }
   const byKey = new Map(out.map((d) => [dayKey(d.start), d]))
   for (const r of records)

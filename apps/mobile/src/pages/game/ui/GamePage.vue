@@ -5,6 +5,7 @@
 // keyboard (notes and chords); with Note sounds on, each answer that counts
 // sounds the item asked. When the round is over its result is stored and
 // the results page replaces this one; back goes to Exercises.
+import { Application } from '@nativescript/core'
 import { computed, onUnmounted, ref, watch } from 'nativescript-vue'
 import {
   drill as findDrill,
@@ -76,11 +77,24 @@ const game = playDrill({
       passing: true,
     }),
 })
-onUnmounted(() => game.stop())
 
-// the cog: the round waits while its settings are open
+// the round waits while its settings (the cog) are open or the app is in the
+// background
 const settings = ref(false)
-watch(settings, (open) => (open ? game.pause() : game.resume(speeds())))
+const away = ref(false)
+watch(
+  () => settings.value || away.value,
+  (waits) => (waits ? game.pause() : game.resume(speeds())),
+)
+const leave = () => void (away.value = true)
+const comeBack = () => void (away.value = false)
+Application.on(Application.suspendEvent, leave)
+Application.on(Application.resumeEvent, comeBack)
+onUnmounted(() => {
+  Application.off(Application.suspendEvent, leave)
+  Application.off(Application.resumeEvent, comeBack)
+  game.stop()
+})
 
 watch(
   sounds,

@@ -108,9 +108,15 @@ const correct = computed(
   () => state.value.answers.filter((a) => a.correct).length,
 )
 
-// the cog: the round waits while its settings are open
+// the round waits while its settings (the cog) are open or the app is out of
+// sight
 const settings = ref(false)
-watch(settings, (open) => (open ? game.pause() : game.resume(speeds())))
+const hidden = ref(document.hidden)
+const onVisibility = () => void (hidden.value = document.hidden)
+watch(
+  () => settings.value || hidden.value,
+  (waits) => (waits ? game.pause() : game.resume(speeds())),
+)
 
 const close = () => void router.push({ name: 'exercises' })
 
@@ -158,6 +164,7 @@ watch(sounds, loadSounds)
 onMounted(() => {
   countUsage('round-started', drill.id)
   window.addEventListener('keydown', onKey)
+  document.addEventListener('visibilitychange', onVisibility)
   loadSounds()
   if (drill.kind === 'keys' || !useMidi) return
   const listen = midiAnswers(drill.kind, answer)
@@ -173,6 +180,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  document.removeEventListener('visibilitychange', onVisibility)
   midi.stop()
   game.stop()
 })
