@@ -1,0 +1,5 @@
+# The image writes this into conf.d at its start, with LOG_LEVEL from its
+# environment.
+map "" $log_level {
+    default "${LOG_LEVEL}";
+}
