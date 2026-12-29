@@ -43,6 +43,7 @@ const wide = computed(() => shellWidth.value >= RAIL_WIDTH)
       />
       <DialogContent
         :aria-describedby="undefined"
+        :data-stays="required || undefined"
         @escape-key-down="required && $event.preventDefault()"
         @interact-outside="(required || stay) && $event.preventDefault()"
         :class="wide ? 'w-[calc(100%-96px)]' : 'w-[calc(100%-32px)]'"

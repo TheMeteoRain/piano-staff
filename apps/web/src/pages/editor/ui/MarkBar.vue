@@ -73,6 +73,7 @@ const ACTION =
       role="toolbar"
       aria-label="Mark"
       data-selection-bar
+      data-stays
       class="z-40 flex h-11 max-w-[calc(100vw-32px)] items-center gap-0.5 overflow-x-auto rounded-control border border-hair bg-card px-1.5 text-ink shadow-raised outline-none [scrollbar-width:none] *:shrink-0 pointer-coarse:h-[54px]"
       data-testid="mark-bar"
       @open-auto-focus.prevent

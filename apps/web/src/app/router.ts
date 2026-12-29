@@ -10,6 +10,7 @@ import { notFound } from '@/shared/lib/not-found'
 import { adapters } from 'virtual:adapters'
 import { devRoutes } from 'virtual:dev-routes'
 import { developmentTools } from '@/shared/lib/development-tools'
+import { backClosesFirst } from '@/shared/lib/back-closes'
 
 /** Page not found, unless `exists` finds what the address names. When the
  * device can't be read, the page itself says what is wrong. */
@@ -192,7 +193,10 @@ routes.push({
   component: () => import('@/pages/not-found').then((m) => m.NotFoundPage),
 })
 
+// listens before the router does
+const navigated = backClosesFirst()
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
 })
+router.afterEach(navigated)
