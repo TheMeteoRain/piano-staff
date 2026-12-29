@@ -781,6 +781,33 @@ ${note('A', -1, 4)}${note('C', 0, 5, '<chord/>')}${note('G', 1, 4)}${note('B', 0
 })
 
 describe('repeats', () => {
+  // whole notes C to F, with repeat signs and endings where `bars` says
+  const signs = (bars: string[]) =>
+    new TextEncoder().encode(
+      `<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">${bars
+        .map((bar, i) => {
+          const ending = bar.match(/\d/)?.[0]
+          const left = `${ending ? `<ending number="${ending}" type="start"/>` : ''}${bar.includes('[') ? '<repeat direction="forward"/>' : ''}`
+          const right = `${ending ? `<ending number="${ending}" type="stop"/>` : ''}${bar.includes(']') ? '<repeat direction="backward"/>' : ''}`
+          return `<measure number="${i + 1}">${left && `<barline location="left">${left}</barline>`}${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note>${right && `<barline location="right">${right}</barline>`}</measure>`
+        })
+        .join('')}</part></score-partwise>`,
+    ).buffer as ArrayBuffer
+  it.each([
+    ['| ] | ]', '1 2 1 2 3 4 3 4'],
+    ['| [ ] | ] |', '1 2 3 2 3 4 5 4 5 6'],
+    ['| 1] 2 | ]', '1 2 1 3 4 5 4 5'],
+    ['| ] | 1] 2 |', '1 2 1 2 3 4 3 5 6'],
+    // endings without a repeat sign belong to the longer repeat around them
+    ['[ 1 2 | ]', '1 2 1 3 4 5 1 2 3 4 5'],
+    // written out in full, it stays as it is
+    ['[ ] [ ]', '1 2 1 2 3 4 3 4'],
+    ['| | ]', '1 2 3 1 2 3'],
+  ])('%s goes back to where the repeat before it ended', (bars, order) => {
+    const { measures } = loadScore(tk, signs(bars.split(' '))).playback
+    expect(measures.map((m) => m.label).join(' ')).toBe(order)
+  })
+
   it('plays repeated bars again', () => {
     const score = loadScore(
       tk,

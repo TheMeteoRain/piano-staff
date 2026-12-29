@@ -223,6 +223,90 @@ function withPlayersApart(mei: string): string {
   )
 }
 
+/** MEI that plays an end repeat without a start sign from where the repeat
+ * before it ended. Verovio goes back to the last start sign, or to the
+ * beginning, and plays the section between again. A song keeps Verovio's
+ * order: there the way back often leads to a refrain. */
+function withRepeatsFromLastEnd(mei: string): string {
+  if (/<verse\b/.test(mei)) return mei
+  return mei.replace(
+    /(<expansion\b[^>]*\bplist=")([^"]*)"/g,
+    (_, head: string, plist: string) => {
+      const order = plist.trim().split(/\s+/)
+      const parts = playedParts(mei, new Set(order.map((ref) => ref.slice(1))))
+      const places = order.map((ref) =>
+        parts.findIndex(({ id }) => `#${id}` === ref),
+      )
+      const repeated = new Set<number>()
+      const kept: string[] = []
+      for (let i = 0; i < order.length; i++) {
+        kept.push(order[i]!)
+        const end = places[i]!
+        // only the first way back is the repeat; a later one is a da capo
+        if (!parts[end]?.end || repeated.has(end) || !(places[i + 1]! <= end))
+          continue
+        repeated.add(end)
+        const from = repeatStart(parts, end)
+        while (places[i + 1]! < from) i++
+      }
+      // an ending reached only on the longer way round stays
+      const all = new Set(kept).size === new Set(order).size
+      return `${head}${(all ? kept : order).join(' ')}"`
+    },
+  )
+}
+
+interface PlayedPart {
+  id: string
+  ending: boolean
+  /** it begins with a start repeat */
+  start: boolean
+  /** it ends with an end repeat */
+  end: boolean
+}
+
+/** The sections and endings with these ids, in written order. */
+function playedParts(mei: string, ids: Set<string>): PlayedPart[] {
+  const parts: PlayedPart[] = []
+  const open: (PlayedPart | undefined)[] = []
+  for (const [tag, close, name] of mei.matchAll(
+    /<(\/?)(section|ending|measure)\b[^>]*>/g,
+  )) {
+    if (name === 'measure') {
+      const part = open.at(-1)
+      if (!part || close) continue
+      const right = attribute(tag, 'right')
+      part.start ||= attribute(tag, 'left') === 'rptstart'
+      part.end = right === 'rptend' || right === 'rptboth'
+    } else if (close) open.pop()
+    else if (!tag.endsWith('/>')) {
+      const id = attribute(tag, 'xml:id') ?? ''
+      const part = ids.has(id)
+        ? { id, ending: name === 'ending', start: false, end: false }
+        : undefined
+      if (part) parts.push(part)
+      open.push(part ?? open.at(-1))
+    }
+  }
+  return parts
+}
+
+/** Where the repeat that ends with part `end` begins: at its start sign, or
+ * after the repeat before it, with all the endings of that one. */
+function repeatStart(parts: PlayedPart[], end: number): number {
+  const firstEnding = (i: number) => {
+    while (parts[i - 1]?.ending) i--
+    return i
+  }
+  let i = parts[end]!.ending ? firstEnding(end) - 1 : end
+  while (i > 0 && !parts[i]!.start) {
+    const before = parts[i - 1]!.ending ? firstEnding(i - 1) : i - 1
+    if (parts.slice(before, i).some((p) => p.end)) break
+    i = before
+  }
+  return Math.max(0, i)
+}
+
 // a staff a line doesn't print (a one-staff line in a piano part)
 const HIDDEN_STAFF = /<staff-details\b[^>]*\bprint-object="no"/
 const EVERY_STAFF = { condense: 'auto', condenseFirstPage: false, systemDivider: 'auto' }
@@ -262,7 +346,9 @@ function prepare(tk: VerovioToolkit, file: ArrayBuffer) {
   const read = tk.getMEI()
   // SMuFL characters typed in text (a "pp" set in a music text font) are
   // drawn in the music font only when their text is marked as SMuFL
-  const mei = withPlayersApart(withoutSoloLabel(withSmuflText(read)))
+  const mei = withRepeatsFromLastEnd(
+    withPlayersApart(withoutSoloLabel(withSmuflText(read))),
+  )
   if (mei !== read) tk.loadData(mei)
   encodedBreaks.set(tk, /<sb\b/.test(mei))
   return { read, mei }
