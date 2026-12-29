@@ -4,6 +4,20 @@ import { httpPhotoReader } from '../src/photo-reader'
 
 afterEach(() => vi.unstubAllGlobals())
 
+it('is made where the browser refuses localStorage', () => {
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new DOMException('Access is denied', 'SecurityError')
+    },
+  })
+  try {
+    expect(() => httpPhotoReader({ api: '', account: {} as never, signIn: async () => {} })).not.toThrow()
+  } finally {
+    Reflect.deleteProperty(globalThis, 'localStorage')
+  }
+})
+
 const photo = new Blob(['photo'], { type: 'image/jpeg' })
 const line = (n: number) => ({ line: n, tokens: [`sealed ${n}`], confidence: 0.9 })
 const notes = (share: number, finished?: number): object => ({

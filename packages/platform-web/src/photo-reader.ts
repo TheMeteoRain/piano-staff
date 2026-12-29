@@ -345,6 +345,25 @@ const browserWire: ReaderWire = {
   online: () => navigator.onLine,
 }
 
+/** localStorage, asked for only when it is used: a browser that refuses it
+ * throws at its name, and a reading then lasts for this visit. */
+const refusable: PhotoReaderOptions['kept'] = {
+  getItem(key) {
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  },
+  setItem(key, value) {
+    try {
+      localStorage.setItem(key, value)
+    } catch {
+      // not found again after a reload
+    }
+  },
+}
+
 /** The same in a browser. */
 export const httpPhotoReader = (options: Omit<PhotoReaderOptions, 'kept'> & Partial<PhotoReaderOptions>): PhotoReader =>
-  photoReaderOver(browserWire, { ...options, kept: options.kept ?? localStorage })
+  photoReaderOver(browserWire, { ...options, kept: options.kept ?? refusable })

@@ -65,39 +65,44 @@ export function watchRecords(name: string, listener: () => void) {
 
 const opened = new Map<string, Promise<IDBPDatabase<AppDb>>>()
 
-/** The app's IndexedDB database, opened once per name.
+/** The app's IndexedDB database, opened once per name, and again after it
+ * failed to open or the browser dropped the connection.
  * Asks the browser to keep the data even when storage runs
  * low, since it exists only on the device. A tab that holds an older
  * version closes it when a newer tab needs to upgrade, and reloads into the
  * new version; so does every tab when one deletes the database. */
 export function openAppDb(name: string): Promise<IDBPDatabase<AppDb>> {
-  let db = opened.get(name)
-  if (!db) {
-    db = openDB<AppDb>(name, 1, {
-      upgrade(db) {
-        db.createObjectStore('pieces', { keyPath: 'id' })
-        db.createObjectStore('files')
-        db.createObjectStore('patches')
-        db.createObjectStore('drafts')
-        db.createObjectStore('transcriptions')
-        db.createObjectStore('collections', { keyPath: 'id' })
-        db.createObjectStore('drillResults', { keyPath: 'id' })
-        db.createObjectStore('practice', { keyPath: 'pieceId' })
-        db.createObjectStore('readings')
-        db.createObjectStore('synced')
-        db.createObjectStore('syncState')
-      },
-      blocking() {
-        void leave(name)
-        globalThis.location?.reload()
-      },
-    }).then((opened) => {
-      void navigator.storage?.persist?.()
-      followTransactions(unwrap(opened), name)
-      return opened
-    })
-    opened.set(name, db)
+  const known = opened.get(name)
+  if (known) return known
+  const forget = () => {
+    if (opened.get(name) === db) opened.delete(name)
   }
+  const db = openDB<AppDb>(name, 1, {
+    upgrade(db) {
+      db.createObjectStore('pieces', { keyPath: 'id' })
+      db.createObjectStore('files')
+      db.createObjectStore('patches')
+      db.createObjectStore('drafts')
+      db.createObjectStore('transcriptions')
+      db.createObjectStore('collections', { keyPath: 'id' })
+      db.createObjectStore('drillResults', { keyPath: 'id' })
+      db.createObjectStore('practice', { keyPath: 'pieceId' })
+      db.createObjectStore('readings')
+      db.createObjectStore('synced')
+      db.createObjectStore('syncState')
+    },
+    blocking() {
+      void leave(name)
+      globalThis.location?.reload()
+    },
+    terminated: forget,
+  }).then((opened) => {
+    void navigator.storage?.persist?.()
+    followTransactions(unwrap(opened), name)
+    return opened
+  })
+  db.catch(forget)
+  opened.set(name, db)
   return db
 }
 

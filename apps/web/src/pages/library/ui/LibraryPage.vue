@@ -153,7 +153,9 @@ const guides = useGuides()
 const pieces = ref<Piece[]>([])
 const records = ref<PracticeByPiece>(new Map())
 const loaded = ref(false)
-const waiting = useWaitShown(() => !loaded.value)
+/** the browser didn't open its storage, as when it blocks site data */
+const refused = ref(false)
+const waiting = useWaitShown(() => !loaded.value && !refused.value)
 const search = ref('')
 const facets = ref<Facets>({})
 const {
@@ -480,8 +482,16 @@ const chosenCollections = computed(() =>
 )
 const collectSheet = ref(false)
 
+const reload = () => location.reload()
+
 async function refresh() {
-  const [list, practised] = await Promise.all([scores.list(), practice.list()])
+  const [list, practised] = await Promise.all([
+    scores.list(),
+    practice.list(),
+  ]).catch((error: unknown) => {
+    refused.value = !loaded.value
+    throw error
+  })
   records.value = new Map(practised.map((r) => [r.pieceId, r]))
   pieces.value = list
   loaded.value = true
@@ -1131,6 +1141,15 @@ const choose = () => importer.value?.choose()
     />
 
     <BrowseSkeleton v-if="waiting" class="mt-4 @sidebar/shell:mt-5" />
+    <EmptyState
+      v-else-if="refused"
+      icon="triangle-alert"
+      title="Your scores couldn’t be opened"
+      body="The browser didn’t let Musical Sight use its storage. If it blocks cookies and site data, allow them for this site, then try again."
+      action="Try again"
+      class="mt-16"
+      @action="reload"
+    />
     <template v-else-if="loaded">
       <PendingPhotos
         :class="pieces.length === 0 ? 'mt-7' : 'mt-6'"

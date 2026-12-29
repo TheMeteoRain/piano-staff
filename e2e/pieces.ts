@@ -62,6 +62,22 @@ export const tile = (page: Page, title: string) =>
         .or(page.getByRole('checkbox', { name: new RegExp(`^${title}`) })),
     })
 
+/** What the app keeps in one of its stores. */
+export const stored = (page: Page, store: string) =>
+  page.evaluate(async (store) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('musical-sight')
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    const all = await new Promise<Record<string, unknown>[]>((resolve) => {
+      const read = db.transaction(store).objectStore(store).getAll()
+      read.onsuccess = () => resolve(read.result)
+    })
+    db.close()
+    return all
+  }, store)
+
 /** The bar at the bottom with the piece picked in a list. */
 export const player = (page: Page) => page.getByRole('region', { name: 'Player' })
 
