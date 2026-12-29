@@ -106,6 +106,7 @@ import {
   useMoveStage,
   useStageToast,
 } from '@/features/move-stage'
+import { useSyncStatus } from '@/features/sync'
 import {
   BrowseView,
   PlaceSwitch,
@@ -156,6 +157,12 @@ const loaded = ref(false)
 /** the browser didn't open its storage, as when it blocks site data */
 const refused = ref(false)
 const waiting = useWaitShown(() => !loaded.value && !refused.value)
+// signed in on a new device: the first scores are on their way
+const sync = useSyncStatus()
+const awaiting = computed(
+  () => pieces.value.length === 0 && sync.value.is === 'syncing',
+)
+const bringing = useWaitShown(() => awaiting.value)
 const search = ref('')
 const facets = ref<Facets>({})
 const {
@@ -1158,12 +1165,20 @@ const choose = () => importer.value?.choose()
         @sign-in="importer?.signInToCarryOn()"
       />
       <PendingExport class="mt-6" />
-      <template v-if="pieces.length === 0">
+      <EmptyState
+        v-if="bringing && pieces.length === 0"
+        icon="library-big"
+        title="Bringing your scores"
+        body="They show up here as they arrive."
+        role="status"
+        class="py-16"
+      />
+      <template v-else-if="pieces.length === 0 && !awaiting">
         <EmptyLibrary :photos="!!photoReader" class="mt-7" />
         <AppSections class="mt-8 pb-4" />
       </template>
 
-      <template v-else>
+      <template v-else-if="pieces.length">
         <section
           v-if="collection && inView.length === 0"
           class="mt-6 flex shrink-0 flex-col items-center rounded-card border border-hair bg-card px-6 py-12 text-center shadow-rest"

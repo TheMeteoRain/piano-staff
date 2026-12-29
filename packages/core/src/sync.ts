@@ -34,12 +34,13 @@ const asPiece = (record: SyncRecord) =>
  * what changed here, then takes what changed elsewhere. The newest version
  * of a record wins, on every device; practice time from both counts. Stopped
  * halfway, the next run carries
- * on. A piece's score file always goes ahead of the piece. */
+ * on. A piece's score file always goes ahead of the piece. `received` is called
+ * after each record that changed here. */
 export async function sync(
   store: SyncStore,
   server: SyncServer,
   user: string,
-  { join = false } = {},
+  { join = false, received = () => {} } = {},
 ): Promise<SyncResult> {
   let state = await store.state()
   if (state && state.user !== user && !join) throw new OtherAccount()
@@ -58,7 +59,10 @@ export async function sync(
         ? ((await store.file(piece.scoreHash)) ??
           (await server.file(piece.scoreHash)))
         : undefined
-    if (await store.apply(record, file)) result.received++
+    if (await store.apply(record, file)) {
+      result.received++
+      received()
+    }
   }
 
   async function send(batch: SyncRecord[]) {

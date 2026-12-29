@@ -98,6 +98,7 @@ import {
   useMoveStage,
   useStageToast,
 } from '@/features/move-stage'
+import { useSyncStatus } from '@/features/sync'
 import {
   BrowseTools,
   FilterSheet,
@@ -194,6 +195,11 @@ const { pressed: importPressed, onTouch: onImportTouch } = usePressed()
 const pieces = ref<Piece[]>([])
 const records = ref<PracticeByPiece>(new Map())
 const loaded = ref(false)
+const sync = useSyncStatus()
+// signed in on a new device: the first scores are on their way
+const bringing = computed(
+  () => loaded.value && !pieces.value.length && sync.value.is === 'syncing',
+)
 const search = ref('')
 const {
   list: collections,
@@ -896,7 +902,7 @@ const choose = () => importer.value?.choose()
           </StackLayout>
           <Label
             v-else
-            :text="pieces.length === 0 ? 'No scores yet' : summary"
+            :text="bringing ? '' : pieces.length === 0 ? 'No scores yet' : summary"
             textWrap="true"
             class="library-summary library-summary-text"
           />
@@ -944,7 +950,14 @@ const choose = () => importer.value?.choose()
             @sign-in="importer?.signInToCarryOn()"
           />
           <PendingExport v-if="loaded" class="library-pending" />
-          <template v-if="loaded && pieces.length === 0">
+          <EmptyState
+            v-if="bringing"
+            icon="library-big"
+            title="Bringing your scores"
+            body="They show up here as they arrive."
+            class="library-empty"
+          />
+          <template v-else-if="loaded && pieces.length === 0">
             <EmptyLibrary
               :photos="photoReader.maestros.length > 0"
               class="library-first"

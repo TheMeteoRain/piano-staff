@@ -93,6 +93,50 @@ it('syncs when it starts, after changes here and on a word from the backend', as
   expect(s.changes).toHaveBeenCalledTimes(3)
 })
 
+it('shows what a long sync brings while it runs, also when it breaks off', async () => {
+  let stored = 0
+  const shown: number[] = []
+  const records = Array.from({ length: 50 }, (_, i) => ({
+    kind: 'piece',
+    id: `p${i}`,
+    updatedAt: '',
+    body: { piece: { scoreHash: `${i}` }, patches: [] },
+  }))
+  const account = {
+    user: () => ada,
+    accessToken: async () => 'token',
+  } as unknown as Account
+  const store = {
+    state: async () => ({ user: 'ada', seq: 0 }),
+    changed: async () => [],
+    file: async () => undefined,
+    apply: async () => !!++stored,
+  } as unknown as SyncStore
+  const server = {
+    changes: async () => ({ records, seq: 1, more: true }),
+    file: async () => {
+      if (stored === 45) throw new Error('offline')
+      await new Promise((done) => setTimeout(done, 100))
+      return new ArrayBuffer(1)
+    },
+  } as unknown as SyncServer
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const kept = keepSynced(
+    { account, sync: { store, server } },
+    {
+      status: () => {},
+      received: () => shown.push(stored),
+      showing: () => true,
+      alone: (work) => work(),
+    },
+  )
+  void kept.syncNow()
+  await settle(10_000)
+  expect(shown).toEqual([1, 21, 41, 45])
+  expect(warned).toHaveBeenCalledOnce()
+  warned.mockRestore()
+})
+
 it('rests while the app is out of sight or held, and catches up after', async () => {
   const s = setUp()
   s.start()

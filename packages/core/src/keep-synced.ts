@@ -6,6 +6,8 @@ import { OtherAccount, sync, type SyncResult } from './sync'
 const EVERY_MS = 5 * 60_000
 /** changes made together go together */
 const SETTLE_MS = 1000
+/** between showing what a long sync has brought so far */
+const SHOW_MS = 2000
 /** between tries to connect: longer each time it fails, up to the last */
 const RETRY_MS = [1000, 60_000] as const
 
@@ -25,7 +27,8 @@ export interface Syncing {
 export interface SyncOptions {
   /** called with each new status */
   status(now: SyncStatus): void
-  /** called after a sync changed this device's records */
+  /** called when a sync has changed this device's records: now and then
+   * while it runs, and at its end, also when it breaks off */
   received(): void
   /** whether the learner has the app in front of them */
   showing(): boolean
@@ -85,10 +88,25 @@ export function keepSynced(
       const user = account?.user()
       if (!seam || !user) return tell({ is: 'off' })
       if (last.is !== 'done') tell({ is: 'syncing' })
+      let shownAt = 0
+      let unseen = false
+      const show = () => {
+        unseen = false
+        shownAt = Date.now()
+        options.received()
+      }
+      const received = () => {
+        unseen = true
+        if (Date.now() - shownAt >= SHOW_MS) show()
+      }
       try {
         const server = asUser(account!, seam.server, user.id)
-        const result = await sync(seam.store, server, user.id, { join })
-        if (result.received) options.received()
+        const result = await sync(seam.store, server, user.id, {
+          join,
+          received,
+        }).finally(() => {
+          if (unseen) show()
+        })
         tell({ is: 'done', at: new Date(), last: result })
       } catch (error) {
         if (error instanceof AccountChanged) return run()
