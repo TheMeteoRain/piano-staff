@@ -145,6 +145,30 @@ describe('smplrPlayer', () => {
     return player
   }
 
+  it('keeps only the samples of the open piece and the notes asked for', async () => {
+    const asked: string[] = []
+    const load = async (url: string) => {
+      asked.push(fileOf(url))
+      return answer()
+    }
+    const given = () => new Set(committed!.groups.flatMap((g) => g.regions.map((r) => r.sample)))
+    const of = (...notes: { pitch: number; velocity: number }[]) => new Set(samplesFor(full, notes))
+    const piece = (pitch: number) =>
+      ({ ...score, notes: [{ ...score.notes[0]!, pitch }] }) as PlaybackScore
+    const player = smplrPlayer('/only', load)
+    await player.load(piece(60))
+    await smplrNoteSound('/only', load).load([[84]])
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(given()).toEqual(of({ pitch: 60, velocity: 80 }, { pitch: 84, velocity: 89 }))
+    await player.load(piece(36))
+    expect(given()).toEqual(of({ pitch: 36, velocity: 80 }, { pitch: 84, velocity: 89 }))
+    // one let go is loaded again
+    const before = asked.length
+    await player.load(piece(60))
+    expect(asked.length).toBeGreaterThan(before)
+    expect(given()).toEqual(of({ pitch: 60, velocity: 80 }, { pitch: 84, velocity: 89 }))
+  })
+
   it('stops at the end of a loop played once, silent past it', async () => {
     const note = (pitch: number, timeMs: number) => ({
       pitch,

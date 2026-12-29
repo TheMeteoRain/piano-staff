@@ -193,16 +193,13 @@ export function samplesFor(preset: SmplrPreset, notes: Strike[]): string[] {
   return [...names]
 }
 
-const idle = (run: () => void) =>
-  typeof requestIdleCallback === 'function'
-    ? requestIdleCallback(() => run())
-    : setTimeout(run, 200)
+/** Who asks the piano for samples: the score playing, or single notes. */
+type PianoUser = 'score' | 'notes'
 
 // One audio context and piano per sample folder, shared by the player and
 // the note sounds, so each sample loads once. The piano plays only the
-// samples decoded so far: what the screen needs first, then the rest in the
-// background; a note with no decoded sample stays silent, never stands in
-// with another key's or layer's sample.
+// samples decoded so far, those the screen needs; a note with no decoded
+// sample stays silent, never stands in with another key's or layer's sample.
 const pianos = new Map<string, ReturnType<typeof makePiano>>()
 function sharedPiano(
   sampleUrl: string,
@@ -240,11 +237,11 @@ function makePiano(
   })
   const buffers = new Map<string, AudioBuffer>()
   const files = new Map<string, Promise<void>>()
-  const file = (name: string, urgent: boolean) => {
+  const file = (name: string) => {
     const url = `${sampleUrl}/${encodeURIComponent(sampleFile(name))}`
     let loading = files.get(name)
     if (loading) {
-      if (urgent) hurry(url)
+      hurry(url)
       return loading
     }
     loading = sampleRequest(
@@ -254,7 +251,7 @@ function makePiano(
         if (!response.ok) throw new Error(`${response.status} ${url}`)
         return response.arrayBuffer()
       },
-      urgent,
+      true,
     )
       .then((data) => decoder.decodeAudioData(data))
       .then((buffer) => void buffers.set(name, buffer))
@@ -289,36 +286,36 @@ function makePiano(
     do await (current = latest)
     while (current !== latest)
   }
-  // the background's samples go in a few at a time, as each hand-over
-  // costs a moment of the main thread
-  let later: ReturnType<typeof setTimeout> | undefined
-  const refreshLater = () => {
-    later ??= setTimeout(() => {
-      later = undefined
-      refresh()
-    }, 500)
-  }
-  let rest = false
-  const loadRest = () => {
-    if (rest) return
-    rest = true
-    idle(() => {
-      for (const group of full.groups)
-        for (const { sample } of group.regions)
-          void file(sample, false).then(refreshLater)
-    })
-  }
   /** Whether the piano can play every sample these notes need. */
   const has = (notes: Strike[]) =>
     samplesFor(full, notes).every((name) => playable.has(name))
-  /** Loads what these notes need ahead of everything else, then the rest
-   * of the piano in the background. */
-  const need = async (notes: Strike[]) => {
-    const names = samplesFor(full, notes).filter((n) => !playable.has(n))
+  // the samples each user of the piano has asked for; the others are let go,
+  // as the whole piano decoded takes half a gigabyte
+  const wanted = new Map<PianoUser, Set<string>>()
+  const letGo = () => {
+    const before = buffers.size
+    const keep = new Set([...wanted.values()].flatMap((names) => [...names]))
+    for (const name of buffers.keys())
+      if (!keep.has(name)) {
+        buffers.delete(name)
+        files.delete(name)
+        playable.delete(name)
+      }
+    return buffers.size < before
+  }
+  /** Loads what these notes need, in place of what this user of the piano
+   * asked for before, or with `more` beside it. */
+  const need = async (user: PianoUser, notes: Strike[], more = false) => {
+    const all = samplesFor(full, notes)
+    const before = more ? (wanted.get(user) ?? []) : []
+    wanted.set(user, new Set([...before, ...all]))
+    // smplr holds on to them until it is handed the rest
+    if (letGo()) refresh()
+    const names = all.filter((n) => !playable.has(n))
     if (names.length) {
       screenLoads++
       try {
-        await Promise.all(names.map((name) => file(name, true)))
+        await Promise.all(names.map((name) => file(name)))
       } finally {
         screenLoads--
         pump()
@@ -326,7 +323,6 @@ function makePiano(
       refresh()
     }
     await settled()
-    loadRest()
   }
   // where the clock stood at the last wake, once it has started
   let last: { time: number; at: number } | undefined
@@ -542,7 +538,7 @@ export function smplrPlayer(
       const mine = ++loads
       shared = sharedPiano(sampleUrl, load)
       // ready once every sample the piece strikes is decoded
-      await shared.need(score.notes)
+      await shared.need('score', score.notes)
       if (mine !== loads) return
       seq?.stop()
       // smplr's Sequencer times the piece's end with a timer that stopping,
@@ -720,7 +716,7 @@ export function smplrNoteSound(
   ]).flat()
   return {
     load: (sounds) =>
-      sharedPiano(sampleUrl, load).need(sounds?.flatMap(strikes) ?? anyKey),
+      sharedPiano(sampleUrl, load).need('notes', sounds?.flatMap(strikes) ?? anyKey),
     play(pitches) {
       const { output, wake, has, need } = sharedPiano(sampleUrl, load)
       const before = output().context
@@ -735,7 +731,7 @@ export function smplrNoteSound(
       }
       // a piano on a new context is handed its samples first
       if (context === before && has(strikes(pitches))) strike()
-      else void need(strikes(pitches)).then(strike)
+      else void need('notes', strikes(pitches), true).then(strike)
     },
   }
 }
