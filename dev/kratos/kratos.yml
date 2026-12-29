@@ -51,8 +51,8 @@ selfservice:
           hooks:
             - hook: revoke_active_sessions
 session:
-  # as long as the cookie in apps/api/src/account.rs
-  lifespan: 2160h
+  # 100 years: people stay signed in until they sign out
+  lifespan: 876000h
 hashers:
   # bcrypt would ignore a password's end beyond 72 characters
   algorithm: argon2

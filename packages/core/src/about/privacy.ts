@@ -9,7 +9,7 @@ export interface PrivacySection {
   blocks: (string | string[])[]
 }
 
-export const PRIVACY_CHANGED = 'Last changed 28 December 2026'
+export const PRIVACY_CHANGED = 'Last changed 29 December 2026'
 
 /** The page's last words: the address is a link. */
 export const PRIVACY_CONTACT = {
@@ -54,7 +54,7 @@ export const privacySections = (monitored: boolean): PrivacySection[] => [
   {
     title: 'Cookies',
     blocks: [
-      'Only signing in uses cookies. One keeps you signed in for up to 90 days. Two more last at most 30 minutes, while you come back from Google or Apple.',
+      'Only signing in uses cookies. One keeps you signed in until you sign out, or until you haven’t used the app for 400 days. Two more last at most 30 minutes, while you come back from Google or Apple.',
     ],
   },
   ...(monitored ? [REPORTS] : []),

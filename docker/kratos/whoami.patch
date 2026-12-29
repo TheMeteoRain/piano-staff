@@ -1,0 +1,16 @@
+Kratos answers 401 to a session it could not look up (Turso out of reach for a
+moment) as to one that has ended, and the apps then sign the person out. The
+error itself says which it was.
+--- a/session/handler.go
++++ b/session/handler.go
+@@ -221,6 +221,10 @@
+ 		}
+ 
+ 		h.r.Logger().WithRequest(r).WithError(err).Info("No valid session found.")
++		if noSess := new(ErrNoActiveSessionFound); !errors.As(err, &noSess) {
++			h.r.Writer().WriteError(w, r, err)
++			return
++		}
+ 		h.r.Writer().WriteError(w, r, ErrNoSessionFound.WithWrap(err))
+ 		return
+ 	}

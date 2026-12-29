@@ -7,6 +7,8 @@ ARG TURSO_DRIVER=v0.0.0-20260528064733-9d5d30a29a60
 WORKDIR /src
 RUN git clone -q --depth 1 -b ${KRATOS} https://github.com/ory/kratos.git .
 COPY turso.go oryx/sqlcon/error_nosqlite.go
+COPY whoami.patch .
+RUN git apply whoami.patch
 RUN go mod edit -require=github.com/tursodatabase/libsql-client-go@${TURSO_DRIVER} \
   && (cd oryx && go mod edit -require=github.com/tursodatabase/libsql-client-go@${TURSO_DRIVER})
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \

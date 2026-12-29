@@ -37,8 +37,10 @@ const LINK_COOKIE: &str = "link";
 /// long enough to replace a forgotten password on the way
 const LINK_SECS: u64 = 30 * 60;
 const VENDOR_SECS: u64 = 10 * 60;
-/// as long as `session.lifespan` in Kratos's settings (90 days)
-const SESSION_SECS: u64 = 90 * 24 * 60 * 60;
+/// A sign-in has no end of its own. Browsers keep a cookie for 400 days at
+/// most, so every new token sets it again; `session.lifespan` in Kratos's
+/// settings is longer than anyone's use
+const SESSION_SECS: u64 = 400 * 24 * 60 * 60;
 /// also how long a session that was ended can still sync
 const TOKEN_SECS: u64 = 10 * 60;
 pub const TOKEN_LIFE: Duration = Duration::from_secs(TOKEN_SECS);
@@ -317,11 +319,19 @@ impl Accounts {
 
     /// The person whose session it is; none when it has ended.
     async fn who(&self, session: &str) -> Result<Identity, Failure> {
-        let request = self
-            .http
-            .get(format!("{}/sessions/whoami", self.kratos))
-            .header("x-session-token", session);
-        match self.ask(request).await? {
+        let whoami = || {
+            self.ask(
+                self.http
+                    .get(format!("{}/sessions/whoami", self.kratos))
+                    .header("x-session-token", session),
+            )
+        };
+        let told = match whoami().await {
+            // its database can be out of reach for a moment
+            Err(_) => whoami().await?,
+            Ok(told) => told,
+        };
+        match told {
             (StatusCode::OK, got) => serde_json::from_value::<Session>(got)
                 .map(|session| session.identity)
                 .map_err(unavailable),
@@ -532,9 +542,12 @@ async fn sign_in(
 }
 
 /// A new access token for the session in the cookie, and who it is.
-async fn token(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Json<Value>, Failure> {
+/// The cookie's time starts again, so nobody who keeps coming back is signed out.
+async fn token(State(app): State<Arc<App>>, headers: HeaderMap) -> Result<Response, Failure> {
     let session = session_of(&headers).ok_or_else(not_signed_in)?;
-    Ok(app.accounts.answer(&app.accounts.who(session).await?))
+    let person = app.accounts.who(session).await?;
+    let set = [(header::SET_COOKIE, cookie(session, SESSION_SECS))];
+    Ok((set, app.accounts.answer(&person)).into_response())
 }
 
 /// What the sign-in screen can offer.
@@ -1036,8 +1049,21 @@ mod tests {
                 _ => wrong(4000006),
             }
         }
-        async fn whoami(headers: HeaderMap) -> (StatusCode, Json<Value>) {
-            if headers.get("x-session-token").is_none_or(|t| t != "s1") {
+        async fn whoami(
+            State(asked): State<Arc<Mutex<u32>>>,
+            headers: HeaderMap,
+        ) -> (StatusCode, Json<Value>) {
+            let token = headers.get("x-session-token").and_then(|t| t.to_str().ok());
+            // "hiccup" finds the database only every other time, "down" never
+            let nth = {
+                let mut asked = asked.lock().unwrap();
+                *asked += 1;
+                *asked
+            };
+            if token == Some("down") || token == Some("hiccup") && nth % 2 == 1 {
+                return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})));
+            }
+            if !matches!(token, Some("s1" | "hiccup")) {
                 return (StatusCode::UNAUTHORIZED, Json(json!({})));
             }
             let traits = json!({ "email": "ada@x.test", "name": "Ada" });
@@ -1088,7 +1114,8 @@ mod tests {
             .route("/self-service/settings", post(form))
             .route("/self-service/methods/oidc/callback/google", get(callback))
             .route("/sessions/token-exchange", get(exchange))
-            .route("/sessions/whoami", get(whoami));
+            .route("/sessions/whoami", get(whoami))
+            .with_state(Arc::new(Mutex::new(0)));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         tokio::spawn(async { axum::serve(listener, router).await });
@@ -1177,6 +1204,27 @@ mod tests {
         assert!(accounts.signed_in(&bearer(&format!("{token}x"))).is_err());
         assert_eq!(renew("session=ended").await.0, StatusCode::UNAUTHORIZED);
         assert_eq!(renew("other=1").await.0, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn a_visit_keeps_the_person_signed_in_and_a_hiccup_signs_nobody_out() {
+        let api = api().await;
+        let visit = async |session: &str| {
+            let cookie = format!("session={session}");
+            let (status, headers, _) =
+                ask(&api, "/v1/account/token", ("cookie", &cookie), json!({})).await;
+            (status, headers.get(header::SET_COOKIE).cloned())
+        };
+        let (status, set) = visit("hiccup").await;
+        assert_eq!(status, StatusCode::OK);
+        let set = set.unwrap();
+        let set = set.to_str().unwrap();
+        assert!(set.starts_with("session=hiccup; ") && set.contains("Max-Age=34560000"));
+        // the app stays signed in on anything but 401
+        let (status, set) = visit("down").await;
+        assert!(status.is_server_error() && set.is_none());
+        let (status, set) = visit("ended").await;
+        assert!(status == StatusCode::UNAUTHORIZED && set.is_none());
     }
 
     #[tokio::test]
