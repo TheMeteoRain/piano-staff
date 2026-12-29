@@ -4,7 +4,7 @@
 
 It runs in the browser, with nothing to install, and as a desktop app for Windows, macOS and Linux. It works without an account. A free account syncs scores, collections and practice between devices, and is needed for reading photos and PDFs.
 
-- Import: photos, screenshots, PDF and MusicXML files. Photos and PDFs are read on our server and deleted once they are read.
+- Import: photos, screenshots, PDF and MusicXML files. Photos and PDFs are read on our servers and deleted once they are read.
 - Free scores: about 2,000, by level (Beginner to Expert), style, composer, key and length.
 - Practice: as sheet music or as falling notes over a piano, with tempo, loops, one hand at a time, a metronome and MIDI keyboards.
 - Exercises: notes in the treble clef, the bass clef and on the grand staff, key signatures, and major and minor chords.

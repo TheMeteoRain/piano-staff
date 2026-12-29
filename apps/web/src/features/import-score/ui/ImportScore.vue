@@ -29,7 +29,6 @@ import {
   detailView,
   failedReading,
   leftOut,
-  LIMIT_NOTE,
   MOST_PHOTOS,
   fileLabel,
   fileSize,
@@ -74,6 +73,7 @@ import { captureAdded, capturePreview, ended, usePhotoImport, useReadingTimes, u
 import CompareScores from './CompareScores.vue'
 import ImportEntry from './ImportEntry.vue'
 import { isPicture, opens } from '../model/pictures'
+import ImportNote from './ImportNote.vue'
 import ImportSteps from './ImportSteps.vue'
 import MaestroPicker from './MaestroPicker.vue'
 import PhotoArrange from './PhotoArrange.vue'
@@ -782,11 +782,10 @@ const step = computed<Step | undefined>(() => {
   const s = state.value
   const n = photos.value.length
   if (s.kind === 'entry') {
-    const limit = reader ? LIMIT_NOTE : undefined
     return {
       title: fileTarget.value ? `Import ${fileTarget.value.title} again` : 'Import score',
       // the phone's sheet has no footer here
-      ...(sheet.value ? { body: limit } : { note: limit, ghost: { label: 'Cancel', run: close } }),
+      ghost: sheet.value ? undefined : { label: 'Cancel', run: close },
     }
   }
   if (s.kind === 'sign-in')
@@ -801,7 +800,7 @@ const step = computed<Step | undefined>(() => {
         }
       : {
           title: 'Sign in to transcribe',
-          body: 'Maestro, our AI model, reads your photos and PDFs on our server and deletes them once they’re read. Photos you’ve added wait here while you sign in.',
+          body: 'Maestro, our AI model, reads your photos and PDFs on our servers and deletes them once they’re read. Photos you’ve added wait here while you sign in.',
           primary: { label: 'Sign in', run: signIn },
           ghost: { label: 'Not now', run: notNow },
         }
@@ -877,7 +876,7 @@ const step = computed<Step | undefined>(() => {
     if (j?.status === 'ready')
       return {
         title: 'Ready',
-        note: `${maestroName(j.maestro)} · your photos are deleted from our server`,
+        note: `${maestroName(j.maestro)} · your photos are deleted from our servers`,
         primary: { label: target.value ? 'Compare' : 'Open score', run: () => void openScore(), ready: true },
         full: { back: 'Close', run: close },
       }
@@ -1066,6 +1065,7 @@ defineExpose({
         @choose="chooseFile"
         @take="withReader('camera')"
       />
+      <ImportNote v-if="state.kind === 'entry' && reader" class="mt-4" />
       <SampleScores
         v-if="state.kind === 'entry' && reader && sampleScores.length"
         :sheet="true"
@@ -1318,6 +1318,7 @@ defineExpose({
         @take="withReader('camera')"
         @dropped="importFiles"
       />
+      <ImportNote v-if="state.kind === 'entry' && reader" class="mt-4" />
       <SampleScores
         v-if="state.kind === 'entry' && reader && sampleScores.length"
         :sheet="coarse"
@@ -1525,13 +1526,9 @@ defineExpose({
       <template v-if="step">
         <p
           v-if="step.note"
-          class="mr-auto flex items-center gap-1.5 text-meta text-ink-2"
+          class="mr-auto max-w-[290px] text-meta text-pretty text-ink-2"
         >
-          <Icon
-            v-if="state.kind === 'entry'"
-            name="lock-keyhole"
-            :size="14"
-          />{{ step.note }}
+          {{ step.note }}
         </p>
         <Button
           v-if="step.ghost"

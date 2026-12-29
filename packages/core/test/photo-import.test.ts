@@ -377,7 +377,7 @@ describe('a reading that stands still', () => {
 })
 
 it('tells the limit of a reading, and what helps when one fails', () => {
-  expect(arrangeNote(10)).toBe('Read on our server, then deleted')
+  expect(arrangeNote(10)).toBe('Maestro can misread notes, so check the score after importing. Photos are read on our servers, then deleted.')
   expect(arrangeNote(15)).toBe('Maestro reads up to 10 at a time. Leave out 5 or more.')
   expect(failedReading(new TooLarge())).toMatchObject({ again: false, body: expect.stringContaining('too large') })
   expect(failedReading(new Error('Maestro can’t be reached'))).toMatchObject({ again: true, body: expect.stringContaining('reached') })

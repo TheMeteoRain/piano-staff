@@ -93,14 +93,21 @@ export function countLabel({ pages, photos }: { pages: number; photos: number })
   return photos ? `${count(pages, 'page')} and ${count(photos, 'photo')}` : count(pages, 'page')
 }
 
-/** What Import's choice says about photos and PDFs. */
-export const LIMIT_NOTE = `Up to ${MOST_PHOTOS} photos or pages at a time, read on our server, then deleted`
+/** What Import says about photos and PDFs before they are chosen. */
+export const PHOTO_NOTE = {
+  title: 'Good to know about photos and PDFs',
+  points: [
+    'Maestro, our AI model, can misread notes. Check the score against your original after importing.',
+    `It reads printed music only, up to ${MOST_PHOTOS} photos or pages at a time.`,
+    'You need to be signed in. Your photos are read on our servers, then deleted.',
+  ],
+}
 
 /** Arrange's line, for so many photos and pages to be read. */
 export const arrangeNote = (read: number) =>
   read > MOST_PHOTOS
     ? `Maestro reads up to ${MOST_PHOTOS} at a time. Leave out ${read - MOST_PHOTOS} or more.`
-    : 'Read on our server, then deleted'
+    : 'Maestro can misread notes, so check the score after importing. Photos are read on our servers, then deleted.'
 
 /** What a failed reading says, and whether trying the same again can help. */
 export function failedReading(error: unknown): { body: string; again: boolean } {

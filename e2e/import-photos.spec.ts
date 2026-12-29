@@ -84,13 +84,13 @@ test('reads photos into a score: sign-in, arrange, reading in the background, Op
 
   // what can be imported, and the paste shortcut
   const entry = page.getByRole('dialog', { name: 'Import score' })
-  await expect(entry.getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
+  await expect(entry.getByRole('list', { name: 'What you can import' }).getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
   await expect(entry.getByText('paste a screenshot')).toBeVisible()
   await page.getByTestId('photo-input').setInputFiles(await photos(page, 4))
 
   // Maestro reads on the backend, for signed-in people
   const ask = page.getByRole('dialog', { name: 'Sign in to transcribe' })
-  await expect(ask).toContainText('on our server and deletes them once they’re read')
+  await expect(ask).toContainText('on our servers and deletes them once they’re read')
   await ask.getByRole('button', { name: 'Sign in' }).click()
 
   // Arrange: the photos in reading order with their quality hints
@@ -109,7 +109,7 @@ test('reads photos into a score: sign-in, arrange, reading in the background, Op
   await expect(arrange.getByRole('status')).toHaveText(
     'Photo 2 moved to place 2 of 4',
   )
-  await expect(arrange.getByText('Read on our server, then deleted')).toBeVisible()
+  await expect(arrange.getByText('Photos are read on our servers, then deleted')).toBeVisible()
   await arrange.getByRole('button', { name: 'Transcribe 4 photos' }).click()
 
   // reading: the steps on a rail, the current one marked
@@ -540,7 +540,7 @@ test.describe('tablet with touch', () => {
     await page.goto('/')
     await newPieceBy(page, 'import')
     const entry = page.getByRole('dialog', { name: 'Import score' })
-    await expect(entry.getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
+    await expect(entry.getByRole('list', { name: 'What you can import' }).getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
     for (const name of ['Choose files', 'Take photos'])
       await expect(entry.getByRole('button', { name })).toBeVisible()
     await expect(entry.getByText('paste a screenshot')).toHaveCount(0)
@@ -554,7 +554,7 @@ test.describe('tablet with touch', () => {
       'innerText',
       'In reading order. Drag to reorder or add more.',
     )
-    await expect(arrange.getByText('Read on our server, then deleted')).toBeVisible()
+    await expect(arrange.getByText('Photos are read on our servers, then deleted')).toBeVisible()
   })
 })
 
@@ -650,9 +650,10 @@ test('says how many photos go in one import, before and after choosing too many'
   await useFakeReader(page, {})
   await page.goto('/')
   await newPieceBy(page, 'import')
-  await expect(page.getByRole('dialog', { name: 'Import score' })).toContainText('Up to 10 photos or pages at a time')
+  await expect(page.getByRole('dialog', { name: 'Import score' })).toContainText('up to 10 photos or pages at a time')
+  await expect(page.getByRole('dialog', { name: 'Import score' })).toContainText('Check the score against your original after importing.')
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByRole('dialog', { name: 'Import score' })).toContainText('Up to 10 photos or pages at a time')
+  await expect(page.getByRole('dialog', { name: 'Import score' })).toContainText('up to 10 photos or pages at a time')
   await page.setViewportSize({ width: 1280, height: 800 })
   const [photo] = await photos(page, 1)
   await page.getByTestId('photo-input').setInputFiles(Array.from({ length: 11 }, () => photo!))

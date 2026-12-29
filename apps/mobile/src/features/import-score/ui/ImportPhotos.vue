@@ -34,8 +34,8 @@ import {
   importScore,
   failedReading,
   leftOut,
-  LIMIT_NOTE,
   MOST_PHOTOS,
+  PHOTO_NOTE,
   pdfsOf,
   maestroName,
   preselectMaestro,
@@ -681,7 +681,6 @@ const step = computed<Step | undefined>(() => {
   if (s.kind === 'entry')
     return {
       title: props.againFor ? `Import ${props.againFor} again` : 'Import score',
-      body: LIMIT_NOTE,
     }
   if (s.kind === 'opening')
     return {
@@ -709,7 +708,7 @@ const step = computed<Step | undefined>(() => {
         }
       : {
           title: 'Sign in to transcribe',
-          body: 'Maestro, our AI model, reads your photos and PDFs on our server and deletes them once they’re read. Photos you’ve added wait here while you sign in.',
+          body: 'Maestro, our AI model, reads your photos and PDFs on our servers and deletes them once they’re read. Photos you’ve added wait here while you sign in.',
           primary: { label: 'Sign in', run: signIn },
           ghost: { label: 'Not now', run: notNow },
         }
@@ -754,7 +753,7 @@ const step = computed<Step | undefined>(() => {
     if (j?.status === 'ready')
       return {
         title: 'Ready',
-        note: `${maestroName(j.maestro)} · your photos are deleted from our server`,
+        note: `${maestroName(j.maestro)} · your photos are deleted from our servers`,
         primary: {
           label: target.value ? 'Compare' : 'Open score',
           run: () => void openScore(),
@@ -1344,6 +1343,18 @@ defineExpose({
           textWrap="true"
           class="entry-help"
         />
+        <Label
+          :text="PHOTO_NOTE.title"
+          textWrap="true"
+          class="entry-note-title"
+        />
+        <Label
+          v-for="point in PHOTO_NOTE.points"
+          :key="point"
+          :text="point"
+          textWrap="true"
+          class="entry-note"
+        />
       </StackLayout>
       <StackLayout v-if="state.kind === 'opening'" class="opening">
         <GridLayout columns="40, *">
@@ -1394,6 +1405,17 @@ defineExpose({
 </template>
 
 <style>
+.entry-note-title {
+  margin-top: 16;
+  font-size: 13;
+  font-weight: 600;
+  color: var(--ink);
+}
+.entry-note {
+  margin-top: 4;
+  font-size: 13;
+  color: var(--ink-2);
+}
 .entry-rows {
   margin: 18 0 8 0;
 }

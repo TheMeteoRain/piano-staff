@@ -71,7 +71,7 @@ test('reads a PDF: its pages in Arrange, a blank page left out until included', 
   await expect(arrange.getByRole('region', { name: `Pages of ${NAME}` })).toContainText(
     `${NAME} · 2 pages`,
   )
-  await expect(arrange.getByText('Read on our server, then deleted')).toBeVisible()
+  await expect(arrange.getByText('Photos are read on our servers, then deleted')).toBeVisible()
   await expect(arrange.getByRole('button', { name: 'Transcribe 1 page with Maestro 8' })).toBeVisible()
   await arrange.getByRole('button', { name: 'Include Page 2 of 2' }).click()
   await expect(pages.getByRole('listitem').nth(1)).not.toContainText('left out')
@@ -151,7 +151,7 @@ test('phone: a PDF opens Arrange with its pages', async ({
   await useFakeReader(page, [ok(3), NO_MUSIC])
   await openImport(page, 390)
   const entry = page.getByRole('dialog', { name: 'Import score' })
-  await expect(entry.getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
+  await expect(entry.getByRole('list', { name: 'What you can import' }).getByRole('listitem')).toHaveText([/^MusicXML/, /^Photos/, /^PDF/])
   await page.getByTestId('import-input').setInputFiles(PDF)
 
   const arrange = page.getByRole('dialog', { name: '2 pages' })
@@ -183,6 +183,6 @@ test.describe('tablet with touch', () => {
     expect(Math.round((await pages.first().boundingBox())!.width)).toBe(105)
     // the whole name shows: no remove button beside it on touch
     await expect(arrange.getByRole('button', { name: 'Remove Page 1 of 2' })).toBeHidden()
-    await expect(arrange.getByText('Read on our server, then deleted')).toBeVisible()
+    await expect(arrange.getByText('Photos are read on our servers, then deleted')).toBeVisible()
   })
 })
