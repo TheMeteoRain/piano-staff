@@ -14,6 +14,15 @@ test('with the service worker running, the app answers its own addresses and the
   await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible()
 })
 
+test('on a connection that never answers, the app still opens', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright can only hold back requests of a service worker in Chromium')
+  await page.goto('/')
+  await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 60_000 })
+  await context.route('**/*', () => {})
+  await page.goto('/exercises', { waitUntil: 'commit' })
+  await expect(page.getByRole('heading', { name: 'Exercises', exact: true })).toBeVisible()
+})
+
 test('a new version waits until Update is pressed', async ({ page, baseURL, browserName }) => {
   test.skip(browserName === 'webkit', 'the same code; one browser is enough for the slow start')
   test.setTimeout(90_000)

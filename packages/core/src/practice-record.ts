@@ -1,6 +1,7 @@
 import { SCHEMA_VERSION } from './piece'
 import { barAt, loopLabel, type PracticeState } from './practice'
 import type { PlaybackScore } from './score'
+import type { Hands } from './wait-mode'
 
 /** Where the learner left a piece: one record per piece, saved while
  * practising. Records follow the same rules as pieces: client id,
@@ -17,6 +18,10 @@ export interface PracticeRecord {
   progress: number
   /** the last loop, by playing-order index, with its bars as written */
   loop: { from: number; to: number; label: string } | null
+  /** the practice tempo (1 = written) and the Hands tool's choice; without
+   * them the written tempo and both hands */
+  tempo?: number
+  hands?: Hands
   /** time spent playing the piece, by the day in the device's time zone and
    * the device it was played on ("2026-10-25 1f0c9a2b"): each device counts
    * its own, so two devices' records add up (mergePractice) */
@@ -47,6 +52,18 @@ export function practiceDevice(preferences: {
   return preferences.get('practiceDevice')
 }
 
+/** What a record keeps of the practice state. */
+export type PracticePlace = Pick<PracticeState, 'positionMs' | 'loop'> &
+  Partial<Pick<PracticeState, 'tempo' | 'hands'>>
+
+/** Whether a record already has this place, loop, tempo and hands. */
+export const isKept = (record: PracticeRecord, at: PracticePlace) =>
+  record.positionMs === at.positionMs &&
+  (record.tempo ?? 1) === (at.tempo ?? 1) &&
+  (record.hands ?? 'both') === (at.hands ?? 'both') &&
+  (!at.loop ||
+    (record.loop?.from === at.loop.from && record.loop.to === at.loop.to))
+
 /** The record of a practice session, updating `previous` when there is one
  * so the record keeps its id. A loop that was on stays the last loop after
  * it is switched off. `playedMs`, the time played since `previous`, is
@@ -56,7 +73,7 @@ export function practiceDevice(preferences: {
 export function practiceRecord(
   pieceId: string,
   score: PlaybackScore,
-  state: Pick<PracticeState, 'positionMs' | 'loop'>,
+  state: PracticePlace,
   previous?: PracticeRecord,
   now = new Date(),
   playedMs = 0,
@@ -82,6 +99,8 @@ export function practiceRecord(
     loop: state.loop
       ? { ...state.loop, label: loopLabel(score, state.loop) }
       : (previous?.loop ?? null),
+    tempo: state.tempo ?? previous?.tempo,
+    hands: state.hands ?? previous?.hands,
     playedMs: plus(previous?.playedMs),
     playedIn:
       collectionId && playedMs > 0

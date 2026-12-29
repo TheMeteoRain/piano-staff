@@ -2,6 +2,7 @@ import { onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import {
   barAt,
   initialPracticeState,
+  isKept,
   LEVELS,
   loopWithin,
   practice,
@@ -138,6 +139,8 @@ export function usePracticeSession(openedFrom?: string) {
       state.positionMs = record.positionMs
     score.value = loaded
     session.value = practice(player, loaded.playback, state, undefined, { soundDelayMs })
+    session.value.setTempo(record?.tempo ?? 1)
+    session.value.setHands(record?.hands ?? 'both')
     status.value = 'ready'
     countUsage('score-opened')
     await sheetShown
@@ -185,15 +188,14 @@ export function usePracticeSession(openedFrom?: string) {
     if (!piece.value) return
     const { id } = piece.value
     const { playback } = score.value
-    const at = { positionMs: state.positionMs, loop: state.loop && { ...state.loop } }
+    const at = {
+      positionMs: state.positionMs,
+      loop: state.loop && { ...state.loop },
+      tempo: state.tempo,
+      hands: state.hands,
+    }
     // nothing played or moved: another device's place stays
-    if (
-      record &&
-      playedMs === 0 &&
-      record.positionMs === at.positionMs &&
-      (!at.loop || (record.loop?.from === at.loop.from && record.loop.to === at.loop.to))
-    )
-      return
+    if (record && playedMs === 0 && isKept(record, at)) return
     const done = saves.then(async () => {
       record = practiceRecord(
         id,

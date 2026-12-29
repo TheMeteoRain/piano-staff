@@ -193,6 +193,7 @@ export function checkDrillResult(value: unknown): DrillResult {
   // a drill this version doesn't have
   if (!drill(r.drill as string)) throw new BadRecord('newer')
   check(r.mode === undefined || r.mode === 'cards')
+  check(r.unfinished === undefined || r.unfinished === true)
   check(isTime(r.startedAt) && isTime(r.finishedAt))
   check(isCount(r.asked) && isCount(r.correct))
   for (const answer of listOf(r.answers)) {
@@ -214,6 +215,8 @@ export function checkPractice(value: unknown): PracticeRecord {
     const loop = fields(r.loop)
     check(isCount(loop.from) && isCount(loop.to) && isText(loop.label))
   }
+  check(r.tempo === undefined || isNumber(r.tempo))
+  check(r.hands === undefined || ['both', 'rh', 'lh'].includes(r.hands as string))
   for (const days of [r.playedMs, ...Object.values(fields(r.playedIn))])
     for (const [day, ms] of Object.entries(fields(days)))
       check(/^\d{4}-\d\d-\d\d( [\w-]+)?$/.test(day) && isNumber(ms))
