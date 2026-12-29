@@ -1160,6 +1160,8 @@ test('a click on the music jumps to the bar; a drag across bars draws a loop', a
   page,
 }) => {
   await openPiece(page)
+  // the sheet takes clicks once it is measured, which shows the playhead
+  await expect(page.getByTestId('playhead')).toBeVisible()
   // a click: the playhead goes to the bar's start
   const four = await barPoint(page, 4)
   await page.mouse.click(four.x, four.y)
@@ -1664,6 +1666,181 @@ test('the music stops when the app goes out of sight', async ({ page }) => {
   const stopped = await playheadX(page)
   await page.waitForTimeout(500)
   expect(await playheadX(page)).toBe(stopped)
+})
+
+test('tapping along finds the sound’s delay, and Done keeps it', async ({ page }) => {
+  await openPieceToPlay(page)
+  await (await openMore(page)).getByRole('menuitem', { name: 'Calibrate sound' }).click()
+  const game = page.getByTestId('calibrate')
+  await game.getByRole('button', { name: 'Take the test' }).click()
+  // eight taps at once come equally late, so they agree
+  const tap = () =>
+    page.evaluate(() => {
+      for (let i = 0; i < 8; i++)
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', cancelable: true }))
+    })
+  const heading = game.getByRole('heading')
+  await expect(async () => {
+    await tap()
+    await expect(heading).toHaveText(/line reaches each note/, { timeout: 100 })
+  }).toPass()
+  await expect(async () => {
+    await tap()
+    await expect(heading).toHaveText(/^Your sound is/, { timeout: 100 })
+  }).toPass()
+  // the taps never reached the player behind it
+  await expect(page.getByTestId('play')).toHaveAttribute('aria-label', 'Play')
+  const value = game.getByRole('group', { name: 'Sound delay' }).getByRole('status')
+  await game.getByRole('button', { name: 'Decrease' }).or(game.getByRole('button', { name: 'Increase' })).and(page.locator(':enabled')).first().click()
+  const kept = parseInt((await value.textContent())!)
+  await game.getByRole('button', { name: 'Done' }).click()
+  await expect(game).toHaveCount(0)
+  // the menu keeps it, to test again or set by hand: the line and the click
+  // go on together, and the line follows each step
+  await (await openMore(page)).getByRole('menuitem', { name: 'Calibrate sound' }).click()
+  await expect(game).toContainText(`${kept} ms`)
+  await game.getByRole('button', { name: 'Adjust by hand' }).click()
+  await expect(heading).toHaveText('Match the line to the click')
+  const line = () => game.locator('svg g').last().getAttribute('transform')
+  const at = await line()
+  await expect.poll(line).not.toBe(at)
+  await game.getByRole('button', { name: 'Increase' }).click()
+  await expect(value).toContainText(String(kept + 10))
+})
+
+test.describe('another sound output', () => {
+  test.use({ guides: true })
+  test('suggests calibrating, once, and says when the output seems to have changed', async ({
+    page,
+  }) => {
+    // the output's delay as the system reports it, in seconds
+    await page.addInitScript(() => {
+      // the stored pieces come with the tips off
+      localStorage.setItem('preferences.tipsAndGuides', 'true')
+      Object.assign(window, { late: 0.04 })
+      Object.defineProperty(AudioContext.prototype, 'outputLatency', {
+        get: () => (window as unknown as { late: number }).late,
+      })
+      AudioContext.prototype.getOutputTimestamp = () => ({ contextTime: 0, performanceTime: 0 })
+    })
+    await openPieceToPlay(page)
+    const play = page.getByTestId('play')
+    const notice = page.getByTestId('sound-notice')
+    /** Plays for a good while on an output reported this late, and stops. */
+    const listen = async (late: number) => {
+      await page.evaluate((s) => void Object.assign(window, { late: s }), late)
+      await play.click()
+      await expect(play).toHaveAccessibleName('Pause')
+      await expect(notice).toHaveCount(0)
+      await page.evaluate(() => {
+        const now = performance.now.bind(performance)
+        performance.now = () => now() + 6_000
+      })
+      await play.click()
+      await expect(play).toHaveAccessibleName('Play')
+    }
+    const stored = (key: string) =>
+      page.evaluate((k) => localStorage.getItem(`preferences.${k}`), key)
+
+    await listen(0.04)
+    await expect(notice).toContainText('Is the playhead ahead of the sound?')
+    await notice.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(notice).toHaveCount(0)
+    await listen(0.04)
+    await expect(notice).toHaveCount(0)
+
+    // calibrated on headphones reported 180 ms late, then the speakers
+    await page.evaluate(() => {
+      localStorage.setItem('preferences.soundDelayMs', '200')
+      localStorage.setItem('preferences.soundOutputs', '[{"reportedMs":180,"delayMs":200}]')
+    })
+    await page.reload()
+    await expect(play).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 })
+    await listen(0.18)
+    await expect(notice).toHaveCount(0)
+    await listen(0.04)
+    await expect(notice).toContainText('Your sound output seems to have changed')
+    await expect(notice.getByRole('button', { name: 'Calibrate' })).toBeVisible()
+    // set by hand for the speakers and left at that, then the headphones again
+    await notice.getByRole('button', { name: 'Dismiss' }).click()
+    await expect.poll(() => stored('soundOutputs')).toMatch(/180,"delayMs":200.*,"delayMs":200/)
+    await page.evaluate(() => {
+      localStorage.setItem('preferences.soundDelayMs', '0')
+      localStorage.setItem(
+        'preferences.soundOutputs',
+        '[{"reportedMs":180,"delayMs":200},{"reportedMs":45,"delayMs":0}]',
+      )
+    })
+    await page.reload()
+    await expect(play).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 })
+    await listen(0.18)
+    await notice.getByRole('button', { name: 'Use 200 ms' }).click()
+    await expect(notice).toHaveCount(0)
+    expect(await stored('soundDelayMs')).toBe('200')
+  })
+
+  test('remembers the delay of each device by name, once allowed', async ({ page }) => {
+    await page.addInitScript(() => {
+      const names = ['Headphones', 'Speakers', 'TV']
+      const at = { used: 'Headphones', allowed: false, asked: 0 }
+      const media = Object.assign(new EventTarget(), {
+        enumerateDevices: async () =>
+          ['default', ...names].map((id) => ({
+            kind: 'audiooutput',
+            deviceId: at.allowed ? id : '',
+            groupId: '',
+            label: !at.allowed ? '' : id === 'default' ? `Default - ${at.used}` : id,
+          })),
+        getUserMedia: async () => {
+          at.asked++
+          at.allowed = true
+          return { getTracks: () => [{ stop: () => at.asked-- }] }
+        },
+      })
+      Object.defineProperty(navigator, 'mediaDevices', { value: media })
+      Object.assign(window, {
+        at,
+        plug: (used: string) => {
+          at.used = used
+          media.dispatchEvent(new Event('devicechange'))
+        },
+      })
+    })
+    await openPieceToPlay(page)
+    const plug = (used: string) =>
+      page.evaluate((u) => (window as unknown as { plug(u: string): void }).plug(u), used)
+    const game = page.getByTestId('calibrate')
+    const value = game.getByRole('group', { name: 'Sound delay' })
+    const calibrate = async () =>
+      (await openMore(page)).getByRole('menuitem', { name: 'Calibrate sound' }).click()
+    await calibrate()
+    await game.getByRole('button', { name: 'Adjust by hand' }).click()
+    await value.getByRole('button', { name: 'Increase' }).click()
+    await game.getByRole('button', { name: 'Done' }).click()
+    await calibrate()
+    await game.getByRole('switch', { name: 'Remember this for each device' }).click()
+    await expect(game).toContainText('Headphones')
+    // asked once, and the microphone let go of
+    expect(await page.evaluate(() => (window as unknown as { at: { asked: number } }).at.asked)).toBe(0)
+    await page.keyboard.press('Escape')
+
+    // a new device is told of, and set
+    const notice = page.getByTestId('sound-notice')
+    await plug('Speakers')
+    await expect(notice).toContainText('New sound output: Speakers')
+    await notice.getByRole('button', { name: 'Calibrate' }).click()
+    await game.getByRole('button', { name: 'Adjust by hand' }).click()
+    await value.getByRole('button', { name: 'Decrease' }).click()
+    await game.getByRole('button', { name: 'Done' }).click()
+    await expect(notice).toHaveCount(0)
+
+    // a known one gets its own delay without a word
+    await plug('Headphones')
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('preferences.soundDelayMs')))
+      .toBe('10')
+    await expect(notice).toHaveCount(0)
+  })
 })
 
 test('hours out of sight or asleep are no practice time', async ({ page }) => {

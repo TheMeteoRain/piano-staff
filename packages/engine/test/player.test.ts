@@ -423,6 +423,29 @@ describe('smplrPlayer', () => {
     }
     const speakers = after(0)
     expect(speakers - after(0.2)).toBeCloseTo(200, -1)
+    // and by as much again as the learner sets
+    player.setSoundDelay?.(150)
+    expect(speakers - after(0.2)).toBeCloseTo(350, -1)
+    // the calibration's clicks count what the system says, not what is set
+    clicks.length = 0
+    const from = context.currentTime
+    const track = player.clickTrack!(800)!
+    vi.advanceTimersByTime(2300)
+    expect(clicks.slice(0, 3).map((t) => Math.round((t - from) * 1000))).toEqual([500, 1300, 2100])
+    expect(track.heardMs()).toBeCloseTo(1600, -1)
+    expect(player.reportedDelay!()).toBe(200)
+  })
+
+  it('clicks with no score loaded, and fetches no samples for it', () => {
+    FakeAudioContext.made = []
+    const fetched = vi.fn<(url: string) => Promise<Response>>()
+    const player = smplrPlayer('/clicks-alone', fetched)
+    expect(player.reportedDelay!()).toBeUndefined()
+    const track = player.clickTrack!(800)!
+    vi.advanceTimersByTime(1300)
+    expect(track.heardMs()).toBeGreaterThan(0)
+    expect(player.reportedDelay!()).toBeTypeOf('number')
+    expect(fetched).not.toHaveBeenCalled()
   })
 })
 

@@ -1,0 +1,57 @@
+# Calibrating the sound from Settings, with no score open: setting it by hand
+# shows the line and plays the click, Done keeps it; the test counts taps.
+appId: fi.akash.piano.mobile
+---
+- launchApp:
+    clearState: true
+    arguments:
+      steps: 0
+- extendedWaitUntil:
+    visible: 'Library'
+    timeout: 60000
+- tapOn: 'Profile'
+- tapOn: 'Settings'
+- tapOn:
+    id: 'chip-sound'
+- assertVisible: '0 ms'
+- tapOn: 'Calibrate'
+- assertVisible: 'Phone speaker'
+- takeScreenshot: calibrate-start
+
+# the line moves all the time: no waiting for a still screen
+- tapOn: 'Adjust by hand'
+- extendedWaitUntil:
+    visible: 'Match the line to the click'
+    timeout: 10000
+- tapOn:
+    text: 'Increase'
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: 'Increase'
+    waitToSettleTimeoutMs: 300
+- assertVisible: '20 ms'
+- takeScreenshot: calibrate-adjust
+- tapOn:
+    text: 'Done'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: '20 ms'
+    timeout: 10000
+- assertNotVisible: 'Match the line to the click'
+
+- tapOn: 'Calibrate'
+- tapOn: 'Take the test'
+- extendedWaitUntil:
+    visible: 'Tap on every click you hear'
+    timeout: 10000
+- repeat:
+    while:
+      visible: '0 of 8 taps'
+    commands:
+      - tapOn:
+          id: 'calibrate-tap'
+          waitToSettleTimeoutMs: 300
+- takeScreenshot: calibrate-tap
+# closing changes nothing
+- back
+- assertVisible: '20 ms'

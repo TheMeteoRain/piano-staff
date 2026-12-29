@@ -5,10 +5,11 @@
 import type { SearchableSetting } from './settings-search'
 
 export type SettingsCategory =
-  'drills' | 'midi' | 'appearance' | 'app' | 'about' | 'developer'
+  'drills' | 'sound' | 'midi' | 'appearance' | 'app' | 'about' | 'developer'
 
 export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
   { id: 'drills', label: 'Practice & drills' },
+  { id: 'sound', label: 'Sound' },
   { id: 'midi', label: 'MIDI keyboard' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'app', label: 'App' },
@@ -67,6 +68,13 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     category: 'drills',
     label: 'Note sounds',
     help: 'Hear the piano when you answer in an exercise or press notes on a sheet.',
+  },
+  {
+    id: 'calibrate-sound',
+    category: 'sound',
+    label: 'Calibrate sound',
+    help: 'Adjusts the delay between your sound device and the playhead in the sheet music.',
+    keywords: ['delay', 'latency', 'bluetooth', 'wireless', 'sync', 'TV'],
   },
   {
     id: 'use-midi',

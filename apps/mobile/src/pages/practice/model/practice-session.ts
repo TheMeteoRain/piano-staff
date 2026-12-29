@@ -180,6 +180,7 @@ export function usePracticeSession(openedFrom?: string) {
   function start(loaded: LoadedScore) {
     session.value = practice(surface.player, loaded.playback, state, undefined, {
       waitLeadMs: WAIT_LEAD_MS,
+      soundDelayMs: () => preferences.get('soundDelayMs'),
     })
   }
 
@@ -251,6 +252,11 @@ export function usePracticeSession(openedFrom?: string) {
     (on) => preferences.set('appSound', on),
   )
 
+  surface.player.setSoundDelay?.(preferences.get('soundDelayMs'))
+  const unwatchDelay = preferences.watch('soundDelayMs', (ms) =>
+    surface.player.setSoundDelay?.(ms),
+  )
+
   const timer = setInterval(() => session.value?.tick(), TICK_MS)
 
   /** Does what the learner did on the music in the score WebView. */
@@ -283,6 +289,7 @@ export function usePracticeSession(openedFrom?: string) {
     Application.off(Application.suspendEvent, onSuspend)
     closed = true
     clearInterval(timer)
+    unwatchDelay()
     if (state.playing) session.value?.pause()
     surface.close()
     keepAwake.release()

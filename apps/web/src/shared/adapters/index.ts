@@ -20,6 +20,7 @@ import type {
   ReadingStore,
   ScoreStore,
   SharedScores,
+  SoundOutputs,
   SyncServer,
   SyncStore,
   SystemPart,
@@ -46,6 +47,8 @@ export interface Adapters {
   midi: MidiInput
   preferences: Preferences
   keepAwake: KeepAwake
+  /** tells the speakers and headphones apart */
+  soundOutputs: SoundOutputs
   /** counts what is used, where the build reports it */
   countUsage: CountUsage
   /** sends the reports to Grafana, where the browser's own way can't */

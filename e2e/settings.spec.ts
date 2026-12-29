@@ -283,6 +283,7 @@ test('App and About: scores kept, settings reset, the version', async ({
 
 const CATEGORY_NAMES = [
   'Practice & drills',
+  'Sound',
   'MIDI keyboard',
   'Appearance',
   'App',
@@ -291,7 +292,7 @@ const CATEGORY_NAMES = [
   'Developer',
 ]
 // App holds two groups
-const GROUP_NAMES = [...CATEGORY_NAMES.slice(0, 4), 'About', 'A note from the developer', 'Developer']
+const GROUP_NAMES = [...CATEGORY_NAMES.slice(0, 5), 'About', 'A note from the developer', 'Developer']
 const categories = (page: Page) =>
   page.getByRole('navigation', { name: 'Settings categories' })
 const groups = (page: Page) =>
@@ -383,6 +384,26 @@ for (const [width, height] of [
     ).toBeVisible()
   })
 }
+
+test('Sound calibrates with no score open: the click plays and the delay is kept', async ({
+  page,
+}) => {
+  await page.goto('/settings#sound')
+  const row = page.getByRole('region', { name: 'Sound' })
+  await expect(row).toContainText('0 ms')
+  await row.getByRole('button', { name: 'Calibrate' }).click()
+  const game = page.getByTestId('calibrate')
+  await game.getByRole('button', { name: 'Adjust by hand' }).click()
+  // the line goes by the click's own clock
+  const line = () => game.locator('svg g').last().getAttribute('transform')
+  const at = await line()
+  await expect.poll(line).not.toBe(at)
+  await game.getByRole('button', { name: 'Increase' }).click()
+  await game.getByRole('button', { name: 'Done' }).click()
+  await expect(row).toContainText('10 ms')
+  await page.reload()
+  await expect(row).toContainText('10 ms')
+})
 
 test('on phone the categories are chips that scroll sideways', async ({
   page,

@@ -24,6 +24,7 @@ import type {
   ScoreStore,
   ScoreSurface,
   SharedScores,
+  SoundOutputs,
   Syncing,
   ThumbnailImages,
 } from '@piano-staff/core'
@@ -45,6 +46,15 @@ export interface Adapters {
     state(): Promise<{ position: number; playing: boolean }>
     stop(): void
   }
+  /** A steady click for calibrating the sound. */
+  clicks: {
+    start(beatMs: number): Promise<{
+      /** how long ago the first click was heard, as far as the system knows */
+      heardMs(): number
+      stop(): void
+    }>
+  }
+  soundOutputs: SoundOutputs
   thumbnails: ThumbnailImages
   exporter: ScoreExporter
   /** Prints a picture (an image source) alone, at the top of an A4 page. */

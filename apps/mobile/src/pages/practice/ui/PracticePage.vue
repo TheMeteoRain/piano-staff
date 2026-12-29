@@ -45,6 +45,7 @@ import {
   type SheetGesture,
   type SheetLayout,
 } from '@piano-staff/core'
+import { CalibrateSound, useSoundOutput } from '@/features/calibrate-sound'
 import { collectionChoices, useCollections } from '@/features/collections'
 import { stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAddShared } from '@/widgets/browse'
@@ -292,6 +293,30 @@ const LAYOUTS = [
   { value: 'continuous', label: 'Continuous', icon: 'align-justify' as const },
 ]
 
+// --- the sound's delay: what the notice says once the music has stopped
+const calibrating = ref(false)
+const sound = useSoundOutput(() => state.playing)
+const soundNotice = computed(() => {
+  const advice = sound.advice.value
+  if (!advice || state.playing) return undefined
+  return advice.changed
+    ? {
+        title: `New sound output: ${advice.name}`,
+        body: 'Take the test, so the playhead matches it too.',
+      }
+    : {
+        title: 'Is the playhead ahead of the sound?',
+        body: 'Wireless headphones and TVs can play late. Take the test and the playhead waits for your sound.',
+      }
+})
+/** Opens the sound's calibration, with the music stopped. */
+function calibrate() {
+  // the heads-up has done its work
+  if (sound.advice.value && !sound.advice.value.changed) sound.close()
+  if (state.playing) session.value?.pause()
+  openFromMore(calibrating)
+}
+
 // where the playhead is while the learner has scrolled away from it
 const side = ref('following')
 const chipSide = computed(() =>
@@ -402,7 +427,13 @@ const aboutRow = {
   line: 'Composer, key, tempo and your practice',
   open: (): void => openFromMore(about),
 }
-const moreRows = computed(() => !inLibrary.value ? [aboutRow] : [
+const soundRow = {
+  icon: 'volume-2' as const,
+  title: 'Calibrate sound',
+  line: 'For headphones and speakers that play late',
+  open: calibrate,
+}
+const moreRows = computed(() => !inLibrary.value ? [soundRow, aboutRow] : [
   {
     icon: 'pencil' as const,
     title: 'Edit this score',
@@ -421,6 +452,7 @@ const moreRows = computed(() => !inLibrary.value ? [aboutRow] : [
     line: inCollections.value.join(', ') || 'Not in a collection',
     open: () => openFromMore(collectSheet),
   },
+  soundRow,
   aboutRow,
 ])
 
@@ -557,6 +589,20 @@ onBeforeUnmount(leave)
         class="practice-notice"
         @action="midi.check()"
         @dismiss="noticeDismissed = true"
+      />
+      <InlineNotice
+        v-else-if="soundNotice && shown && !state.ended"
+        row="1"
+        icon="volume-2"
+        :title="soundNotice.title"
+        :body="soundNotice.body"
+        action="Calibrate"
+        dismissible
+        heads-up
+        verticalAlignment="top"
+        class="practice-notice"
+        @action="calibrate"
+        @dismiss="sound.close()"
       />
 
       <StackLayout
@@ -838,6 +884,7 @@ onBeforeUnmount(leave)
           @press="more = false"
         />
       </BottomSheet>
+      <CalibrateSound v-model:open="calibrating" :output="sound" />
       <ChoiceSheet
         v-model:open="stageSheet"
         title="Move to"

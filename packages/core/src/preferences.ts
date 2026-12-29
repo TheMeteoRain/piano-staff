@@ -54,6 +54,13 @@ export interface PreferenceValues {
   /** practice: the app plays the piece; off, the learner hears only their
    * own keyboard (the metronome keeps its own switch) */
   appSound: boolean
+  /** practice: milliseconds the playhead waits for a sound output that is
+   * later than the system says, such as some Bluetooth headphones */
+  soundDelayMs: number
+  /** the outputs calibrated, the one in use last, as JSON (calibration.ts) */
+  soundOutputs: string
+  /** the outputs are known by name, which the learner allowed */
+  soundOutputNames: boolean
   /** practice, Page layout: the music on printed pages, as Ctrl+P prints
    * it */
   pageBreaks: boolean
@@ -110,6 +117,9 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   noteSounds: true,
   useMidi: false,
   appSound: true,
+  soundDelayMs: 0,
+  soundOutputs: '',
+  soundOutputNames: false,
   pageBreaks: false,
   exportFormats: 'pdf',
   exportImage: 'png',
@@ -133,8 +143,8 @@ type NumberKey = {
   [K in PreferenceKey]: PreferenceValues[K] extends number ? K : never
 }[PreferenceKey]
 
-/** The values a number setting may take: whole seconds, questions
- * or notes. */
+/** The values a number setting may take: whole seconds,
+ * milliseconds, questions or notes. */
 export const PREFERENCE_RANGES: Record<
   NumberKey,
   { min: number; max: number }
@@ -143,6 +153,7 @@ export const PREFERENCE_RANGES: Record<
   noteWaitSeconds: { min: 0, max: 10 },
   noteAnswerSeconds: { min: 1, max: 10 },
   roundLength: { min: 5, max: 50 },
+  soundDelayMs: { min: 0, max: 500 },
   // from F3 to G4, the first landmarks, out to C2 and C6
   notesSheetReach: { min: 4, max: 14 },
 }

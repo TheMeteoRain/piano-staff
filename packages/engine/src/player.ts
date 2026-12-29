@@ -381,6 +381,7 @@ export function smplrPlayer(
   let stopAt = Infinity
   let metronome: Metronome = 'off'
   let appSound = true
+  let soundDelayMs = 0
   // the smoothed clock (see smoothMs)
   let anchorMs = 0
   let anchorAt = 0
@@ -458,7 +459,7 @@ export function smplrPlayer(
     const at = toMs(ticksNow())
     if (lastAtMs >= 0 && at < lastAtMs) jumped = true
     lastAtMs = at
-    const heard = at - outputLatency() * 1000 * tempo
+    const heard = at - (outputLatency() * 1000 + soundDelayMs) * tempo
     if (jumped && looping && heard < looping.startMs && at >= looping.startMs)
       return heard + (looping.endMs - looping.startMs)
     jumped = false
@@ -663,6 +664,28 @@ export function smplrPlayer(
     setAppSound(on: boolean) {
       appSound = on
       applyMutes()
+    },
+    reportedDelay: () => context && outputLatency() * 1000,
+    clickTrack(beatMs: number) {
+      wake()
+      // with no score loaded (Settings): the click needs no samples
+      if (!seq)
+        context = (shared ??= sharedPiano(sampleUrl, load)).wake().context
+      const on = context!
+      const gain = on.createGain()
+      gain.connect(on.destination)
+      const click = clickInstrument(on, gain)
+      const first = on.currentTime + 0.5
+      // four minutes at the calibration's pace
+      for (let i = 0; i < 300; i++)
+        click.start({ note: 'beat', time: first + (i * beatMs) / 1000 })
+      return {
+        heardMs: () => (on.currentTime - outputLatency() - first) * 1000,
+        stop: () => gain.disconnect(),
+      }
+    },
+    setSoundDelay(ms: number) {
+      soundDelayMs = ms
     },
     position() {
       if (seq?.state !== 'playing') return pausedAt

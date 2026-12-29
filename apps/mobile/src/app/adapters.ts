@@ -1,4 +1,6 @@
 import {
+  androidSoundOutputs,
+  webViewClicks,
   androidOpenedFiles,
   androidPdfRenderer,
   androidPhotoPicker,
@@ -57,6 +59,8 @@ export const adapters: Adapters = {
   notation: webViewNotationRenderer(notationView),
   midi: nativeMidiInput(),
   listening: webViewListening(notationView),
+  clicks: webViewClicks(notationView),
+  soundOutputs: androidSoundOutputs(),
   noteSound: webViewNoteSound(notationView),
   thumbnails: webViewThumbnailImages(notationView, (piece, options) =>
     scoreFile(piece, { scores, shared, exporter }, options),

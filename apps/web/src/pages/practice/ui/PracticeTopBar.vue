@@ -36,6 +36,8 @@ const props = defineProps<{
   stages: Choice[]
   /** the Add to collection checklist */
   collections: Choice[]
+  /** the piano is loaded, so the sound can be calibrated */
+  calibratable?: boolean
   adding?: boolean
   addFailed?: boolean
 }>()
@@ -44,6 +46,7 @@ const emit = defineEmits<{
   pageBreaks: []
   edit: []
   add: []
+  calibrate: []
   about: []
 }>()
 const view = defineModel<PracticeView>('view', { required: true })
@@ -117,6 +120,12 @@ const menu = computed<MenuItem[]>(() => [
         },
       ]
     : []),
+  {
+    icon: 'volume-2' as const,
+    label: 'Calibrate sound',
+    disabled: !props.calibratable,
+    run: () => emit('calibrate'),
+  },
 ])
 const percent = (z: number) => `${z}%`
 </script>

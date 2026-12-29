@@ -2,11 +2,13 @@ import type { Preferences } from './ports/preferences'
 
 /** The helper guides (DESIGN.md, Helper guides): the first-use guide for
  * New piece with an empty Library, the heads-up about photos and PDFs after
- * the first MusicXML import, and the editor's tip about Write notes. */
+ * the first MusicXML import, the editor's tip about Write notes, and Practice's heads-up about
+ * calibrating the sound. */
 export type GuideId =
   | 'new-piece-empty-library'
   | 'photos-and-pdfs'
   | 'write-notes'
+  | 'calibrate-sound'
 
 const seen = (preferences: Preferences) =>
   new Set(preferences.get('seenGuides').split(',').filter(Boolean))

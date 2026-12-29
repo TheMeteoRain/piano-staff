@@ -298,14 +298,19 @@ const SKIP_MS = 3
  * the position holds meanwhile. With the loop's lead-in on, in either view,
  * every round of a loop starts with it too, and a pause during it or a restart
  * holds there: `leadInMs` stays while paused, and Play goes on from it. `waitLeadMs` is how long (real time) before
- * a note wait mode stops: longer for a player reached through a bridge.
+ * a note wait mode stops: longer for a player reached through a bridge, and by
+ * as much as the sound comes late (`soundDelayMs`, and what the system says),
+ * as the note has left for the output that long before it is heard.
  */
 export function practice(
   player: Player,
   score: PlaybackScore,
   state: PracticeState = initialPracticeState(),
   now: () => number = () => performance.now(),
-  { waitLeadMs = WAIT_LEAD_MS } = {},
+  {
+    waitLeadMs = WAIT_LEAD_MS,
+    soundDelayMs = () => 0,
+  }: { waitLeadMs?: number; soundDelayMs?: () => number } = {},
 ) {
   const hasHands = score.notes.some((n) => n.part !== 'other')
   const bar = () => barAt(score.measures, state.positionMs)
@@ -629,7 +634,8 @@ export function practice(
           waitFrom = loopRange(score, state.loop).startMs
         state.positionMs = at
         const stop = waitOn() ? upcoming() : undefined
-        if (stop && at + waitLeadMs * state.tempo >= stop.timeMs) {
+        const lead = waitLeadMs + soundDelayMs() + (player.reportedDelay?.() ?? 0)
+        if (stop && at + lead * state.tempo >= stop.timeMs) {
           const played = early?.timeMs === stop.timeMs ? early.played : []
           stop.played = played
           if (played.length === stop.pitches.length) {

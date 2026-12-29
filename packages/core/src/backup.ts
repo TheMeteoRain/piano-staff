@@ -263,7 +263,7 @@ export interface Backup {
 }
 
 const preferenceKeys = (Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]).filter(
-  (key) => key !== 'sendReports',
+  (key) => !['sendReports', 'soundDelayMs', 'soundOutputs', 'soundOutputNames'].includes(key),
 )
 
 const noRepeats = <T>(records: T[], key: (record: T) => string) => {

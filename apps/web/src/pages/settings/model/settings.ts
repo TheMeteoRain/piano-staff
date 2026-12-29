@@ -15,6 +15,7 @@ export type CategoryId = SettingsCategory
 
 const ICONS: Record<CategoryId, IconName> = {
   drills: 'target',
+  sound: 'volume-2',
   midi: 'keyboard-music',
   appearance: 'contrast',
   app: 'smartphone',

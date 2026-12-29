@@ -15,7 +15,7 @@ import {
   wakeLockKeepAwake,
   workerNotationRenderer,
 } from '@piano-staff/platform-web'
-import { tauriAccount, tauriAppUpdates, tauriChoosePlace, tauriMidiInput, tauriOpenedFiles, tauriSaveFile, tauriSendReports, tauriSystemParts } from '@piano-staff/platform-tauri'
+import { tauriAccount, tauriAppUpdates, tauriChoosePlace, tauriMidiInput, tauriOpenedFiles, tauriSaveFile, tauriSendReports, tauriSoundOutputs, tauriSystemParts } from '@piano-staff/platform-tauri'
 import type { Adapters } from '@/shared/adapters'
 import { switchedAccount } from './fake-account'
 import { switchedAppUpdates } from './fake-app-updates'
@@ -50,6 +50,7 @@ export const adapters: Adapters = {
   midi: tauriMidiInput(),
   preferences,
   keepAwake: wakeLockKeepAwake(),
+  soundOutputs: tauriSoundOutputs(),
   countUsage,
   sendReports: tauriSendReports(),
   photoReader: switchedPhotoReader() ?? maestro(api, account),

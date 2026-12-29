@@ -53,6 +53,7 @@ export function usePracticeSession(openedFrom?: string) {
   /** the score of Shared that is open, while it isn't in the Library */
   const guest = shallowRef<{ piece: SharedPiece; version: SharedVersion }>()
   const score = shallowRef<LoadedScore>()
+  const soundDelayMs = () => preferences.get('soundDelayMs')
   const session = shallowRef<Practice>()
   const audioReady = ref(false)
   /** the loop the learner used last time, from the practice record */
@@ -133,7 +134,7 @@ export function usePracticeSession(openedFrom?: string) {
     if (record && record.positionMs < loaded.playback.durationMs)
       state.positionMs = record.positionMs
     score.value = loaded
-    session.value = practice(player, loaded.playback, state)
+    session.value = practice(player, loaded.playback, state, undefined, { soundDelayMs })
     status.value = 'ready'
     countUsage('score-opened')
     await sheetShown
@@ -161,7 +162,7 @@ export function usePracticeSession(openedFrom?: string) {
       state.loop = loopWithin(state.loop, measures.length) ?? null
       state.positionMs = measures[Math.min(at, measures.length) - 1]?.startMs ?? 0
       score.value = loaded
-      session.value = practice(player, loaded.playback, state)
+      session.value = practice(player, loaded.playback, state, undefined, { soundDelayMs })
       await player.load(loaded.playback)
       if (closed) return
       session.value.apply()
@@ -234,6 +235,10 @@ export function usePracticeSession(openedFrom?: string) {
     },
     { immediate: true },
   )
+  player.setSoundDelay?.(soundDelayMs())
+  const unwatchDelay = preferences.watch('soundDelayMs', (ms) =>
+    player.setSoundDelay?.(ms),
+  )
   // a reload or a closed tab ends the page before it can save
   const saving = setInterval(() => state.playing && void save(), SAVE_MS)
   // music nobody sees the score of stops where it is
@@ -246,6 +251,7 @@ export function usePracticeSession(openedFrom?: string) {
     closed = true
     cancelAnimationFrame(frame)
     clearInterval(saving)
+    unwatchDelay()
     if (state.playing) session.value?.pause()
     player.stop()
     keepAwake.release()

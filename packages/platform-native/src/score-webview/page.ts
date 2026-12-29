@@ -47,6 +47,9 @@ let exported: { base64: string; file: ArrayBuffer } | undefined
 let printed: { base64: string; pages: string[] } | undefined
 // plays a score's opening in the Library
 let listening: Player | undefined
+// clicks for calibrating the sound
+let clicker: Player | undefined
+let clicks: ReturnType<NonNullable<Player['clickTrack']>>
 let verovioMs = 0
 void toolkits.then(() => (verovioMs = performance.now() - started))
 
@@ -93,6 +96,23 @@ const score = {
       playing: listening?.playing() ?? false,
     }),
     stop: () => listening?.stop(),
+  },
+
+  /** A steady click for calibrating the sound, for the app's clicks adapter.
+   * A reading is how long ago the first was heard, `at` a time of the device's
+   * clock. */
+  clicks: {
+    start(beatMs: number) {
+      score.clicks.stop()
+      clicker ??= smplrPlayer('piano')
+      clicks = clicker.clickTrack!(beatMs)
+      return score.clicks.read()
+    },
+    read: () => clicks && { heardMs: clicks.heardMs(), at: Date.now() },
+    stop() {
+      clicks?.stop()
+      clicks = undefined
+    },
   },
 
   /** Engraves page 1 of a score into the page. */

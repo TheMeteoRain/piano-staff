@@ -3,6 +3,7 @@ mod licences;
 mod midi;
 mod opened;
 mod saving;
+mod sound;
 mod updates;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -31,6 +32,7 @@ pub fn run() {
             saving::save_part,
             saving::finish_saving,
             saving::stop_saving,
+            sound::sound_output,
             updates::update_state,
             updates::restart_to_update,
         ])

@@ -14,6 +14,7 @@ import {
   smplrNoteSound,
   smplrPlayer,
   wakeLockKeepAwake,
+  mediaSoundOutputs,
   webMidiInput,
   workerNotationRenderer,
 } from '@piano-staff/platform-web'
@@ -53,6 +54,7 @@ export const adapters: Adapters = {
   midi: webMidiInput(),
   preferences,
   keepAwake: wakeLockKeepAwake(),
+  soundOutputs: mediaSoundOutputs(),
   countUsage,
   // Maestro runs on the backend, for signed-in people
   photoReader:

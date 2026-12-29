@@ -36,6 +36,7 @@ export function webViewScoreSurface(): ScoreSurface & {
   let tempo = 1
   let loop: LoopRange | null = null
   let duration = 0
+  let soundDelay = 0
   let reading = false
 
   const anchor = (positionMs: number) => {
@@ -86,6 +87,8 @@ export function webViewScoreSurface(): ScoreSurface & {
     play(fromMs?: number) {
       if (fromMs !== undefined) anchor(fromMs)
       else anchor(at)
+      // the playhead waits for the sound
+      since += soundDelay
       playing = true
       send('play', fromMs)
       setTimeout(sync, untilSync())
@@ -116,10 +119,14 @@ export function webViewScoreSurface(): ScoreSurface & {
     setMuted: (part: Part, muted: boolean) => send('setMuted', part, muted),
     setMetronome: (clicks: Metronome) => send('setMetronome', clicks),
     setAppSound: (on: boolean) => send('setAppSound', on),
+    setSoundDelay(ms: number) {
+      soundDelay = ms
+      send('setSoundDelay', ms)
+    },
     countIn: (...count) => send('countIn', ...count),
     position() {
       if (!playing) return at
-      let p = at + (Date.now() - since) * tempo
+      let p = at + Math.max(0, Date.now() - since) * tempo
       // started after the loop, it plays on
       if (loop && at < loop.endMs && p >= loop.endMs) {
         // a round played once ends there, once the WebView says so

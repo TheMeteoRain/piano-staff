@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Settings: only what changes something real (PRODUCT.md): drill rounds and
-// how fast the note drills go, note sounds, the MIDI keyboard, appearance,
+// how fast the note drills go, note sounds, calibrating the sound, the MIDI keyboard, appearance,
 // the app on this device and what version it is. Every change is saved
 // through the Preferences port as it is made. A category control picks
 // what the column shows (All, or one of six categories, plus Developer in
@@ -52,6 +52,7 @@ import AppSettings from './AppSettings.vue'
 import MidiSettings from './MidiSettings.vue'
 import SettingChoice from './SettingChoice.vue'
 import SettingsGroup from './SettingsGroup.vue'
+import SoundSettings from './SoundSettings.vue'
 
 const onPhone = useOnPhone()
 const barNumbers = usePreference('barNumbers')
@@ -388,6 +389,8 @@ const paper = computed({
           <SettingsGroup id="drills" title="Practice & drills">
             <DrillRows />
           </SettingsGroup>
+
+          <SoundSettings />
 
           <MidiSettings />
 

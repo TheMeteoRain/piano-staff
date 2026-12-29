@@ -4,7 +4,7 @@
 // of category chips (All, the categories, and Developer in DEVELOPMENT_TOOLS
 // builds) that picks what the column shows, and grouped lists of only what
 // changes something real here (PRODUCT.md): drill rounds and how fast the
-// note drills go, note sounds, the MIDI keyboard, appearance, the scores on
+// note drills go, note sounds, calibrating the sound, the MIDI keyboard, appearance, the scores on
 // this phone, the tips, saving and restoring a backup, and about the app: the
 // update log with its version, privacy and the open-source licences.
 // Typing selects All, and clearing returns to the category picked before.
@@ -32,6 +32,7 @@ import {
   type SettingsCategory,
 } from '@piano-staff/core'
 import { BackupSheets } from '@/features/backup'
+import { CalibrateSound, useSoundOutput } from '@/features/calibrate-sound'
 import { useAdapters } from '@/shared/adapters'
 import { useAccountUser } from '@/shared/lib/account'
 import { tried } from '@/shared/lib/first-steps'
@@ -81,6 +82,7 @@ const PHONE_ROWS = new Set([
   'wait',
   'answer-time',
   'note-sounds',
+  'calibrate-sound',
   'use-midi',
   'check-midi',
   'theme',
@@ -272,6 +274,9 @@ async function chooseBarNumbers() {
   if (c) barNumbers.value = c.value
 }
 
+const calibrating = ref(false)
+const sound = useSoundOutput(() => false)
+
 // opened for one section (First steps' MIDI keyboard): it is brought up
 const props = defineProps<{ section?: 'midi' }>()
 let scroll: ScrollView | undefined
@@ -404,6 +409,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
             v-model:saving="savingBackup"
             @restored="readStored"
           />
+          <CalibrateSound v-model:open="calibrating" :output="sound" />
           <SearchField
             v-model="query"
             placeholder="Search settings"
@@ -524,6 +530,32 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                   </template>
                 </template>
               </StackLayout>
+            </template>
+
+            <template v-if="shows('sound')">
+              <Label text="Sound" class="group-title" />
+              <StackLayout class="group">
+                <SettingsRow
+                  v-if="row('calibrate-sound')"
+                  :row="row('calibrate-sound')!"
+                >
+                  <Label
+                    :text="`${sound.delay.value} ms`"
+                    class="row-value cal-row-value"
+                  />
+                  <Button
+                    kind="ghost"
+                    label="Calibrate"
+                    @press="calibrating = true"
+                  />
+                </SettingsRow>
+              </StackLayout>
+              <Label
+                v-if="!searching"
+                text="Adjusts the delay between your sound device and the playhead in the sheet music."
+                textWrap="true"
+                class="group-note"
+              />
             </template>
 
             <StackLayout v-if="shows('midi')" @loaded="onMidi">
@@ -786,6 +818,10 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
   font-size: 16;
   color: var(--ink-2);
   vertical-align: center;
+}
+
+.cal-row-value {
+  margin-right: 12;
 }
 .row-ink {
   color: var(--ink);

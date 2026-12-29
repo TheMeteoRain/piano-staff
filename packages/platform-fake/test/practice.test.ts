@@ -676,6 +676,27 @@ describe('wait mode', () => {
     expect(p.state.positionMs).toBe(1000)
   })
 
+  it('stops earlier by as much as the sound comes late, so the note is never sent', async () => {
+    const player = fakePlayer()
+    await player.load(piece)
+    let late = 0
+    const p = practice(player, piece, undefined, undefined, {
+      soundDelayMs: () => late,
+    })
+    p.setWait(true)
+    p.play()
+    p.tick()
+    p.keyDown(60)
+    // headphones calibrated meanwhile
+    late = 200
+    player.advance(740)
+    p.tick()
+    expect(p.state.waiting).toBeNull()
+    player.advance(30)
+    p.tick()
+    expect(p.state.waiting).toMatchObject({ timeMs: 1000 })
+  })
+
   it('waits for every key of a chord in both hands for Both, the app silent', async () => {
     const { player, p } = await waiting()
     p.play()

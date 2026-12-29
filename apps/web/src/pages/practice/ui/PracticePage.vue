@@ -55,6 +55,7 @@ import {
   type PieceStage,
   type SheetLayout,
 } from '@piano-staff/core'
+import { CalibrateSound, useSoundOutput } from '@/features/calibrate-sound'
 import { collectionChoices, useCollections } from '@/features/collections'
 import { stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
@@ -140,6 +141,7 @@ async function addToLibrary() {
 }
 let left = false
 const about = ref(false)
+const calibrating = ref(false)
 
 const onPhone = useOnPhone()
 const shellWidth = useShellWidth()
@@ -213,6 +215,39 @@ watch([midi.connected, session], ([connected]) =>
 const noticeDismissed = ref(false)
 watch(midi.disconnected, (gone) => {
   if (!gone) noticeDismissed.value = false
+})
+
+const sound = useSoundOutput(() => state.playing)
+const soundNotice = computed(() => {
+  const advice = sound.advice.value
+  // music that stops brings the controls back; one notice at a time
+  if (!advice || state.playing || (midi.disconnected.value && !noticeDismissed.value))
+    return undefined
+  if (!advice.changed)
+    return {
+      title: 'Is the playhead ahead of the sound?',
+      body: 'Wireless headphones and TVs can play late. Tap along for about 20 seconds and the playhead waits for your sound.',
+      action: 'Calibrate',
+      act: calibrate,
+    }
+  return {
+    title: advice.name
+      ? `New sound output: ${advice.name}`
+      : 'Your sound output seems to have changed',
+    ...(advice.delayMs === undefined
+      ? {
+          body: advice.name
+            ? 'Take the test, so the playhead matches it too.'
+            : 'Calibrate again if the playhead no longer matches what you hear.',
+          action: 'Calibrate',
+          act: calibrate,
+        }
+      : {
+          body: `Last time it was calibrated to ${advice.delayMs} ms.`,
+          action: `Use ${advice.delayMs} ms`,
+          act: sound.use,
+        }),
+  }
 })
 
 // --- engraving: every page, for the size of the score area and the zoom,
@@ -688,6 +723,15 @@ function openSheet(title: string) {
   sheet.value = title
 }
 
+/** Opens the sound's calibration, with the music stopped. */
+function calibrate() {
+  // the heads-up has done its work
+  if (sound.advice.value && !sound.advice.value.changed) sound.close()
+  more.value = false
+  if (state.playing) session.value?.pause()
+  calibrating.value = true
+}
+
 function back() {
   // a score of Shared goes back to the list it was opened from
   if (route.name !== 'practice-shared') void router.push({ name: 'library' })
@@ -1025,6 +1069,8 @@ const waitPill = computed(
           @page-breaks="togglePageBreaks"
           @edit="editHere"
           @add="addToLibrary"
+          :calibratable="audioReady"
+          @calibrate="calibrate"
           @about="about = true"
         >
           <template #more>
@@ -1123,6 +1169,25 @@ const waitPill = computed(
                     </button>
                   </component>
                 </template>
+                <button
+                  type="button"
+                  :disabled="!audioReady"
+                  class="-mx-1 flex items-center gap-3 rounded-control px-1 py-2.5 text-left active:bg-accent-soft disabled:opacity-40"
+                  @click="calibrate"
+                >
+                  <span
+                    class="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent"
+                  >
+                    <Icon name="volume-2" :size="18" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-body font-semibold">Calibrate sound</span>
+                    <span class="block text-meta text-ink-2"
+                      >Matches the playhead to what you hear</span
+                    >
+                  </span>
+                  <Icon name="chevron-right" :size="18" class="text-ink-2" />
+                </button>
                 <Button
                   v-if="onPhone"
                   kind="ghost"
@@ -1154,6 +1219,28 @@ const waitPill = computed(
           dismissible
           @action="midi.check()"
           @dismiss="noticeDismissed = true"
+        />
+      </div>
+
+      <div
+        v-if="soundNotice && shown"
+        :class="[
+          'absolute',
+          mode === 'phone'
+            ? 'inset-x-2 top-[calc(max(8px,env(safe-area-inset-top))+64px)]'
+            : 'top-[84px] left-1/2 w-[580px] max-w-[calc(100%-32px)] -translate-x-1/2',
+        ]"
+        data-testid="sound-notice"
+      >
+        <InlineNotice
+          icon="volume-2"
+          heads-up
+          :title="soundNotice.title"
+          :body="soundNotice.body"
+          :action="soundNotice.action"
+          dismissible
+          @action="soundNotice.act()"
+          @dismiss="sound.close()"
         />
       </div>
 
@@ -1346,6 +1433,7 @@ const waitPill = computed(
         @corrected="correct"
         @editor="editHere"
       />
+      <CalibrateSound v-model:open="calibrating" :output="sound" />
       <ChoiceSheet
         v-for="row in moreRows"
         :key="row.title"
