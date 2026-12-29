@@ -8,6 +8,7 @@ import {
   loopWithin,
   scoresOf,
   practice,
+  practiceDevice,
   practiceRecord,
   type LoadedScore,
   type LoopBars,
@@ -70,6 +71,8 @@ export function usePracticeSession(openedFrom?: string) {
   let playTapped = 0
   const opened = Date.now()
   let record: PracticeRecord | undefined
+  /** one save after another, as each adds to the one before */
+  let saves: Promise<void> = Promise.resolve()
   let played = false
   let closed = false
   // when the piece last started playing or the time was last counted, while
@@ -193,16 +196,33 @@ export function usePracticeSession(openedFrom?: string) {
     const looking = guestOf(piece.value.id) !== undefined
     unsavedMs = looking ? playedMs : 0
     if (looking) return
-    record = practiceRecord(
-      piece.value.id,
-      score.value.playback,
-      state,
-      record,
-      new Date(now),
-      playedMs,
-      openedFrom,
+    const { id } = piece.value
+    const { playback } = score.value
+    const at = { positionMs: state.positionMs, loop: state.loop && { ...state.loop } }
+    // nothing played or moved: another device's place stays
+    if (
+      record &&
+      playedMs === 0 &&
+      record.positionMs === at.positionMs &&
+      (!at.loop || (record.loop?.from === at.loop.from && record.loop.to === at.loop.to))
     )
-    await records.save(record)
+      return
+    const done = saves.then(async () => {
+      record = practiceRecord(
+        id,
+        playback,
+        at,
+        // as it is now: a sync may have brought time from another device
+        await records.get(id),
+        new Date(now),
+        playedMs,
+        openedFrom,
+        practiceDevice(preferences),
+      )
+      await records.save(record)
+    })
+    saves = done.catch(() => {})
+    await done
   }
 
   watch(

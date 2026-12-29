@@ -774,9 +774,7 @@ test('a playhead set after the loop plays on, not back into the loop', async ({
   await drag(page, await barPoint(page, 1), await barPoint(page, 2))
   await page.mouse.up()
   await expect(page.getByTestId('loop-label')).toHaveText('1–2')
-  const four = await barPoint(page, 4)
-  await page.mouse.click(four.x, four.y)
-  await expect.poll(() => bar(page)).toBe(4)
+  await clickBar(page, 4)
   await page.getByTestId('play').click()
   await expect.poll(() => bar(page), { timeout: 20_000 }).toBeGreaterThan(4)
   // still playing a measure later, on through the piece, not at its end
@@ -1037,6 +1035,16 @@ const barPoint = (page: Page, n: number) =>
       return { x, y: (top + bottom) / 2 }
     })
 
+/** Clicks a bar, which takes the playhead there. A sheet that has only just
+ * appeared takes clicks a moment later, once it is measured. */
+async function clickBar(page: Page, n: number) {
+  const at = await barPoint(page, n)
+  await expect(async () => {
+    await page.mouse.click(at.x, at.y)
+    await expect.poll(() => bar(page), { timeout: 1_000 }).toBe(n)
+  }).toPass()
+}
+
 /** Presses the mouse at one point and drags to another in small steps. */
 async function drag(
   page: Page,
@@ -1160,12 +1168,8 @@ test('a click on the music jumps to the bar; a drag across bars draws a loop', a
   page,
 }) => {
   await openPiece(page)
-  // the sheet takes clicks once it is measured, which shows the playhead
-  await expect(page.getByTestId('playhead')).toBeVisible()
   // a click: the playhead goes to the bar's start
-  const four = await barPoint(page, 4)
-  await page.mouse.click(four.x, four.y)
-  await expect.poll(() => bar(page)).toBe(4)
+  await clickBar(page, 4)
   await expect(page.getByTestId('loop-label')).toHaveCount(0)
 
   // a drag from bar 1 to bar 3; Esc cancels it
@@ -1920,9 +1924,7 @@ test('changing the layout keeps the playhead where it was on screen', async ({
   page,
 }) => {
   await openPiece(page)
-  const eight = await barPoint(page, 8)
-  await page.mouse.click(eight.x, eight.y)
-  await expect.poll(() => bar(page)).toBe(8)
+  await clickBar(page, 8)
   const head = page.getByTestId('playhead')
   const y = async () => (await head.boundingBox())!.y
   const before = await settled(y)
@@ -2550,3 +2552,40 @@ for (const [name, width, height] of [
     }
     await expect(chip).toBeVisible()
   })
+
+test('a pause keeps the time another device practised meanwhile', async ({ page }) => {
+  await openPieceToPlay(page)
+  const play = page.getByTestId('play')
+  await play.click()
+  await expect(play).toHaveAccessibleName('Pause')
+  await pause(page)
+  /** Reads the piece's times, once `other` is put in as a sync would. */
+  const times = (other?: string) =>
+    page.evaluate(async (other) => {
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const open = indexedDB.open('musical-sight')
+        open.onsuccess = () => resolve(open.result)
+      })
+      const store = db.transaction('practice', 'readwrite').objectStore('practice')
+      const [record] = await new Promise<{ playedMs: Record<string, number> }[]>((resolve) => {
+        const all = store.getAll()
+        all.onsuccess = () => resolve(all.result)
+      })
+      if (record && other) {
+        record.playedMs[other] = 3_600_000
+        store.put(record)
+      }
+      db.close()
+      return record?.playedMs ?? {}
+    }, other)
+  const own = async () =>
+    Object.entries(await times()).find(([key]) => /^\d{4}-\d\d-\d\d \w{8}$/.test(key))?.[1] ?? 0
+  await expect.poll(own).toBeGreaterThan(0)
+  const before = await own()
+  await times('2026-01-01 other')
+  await play.click()
+  await expect(play).toHaveAccessibleName('Pause')
+  await pause(page)
+  await expect.poll(own).toBeGreaterThan(before)
+  expect((await times())['2026-01-01 other']).toBe(3_600_000)
+})

@@ -5,7 +5,7 @@
 // where the learner is in each and the time spent on it (its practice
 // record) or "Not started". Two columns (1.45fr / 1fr) on the full
 // sidebar width; one column below it.
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   andList,
@@ -16,6 +16,7 @@ import {
   percent,
   practiceDays,
   practiceTimeLabel,
+  playedDaysLabel,
   playedMsTotal,
   practisedLabel,
   type DrillResult,
@@ -24,6 +25,7 @@ import {
 } from '@piano-staff/core'
 import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
+import { libraryChanges } from '@/shared/lib/library-changes'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
@@ -35,7 +37,7 @@ const results = ref<DrillResult[]>([])
 const pieces = ref<Piece[]>([])
 const records = ref(new Map<string, PracticeRecord>())
 
-onMounted(async () => {
+async function read() {
   const [list, practised] = await Promise.all([
     scores.list(),
     practice.list(),
@@ -43,7 +45,8 @@ onMounted(async () => {
   ])
   records.value = new Map(practised.map((r) => [r.pieceId, r]))
   pieces.value = list
-})
+}
+watch(libraryChanges, read, { immediate: true })
 
 const days = computed(() =>
   practiceDays(results.value, [...records.value.values()]),
@@ -107,7 +110,7 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
               <li
                 v-for="p in pieces"
                 :key="p.id"
-                class="flex min-h-[62px] items-center gap-3 py-2.5"
+                class="flex min-h-[62px] flex-wrap items-center gap-x-3 py-2.5"
               >
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-body font-semibold text-ink">
@@ -123,9 +126,11 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
                   ><span class="font-semibold text-ink"
                     >Measure {{ records.get(p.id)!.bar }} of
                     {{ records.get(p.id)!.lastBar }}</span
-                  ><br />{{
-                    practisedLabel(records.get(p.id)!.practisedAt)
-                  }}</span
+                  ><template v-if="!playedDaysLabel(records.get(p.id)!)"
+                    ><br />{{
+                      practisedLabel(records.get(p.id)!.practisedAt)
+                    }}</template
+                  ></span
                 >
                 <span v-else class="text-meta text-ink-2">Not started</span>
                 <span
@@ -138,6 +143,13 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
                     practiceTimeLabel(playedMsTotal(records.get(p.id)!))
                   }}</span
                 >
+                <p
+                  v-if="records.get(p.id) && playedDaysLabel(records.get(p.id)!)"
+                  class="mt-1 w-full text-meta text-ink-2"
+                  data-testid="piece-days"
+                >
+                  {{ playedDaysLabel(records.get(p.id)!) }}
+                </p>
               </li>
             </ul>
             <p v-else class="py-4 text-body text-ink-2">

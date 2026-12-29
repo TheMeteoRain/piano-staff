@@ -32,7 +32,8 @@ const asPiece = (record: SyncRecord) =>
 
 /** Brings this device and the account's backend to the same records: sends
  * what changed here, then takes what changed elsewhere. The newest version
- * of a record wins, on every device. Stopped halfway, the next run carries
+ * of a record wins, on every device; practice time from both counts. Stopped
+ * halfway, the next run carries
  * on. A piece's score file always goes ahead of the piece. */
 export async function sync(
   store: SyncStore,
@@ -72,31 +73,35 @@ export async function sync(
     for (const record of newer) await take(record)
   }
 
-  let batch: SyncRecord[] = []
-  let size = 0
-  for (const record of await store.changed()) {
-    const piece = asPiece(record)?.piece
-    const bytes = JSON.stringify(record).length
-    const file =
-      piece && !piece.deleted ? await store.file(piece.scoreHash) : undefined
-    // without its file a piece can't be opened anywhere else
-    if (piece && !piece.deleted && !file) continue
-    if (bytes > LARGEST || (file && file.byteLength > LARGEST)) {
-      if (piece) result.tooLarge.push(piece.title)
-      continue
+  async function sendChanged() {
+    result.tooLarge = []
+    let batch: SyncRecord[] = []
+    let size = 0
+    for (const record of await store.changed()) {
+      const piece = asPiece(record)?.piece
+      const bytes = JSON.stringify(record).length
+      const file =
+        piece && !piece.deleted ? await store.file(piece.scoreHash) : undefined
+      // without its file a piece can't be opened anywhere else
+      if (piece && !piece.deleted && !file) continue
+      if (bytes > LARGEST || (file && file.byteLength > LARGEST)) {
+        if (piece) result.tooLarge.push(piece.title)
+        continue
+      }
+      if (file && !(await server.hasFile(piece!.scoreHash)))
+        await server.putFile(piece!.scoreHash, file)
+      if (size + bytes > BATCH || batch.length === BATCH_RECORDS) {
+        await send(batch)
+        batch = []
+        size = 0
+      }
+      batch.push(record)
+      size += bytes
     }
-    if (file && !(await server.hasFile(piece!.scoreHash)))
-      await server.putFile(piece!.scoreHash, file)
-    if (size + bytes > BATCH || batch.length === BATCH_RECORDS) {
-      await send(batch)
-      batch = []
-      size = 0
-    }
-    batch.push(record)
-    size += bytes
+    await send(batch)
   }
-  await send(batch)
 
+  await sendChanged()
   for (let more = true; more;) {
     const page = await server.changes(state.seq)
     for (const record of page.records) await take(record)
@@ -104,5 +109,7 @@ export async function sync(
     await store.saveState(state)
     more = page.more
   }
+  // practice time put together from both sides
+  if (result.received) await sendChanged()
   return result
 }

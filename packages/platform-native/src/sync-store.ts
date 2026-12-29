@@ -1,4 +1,5 @@
 import {
+  mergePractice,
   type Collection,
   type DrillResult,
   type Piece,
@@ -213,7 +214,7 @@ export function sqlSyncStore(
       // a kind from a newer version of the app
       if (!(kind in STORES)) return false
       return inTurn(async () => {
-        const incoming: Stored =
+        let incoming: Stored =
           kind === 'piece' ? (body as SyncedPiece).piece : (body as Stored)
         const at = STORES[kind]
         const key = keyOf(record)
@@ -226,7 +227,17 @@ export function sqlSyncStore(
           await setSynced(key, incoming.updatedAt)
           return false
         }
-        if (
+        const { updatedAt } = incoming
+        if (kind === 'practice' && local) {
+          // both devices' time counts; one that has more than the account's
+          // is sent at the next sync
+          const both = mergePractice(local as PracticeRecord, incoming as PracticeRecord)
+          if (!both) {
+            await setSynced(key, updatedAt)
+            return false
+          }
+          incoming = both
+        } else if (
           local &&
           local.updatedAt !== (await syncedAt(key)) &&
           local.updatedAt > record.updatedAt
@@ -266,7 +277,7 @@ export function sqlSyncStore(
               `INSERT OR REPLACE INTO ${at.table} (${at.id}, record) VALUES (?, ?)`,
               [id, JSON.stringify(incoming)],
             )
-          await setSynced(key, incoming.updatedAt)
+          await setSynced(key, updatedAt)
         })
         // the score this one replaces, unless another piece has it too
         const old = kind === 'piece' && (local as Piece | undefined)?.scoreHash

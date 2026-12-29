@@ -216,6 +216,6 @@ export function checkPractice(value: unknown): PracticeRecord {
   }
   for (const days of [r.playedMs, ...Object.values(fields(r.playedIn))])
     for (const [day, ms] of Object.entries(fields(days)))
-      check(/^\d{4}-\d\d-\d\d$/.test(day) && isNumber(ms))
+      check(/^\d{4}-\d\d-\d\d( [\w-]+)?$/.test(day) && isNumber(ms))
   return value as PracticeRecord
 }

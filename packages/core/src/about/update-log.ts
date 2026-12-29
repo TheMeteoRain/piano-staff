@@ -12,6 +12,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
       'Some long scores that jumped about while playing now play in order.',
       'On iPad, iPhone and Safari the playhead no longer runs ahead of the sound, which showed most with wireless headphones.',
       'If wireless headphones or a TV play the sound late, Calibrate sound in a score’s ⋯ menu or in Settings makes the playhead wait for it: tap along for about 20 seconds.',
+      'Practice time from all your devices adds up, and Progress shows each score’s time day by day.',
       'You stay signed in until you sign out.',
       'Time while the computer sleeps no longer counts as practice.',
       'A card says when a new version is ready, and you choose when to update.',

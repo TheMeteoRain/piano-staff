@@ -31,7 +31,8 @@ export interface SyncStore {
   /** Remembers that the backend has this version of the record. */
   markSynced(record: SyncRecord): Promise<void>
   /** Takes the backend's version, unless the record has changed here since
-   * and that change is newer. True when the device's record changed. A
+   * and that change is newer; of practice, the time from both is kept
+   * (mergePractice). True when the device's record changed. A
    * piece comes with its score `file`, kept in the same step. */
   apply(record: SyncRecord, file?: ArrayBuffer): Promise<boolean>
   file(hash: string): Promise<ArrayBuffer | undefined>

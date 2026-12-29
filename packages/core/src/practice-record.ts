@@ -17,8 +17,9 @@ export interface PracticeRecord {
   progress: number
   /** the last loop, by playing-order index, with its bars as written */
   loop: { from: number; to: number; label: string } | null
-  /** time spent playing the piece each day, by the day in the device's
-   * time zone ("2026-10-25") */
+  /** time spent playing the piece, by the day in the device's time zone and
+   * the device it was played on ("2026-10-25 1f0c9a2b"): each device counts
+   * its own, so two devices' records add up (mergePractice) */
   playedMs: Record<string, number>
   /** the part of that time it was opened from a collection, by the
    * collection's id */
@@ -33,11 +34,25 @@ export interface PracticeRecord {
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
+/** The day of a key of `playedMs`. */
+export const dayOf = (key: string) => key.slice(0, 10)
+
+/** The name this device counts its practice time under, made the first time. */
+export function practiceDevice(preferences: {
+  get(key: 'practiceDevice'): string
+  set(key: 'practiceDevice', value: string): void
+}): string {
+  if (!preferences.get('practiceDevice'))
+    preferences.set('practiceDevice', crypto.randomUUID().slice(0, 8))
+  return preferences.get('practiceDevice')
+}
+
 /** The record of a practice session, updating `previous` when there is one
  * so the record keeps its id. A loop that was on stays the last loop after
  * it is switched off. `playedMs`, the time played since `previous`, is
- * added to today's practice time, and to that of the collection it was
- * opened from. */
+ * added to today's practice time on this `device`, and to that of the
+ * collection it was opened from. Without any, the piece was last practised
+ * when it was before. */
 export function practiceRecord(
   pieceId: string,
   score: PlaybackScore,
@@ -46,16 +61,17 @@ export function practiceRecord(
   now = new Date(),
   playedMs = 0,
   collectionId?: string,
+  device?: string,
 ): PracticeRecord {
   const at = now.toISOString()
-  const today = dayKey(now)
+  const today = device ? `${dayKey(now)} ${device}` : dayKey(now)
   const plus = (days: Record<string, number> = {}) =>
     playedMs > 0 ? { ...days, [today]: (days[today] ?? 0) + playedMs } : days
   const playedIn = previous?.playedIn ?? {}
   return {
     id: previous?.id ?? crypto.randomUUID(),
     pieceId,
-    practisedAt: at,
+    practisedAt: playedMs > 0 ? at : (previous?.practisedAt ?? at),
     positionMs: state.positionMs,
     bar: barAt(score.measures, state.positionMs).label,
     lastBar: score.measures.at(-1)!.label,
@@ -81,6 +97,16 @@ export function practiceRecord(
 /** A piece's time played over every day of its record. */
 export const playedMsTotal = (record: PracticeRecord) =>
   Object.values(record.playedMs).reduce((sum, ms) => sum + ms, 0)
+
+/** The time played each day, newest day first. */
+export function playedDays(record: PracticeRecord): { day: string; ms: number }[] {
+  const days = new Map<string, number>()
+  for (const [key, ms] of Object.entries(record.playedMs))
+    if (ms > 0) days.set(dayOf(key), (days.get(dayOf(key)) ?? 0) + ms)
+  return [...days]
+    .map(([day, ms]) => ({ day, ms }))
+    .sort((a, b) => b.day.localeCompare(a.day))
+}
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 const day = (d: Date) =>

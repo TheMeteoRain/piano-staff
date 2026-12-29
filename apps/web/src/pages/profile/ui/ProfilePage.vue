@@ -11,7 +11,7 @@ let from = { label: 'Library', to: '/' }
 // is one, installing the app where it can be, and Settings. On phone this
 // is also where Settings is reached, under a back link to the place it was
 // opened from.
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   initials,
@@ -27,6 +27,7 @@ import { MAIN_ITEMS } from '@/widgets/app-nav'
 import { InstallApp } from '@/features/install-app'
 import { useAdapters } from '@/shared/adapters'
 import { installable, installed } from '@/shared/lib/install-prompt'
+import { libraryChanges } from '@/shared/lib/library-changes'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { usePreference } from '@/shared/lib/preferences'
 import { Avatar } from '@/shared/ui/avatar'
@@ -52,12 +53,16 @@ if (!before.startsWith('/settings')) {
 const name = usePreference('profileName')
 const results = ref<DrillResult[]>([])
 const records = ref<PracticeRecord[]>([])
-onMounted(async () => {
-  ;[results.value, records.value] = await Promise.all([
-    drillResults.list(),
-    practice.list(),
-  ])
-})
+watch(
+  libraryChanges,
+  async () => {
+    ;[results.value, records.value] = await Promise.all([
+      drillResults.list(),
+      practice.list(),
+    ])
+  },
+  { immediate: true },
+)
 
 const days = computed(() => practiceDays(results.value, records.value))
 const stats = computed(() => {

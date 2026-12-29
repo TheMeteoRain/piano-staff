@@ -7,7 +7,13 @@ import {
   type ItemTally,
 } from './drill-result'
 import { DRILLS, type DrillId } from './drills'
-import { dayKey, type PracticeRecord } from './practice-record'
+import {
+  dayKey,
+  dayOf,
+  playedDays,
+  practisedLabel,
+  type PracticeRecord,
+} from './practice-record'
 
 const startOfDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate())
@@ -49,7 +55,7 @@ export function practiceDays(
   const byKey = new Map(out.map((d) => [dayKey(d.start), d]))
   for (const r of records)
     for (const [day, ms] of Object.entries(r.playedMs)) {
-      const slot = byKey.get(day)
+      const slot = byKey.get(dayOf(day))
       if (slot) slot.ms += ms
     }
   return out
@@ -71,6 +77,22 @@ export function practiceTimeLabel(ms: number): string {
   if (s < 60) return `${s} s`
   const min = Math.round(s / 60)
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
+}
+
+/** A piece's time by day, newest first: "Today 8 min · Yesterday 1 h 1 min ·
+ * 3 more days". Empty without any. */
+export function playedDaysLabel(record: PracticeRecord, now = new Date(), show = 3): string {
+  const days = playedDays(record)
+  const more = days.length - show
+  return [
+    ...days
+      .slice(0, show)
+      .map(
+        ({ day, ms }) =>
+          `${practisedLabel(`${day}T12:00:00`, now).split(',')[0]} ${practiceTimeLabel(ms)}`,
+      ),
+    ...(more > 0 ? [`${more} more ${more === 1 ? 'day' : 'days'}`] : []),
+  ].join(' · ')
 }
 
 const MONTHS =

@@ -6,7 +6,7 @@ import { collectionPieces, type Collection } from './collection'
 import { durationMs, scored, type DrillResult } from './drill-result'
 import type { Piece } from './piece'
 import type { Preferences } from './ports/preferences'
-import { dayKey, playedMsTotal, type PracticeRecord } from './practice-record'
+import { dayKey, playedDays, playedMsTotal, type PracticeRecord } from './practice-record'
 
 export interface FirstStep {
   id: string
@@ -46,7 +46,7 @@ export function longestStreak(
   const days = new Set([
     ...results.map((r) => dayKey(new Date(r.finishedAt))),
     ...records.flatMap((r) =>
-      Object.keys(r.playedMs).filter((day) => r.playedMs[day]! > 0),
+      playedDays(r).map(({ day }) => day),
     ),
   ])
   let most = 0

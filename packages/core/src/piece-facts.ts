@@ -8,7 +8,7 @@ import { pieceArranger, type ScoreCredits } from './piece-details'
 import { durationLabel } from './drill-result'
 import type { Piece, PieceFacts, PieceSource } from './piece'
 import { playedMsTotal, practisedLabel, type PracticeRecord } from './practice-record'
-import { practiceTimeLabel } from './progress'
+import { playedDaysLabel, practiceTimeLabel } from './progress'
 import { SHARED_SOURCES, type SharedPiece, type SharedVersion } from './shared'
 
 export interface Fact {
@@ -34,7 +34,7 @@ const TERMS = [
   'Measures', 'Key', 'Time',
   'Tempo', 'Level', 'Style',
   'Stage', 'Reached', 'Last practised',
-  'Time practised', 'Last loop', 'Collections',
+  'Time practised', 'By day', 'Last loop', 'Collections',
   'From', 'Updated', 'Added',
   'Saved edits', 'Rights',
 ] as const
@@ -84,6 +84,7 @@ export function pieceFacts(
     Reached: record && `Measure ${record.bar} of ${record.lastBar}`,
     'Last practised': record && practisedLabel(record.practisedAt, now),
     'Time practised': played > 0 && practiceTimeLabel(played),
+    'By day': record && playedDaysLabel(record, now),
     'Last loop': record?.loop && `Measures ${record.loop.label}`,
     Collections: collections.join(', '),
     From: fromLabel(piece.source),

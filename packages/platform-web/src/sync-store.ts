@@ -1,4 +1,5 @@
 import {
+  mergePractice,
   type Collection,
   type DrillResult,
   type Piece,
@@ -139,6 +140,15 @@ export function indexedDbSyncStore(
         await synced.put(incoming.updatedAt, key)
         await tx.done
         return false
+      }
+      if (kind === 'practice' && local) {
+        // both devices' time counts; one that has more than the account's is
+        // sent at the next sync
+        const both = mergePractice(local as PracticeRecord, incoming as PracticeRecord)
+        if (both) await tx.objectStore('practice').put(both)
+        await synced.put(incoming.updatedAt, key)
+        await tx.done
+        return !!both
       }
       if (
         local &&

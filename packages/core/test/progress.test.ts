@@ -7,6 +7,7 @@ import {
   practiceChartSummary,
   practiceDays,
   practiceTimeLabel,
+  playedDaysLabel,
   seededRandom,
   shortDayLabel,
   startRound,
@@ -15,6 +16,7 @@ import {
   practiceRecord,
   type DrillId,
   type PlaybackScore,
+  type PracticeRecord,
 } from '../src'
 
 /** A finished round of `drill` that took `seconds`, answered by `right`. */
@@ -99,6 +101,40 @@ it('adds the time pieces were played to each day', () => {
   expect(days[10]).toMatchObject({ ms: 5 * 60_000, rounds: 0 })
   // a day with only a piece played keeps the streak
   expect(streakLabel(days)).toBe('1 day')
+})
+
+it('splits a piece’s time by day, over every device', () => {
+  const record = {
+    playedMs: {
+      '2026-10-20': 5 * 60_000,
+      '2026-10-22 a1': 61 * 60_000,
+      '2026-10-23 a1': 3 * 60_000,
+      '2026-10-23 b2': 5 * 60_000,
+      '2026-09-01 b2': 60_000,
+    },
+  } as unknown as PracticeRecord
+  expect(playedDaysLabel(record, now)).toBe(
+    'Today 8 min · Yesterday 1 h 1 min · 3 days ago 5 min · 1 more day',
+  )
+  const days = practiceDays([], [record], 14, now)
+  expect(days.slice(-2).map((d) => d.ms / 60_000)).toEqual([61, 8])
+  expect(playedDaysLabel({ playedMs: {} } as PracticeRecord, now)).toBe('')
+})
+
+it('closing a score says nothing of when it was practised', () => {
+  const score: PlaybackScore = {
+    notes: [],
+    beats: [],
+    durationMs: 1000,
+    measures: [{ index: 1, startMs: 0, id: 'm1', label: '1' }],
+  }
+  const state = { positionMs: 0, loop: null }
+  const at = new Date('2026-10-22T20:00:00')
+  const played = practiceRecord('a', score, state, undefined, at, 60_000, undefined, 'a1')
+  expect(played.playedMs).toEqual({ '2026-10-22 a1': 60_000 })
+  const closed = practiceRecord('a', score, state, played, now)
+  expect(closed.practisedAt).toBe(at.toISOString())
+  expect(closed.playedMs).toEqual(played.playedMs)
 })
 
 it('labels the chart days and sums the chart up in a sentence', () => {

@@ -143,6 +143,26 @@ export function syncStoreContract(name: string, fresh: () => SyncedDevice) {
       expect((await b.practice.get('p'))?.id).toBe('from-b')
     })
 
+    it('practice time from two devices adds up, whichever synced last', async () => {
+      const server = memorySyncServer()
+      const [a, b] = [device(server), device(server)]
+      const record = (at: string, playedMs: Record<string, number>) =>
+        ({ id: 'r', pieceId: 'p', practisedAt: at, updatedAt: at, playedMs, playedIn: {} }) as unknown as PracticeRecord
+      const [yesterday, onA, onB] = ['2026-01-01', '2026-01-02 a', '2026-01-02 b'] as const
+      // an hour here and 8 minutes there, neither knowing of the other
+      await a.practice.save(record('2026-01-02T10:00:00.000Z', { [yesterday]: 5000, [onA]: 3_600_000 }))
+      await b.practice.save(record('2026-01-02T11:00:00.000Z', { [onB]: 480_000 }))
+      await b.sync()
+      await a.sync()
+      await b.sync()
+      const both = { [yesterday]: 5000, [onA]: 3_600_000, [onB]: 480_000 }
+      expect((await a.practice.get('p'))?.playedMs).toEqual(both)
+      expect((await b.practice.get('p'))?.playedMs).toEqual(both)
+      // the same everywhere, nothing is left to send
+      expect(await a.sync()).toMatchObject({ sent: 0, received: 0 })
+      expect(await b.sync()).toMatchObject({ sent: 0, received: 0 })
+    })
+
     it('keeps a change made here while an older one arrives', async () => {
       const server = memorySyncServer()
       const [a, b] = [device(server), device(server)]

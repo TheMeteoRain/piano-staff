@@ -263,7 +263,7 @@ export interface Backup {
 }
 
 const preferenceKeys = (Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]).filter(
-  (key) => !['sendReports', 'soundDelayMs', 'soundOutputs', 'soundOutputNames'].includes(key),
+  (key) => !['sendReports', 'soundDelayMs', 'soundOutputs', 'soundOutputNames', 'practiceDevice'].includes(key),
 )
 
 const noRepeats = <T>(records: T[], key: (record: T) => string) => {
@@ -436,11 +436,12 @@ export function collectionToKeep(
   }
 }
 
-/** The practice record to save, or undefined when the device's says it all:
- * the place in the piece is the newer record's, and the time played each day
+/** The practice record to save when another one of the piece arrives, from a
+ * backup or another device, or undefined when the device's says it all: the
+ * place in the piece is the newer record's, and the time played each day
  * (in all, and from each collection) is kept from both, the longer one where
  * both have the day. */
-export function practiceToKeep(
+export function mergePractice(
   here: PracticeRecord | undefined,
   backup: PracticeRecord,
 ): PracticeRecord | undefined {
@@ -567,7 +568,7 @@ export async function restoreBackup(
     done.progress++
   }
   for (const record of backup.practice) {
-    const keep = practiceToKeep(await practice.get(record.pieceId), record)
+    const keep = mergePractice(await practice.get(record.pieceId), record)
     if (!keep) continue
     await practice.save(keep)
     done.progress++

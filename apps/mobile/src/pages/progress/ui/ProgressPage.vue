@@ -16,6 +16,7 @@ import {
   practiceDays,
   practiceTimeLabel,
   practisedLabel,
+  playedDaysLabel,
   playedMsTotal,
   type DrillResult,
   type Piece,
@@ -23,6 +24,7 @@ import {
 } from '@piano-staff/core'
 import { ProfileButton } from '@/widgets/app-nav'
 import { useAdapters } from '@/shared/adapters'
+import { libraryChanges } from '@/shared/lib/library-changes'
 import { activeTab, fullScreen, showTab } from '@/shared/lib/navigation'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
@@ -35,8 +37,7 @@ const results = ref<DrillResult[]>([])
 const pieces = ref<Piece[]>([])
 const records = ref(new Map<string, PracticeRecord>())
 
-async function shown() {
-  fullScreen.value = false
+async function read() {
   const [list, practised, drills] = await Promise.all([
     scores.list(),
     practice.list(),
@@ -47,8 +48,15 @@ async function shown() {
   results.value = drills
 }
 
+function shown() {
+  fullScreen.value = false
+  void read()
+}
+
 // the tab stays alive behind the others: read again each time it shows
-watch(activeTab, (tab) => tab === 'progress' && void shown())
+// and when a sync brings changes
+watch(activeTab, (tab) => tab === 'progress' && shown())
+watch(libraryChanges, () => void read())
 
 const days = computed(() =>
   practiceDays(results.value, [...records.value.values()]),
@@ -67,6 +75,7 @@ const pieceFacts = (p: Piece) => {
   const ms = playedMsTotal(r)
   return {
     bar: `Measure ${r.bar} of ${r.lastBar}`,
+    days: playedDaysLabel(r),
     when: practisedLabel(r.practisedAt),
     time: ms > 0 ? practiceTimeLabel(ms) : '',
   }
@@ -122,6 +131,7 @@ const changeText = (change?: number) =>
             v-for="(p, i) in pieces"
             :key="p.id"
             columns="*, auto, auto"
+            rows="auto, auto"
             :class="['list-row', 'piece-row', { 'list-divider': i > 0 }]"
           >
             <StackLayout col="0" class="list-text">
@@ -135,6 +145,7 @@ const changeText = (change?: number) =>
                 horizontalAlignment="right"
               />
               <Label
+                v-if="!pieceFacts(p)!.days"
                 :text="pieceFacts(p)!.when"
                 class="list-meta"
                 horizontalAlignment="right"
@@ -152,6 +163,15 @@ const changeText = (change?: number) =>
               :text="pieceFacts(p)!.time"
               class="piece-time"
               testID="piece-time"
+            />
+            <Label
+              v-if="pieceFacts(p)?.days"
+              row="1"
+              colSpan="3"
+              :text="pieceFacts(p)!.days"
+              textWrap="true"
+              class="list-meta piece-days"
+              testID="piece-days"
             />
           </GridLayout>
           <Label
@@ -351,6 +371,9 @@ const changeText = (change?: number) =>
 .piece-bar {
   font-family: Figtree-SemiBold;
   color: var(--ink);
+}
+.piece-days {
+  margin-top: 4;
 }
 .piece-time {
   min-width: 72;

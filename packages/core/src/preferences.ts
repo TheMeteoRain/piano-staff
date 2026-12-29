@@ -59,6 +59,8 @@ export interface PreferenceValues {
   soundDelayMs: number
   /** the outputs calibrated, the one in use last, as JSON (calibration.ts) */
   soundOutputs: string
+  /** the name this device counts its practice time under */
+  practiceDevice: string
   /** the outputs are known by name, which the learner allowed */
   soundOutputNames: boolean
   /** practice, Page layout: the music on printed pages, as Ctrl+P prints
@@ -119,6 +121,7 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   appSound: true,
   soundDelayMs: 0,
   soundOutputs: '',
+  practiceDevice: '',
   soundOutputNames: false,
   pageBreaks: false,
   exportFormats: 'pdf',
