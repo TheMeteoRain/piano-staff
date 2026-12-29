@@ -377,8 +377,8 @@ describe('a reading that stands still', () => {
 })
 
 it('tells the limit of a reading, and what helps when one fails', () => {
-  expect(arrangeNote(200)).toBe('Read on our server, then deleted')
-  expect(arrangeNote(205)).toBe('Maestro reads up to 200 at a time. Leave out 5 or more.')
+  expect(arrangeNote(10)).toBe('Read on our server, then deleted')
+  expect(arrangeNote(15)).toBe('Maestro reads up to 10 at a time. Leave out 5 or more.')
   expect(failedReading(new TooLarge())).toMatchObject({ again: false, body: expect.stringContaining('too large') })
   expect(failedReading(new Error('Maestro can’t be reached'))).toMatchObject({ again: true, body: expect.stringContaining('reached') })
   expect(failedReading(new Error('The backend answered 400')).again).toBe(true)

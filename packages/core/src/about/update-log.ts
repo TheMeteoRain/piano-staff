@@ -17,6 +17,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
       'The back button closes an open sheet or window first, then leaves the page.',
       'Scores and drills need far less memory.',
       'Import names a photo that can’t be opened and goes on with the others.',
+      'An import takes up to 10 photos or pages at a time, so a long book no longer keeps others waiting.',
       'A score file that was cut off is refused instead of opening as a shorter score.',
       'A drill waits while the app is out of sight, and one you leave early keeps your answers and time, without a score.',
       'In pieces like minuets and sonatas, a second repeat goes back to the end of the first one, not to the beginning.',

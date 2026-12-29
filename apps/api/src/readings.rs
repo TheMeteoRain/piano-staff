@@ -52,8 +52,9 @@ CREATE TABLE IF NOT EXISTS readings (
 /// its turn comes, but keeps the lines cut out of each it looked at (1.3 MB a
 /// photo): this many fit in its MEMORY_MB beside its work.
 const MOST: i64 = 60;
-/// Photos of one reading, as many as the reader takes (its MAX_PHOTOS).
-const PHOTOS: i64 = 200;
+/// Photos and pages one reading takes, as the app says (its MOST_PHOTOS): few
+/// enough that a long book does not hold up the others.
+const PHOTOS: i64 = 10;
 /// A person's readings on the server, done ones included.
 const PER_PERSON: i64 = 6;
 /// How long a finished score waits for the app.

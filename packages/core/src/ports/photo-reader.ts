@@ -171,7 +171,7 @@ export interface PhotoReader {
 }
 
 /** Photos and pages one reading takes: the backend's limit (apps/api). */
-export const MOST_PHOTOS = 200
+export const MOST_PHOTOS = 10
 
 /** The photos are too large to send together, even made smaller. */
 export class TooLarge extends Error {
