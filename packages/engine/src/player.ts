@@ -430,8 +430,9 @@ export function smplrPlayer(
   // How long sound takes from Web Audio to the speaker, in seconds. The
   // output timestamp measures it (the audio time being heard against the
   // audio time being scheduled); each reading is rough, so it is averaged
-  // over about a second. Without a timestamp the context's own figure is
-  // used.
+  // over about a second. Safari's leaves out the speaker's or headphones' own
+  // delay (long over Bluetooth), which the context's figure has: the longer of
+  // the two counts, and the context's alone without a timestamp.
   let latency: number | undefined
   const outputLatency = () => {
     if (!context) return 0
@@ -441,10 +442,11 @@ export function smplrPlayer(
     const heard =
       stamp.contextTime + (performance.now() - stamp.performanceTime) / 1000
     const measured = context.currentTime - heard
-    if (measured < 0 || measured > 1) return latency ?? reported
+    if (measured < 0 || measured > 1)
+      return Math.max(latency ?? 0, reported)
     latency =
       latency === undefined ? measured : latency + (measured - latency) * 0.02
-    return latency
+    return Math.max(latency, reported)
   }
   // what is heard now: the sequencer's time less the output's latency. Just
   // after the sequencer jumps back to a loop's start, what is heard is still

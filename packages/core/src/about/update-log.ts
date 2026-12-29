@@ -10,6 +10,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
       'More piano scores have their right and left hand found.',
       'Wait mode names the right key under an octave line.',
       'Some long scores that jumped about while playing now play in order.',
+      'On iPad, iPhone and Safari the playhead no longer runs ahead of the sound, which showed most with wireless headphones.',
       'Time while the computer sleeps no longer counts as practice.',
       'A card says when a new version is ready, and you choose when to update.',
       'Error reports and usage statistics can be turned off in Settings.',

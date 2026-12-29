@@ -63,6 +63,11 @@ class FakeAudioContext {
   sampleRate = 8000
   destination = node()
   state = 'running'
+  // Safari's: the moment the sound is handed to the speakers
+  getOutputTimestamp = () => ({
+    contextTime: this.currentTime,
+    performanceTime: performance.now(),
+  })
   /** the clock's reading once it stands still */
   stands?: number
   constructor() {
@@ -398,6 +403,26 @@ describe('smplrPlayer', () => {
     pending.shift()!()
     await vi.advanceTimersByTimeAsync(0)
     expect(ready).toBe(true)
+  })
+
+  it('keeps the playhead with headphones that sound late', async () => {
+    FakeAudioContext.made = []
+    const player = smplrPlayer('/headphones', answer)
+    await player.load(long)
+    const context = FakeAudioContext.made[0]!
+    const after = (latency: number) => {
+      context.outputLatency = latency
+      player.play(0)
+      for (let i = 0; i < 60; i++) {
+        vi.advanceTimersByTime(16)
+        player.position()
+      }
+      const at = player.position()
+      player.stop()
+      return at
+    }
+    const speakers = after(0)
+    expect(speakers - after(0.2)).toBeCloseTo(200, -1)
   })
 })
 
