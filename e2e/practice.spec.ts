@@ -1666,6 +1666,61 @@ test('the music stops when the app goes out of sight', async ({ page }) => {
   expect(await playheadX(page)).toBe(stopped)
 })
 
+test('hours out of sight or asleep are no practice time', async ({ page }) => {
+  await openPieceToPlay(page)
+  const pass = (hours: number) =>
+    page.evaluate((ms) => {
+      const now = Date.now
+      Date.now = () => now() + ms
+    }, hours * 3_600_000)
+  const show = (visibility: string) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'visibilityState', {
+        value,
+        configurable: true,
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, visibility)
+  const play = page.getByTestId('play')
+  const start = await playheadX(page)
+  await play.click()
+  await expect
+    .poll(() => playheadX(page), { timeout: 15_000 })
+    .toBeGreaterThan(start + 10)
+  // the app is left for three hours
+  await show('hidden')
+  await expect(play).toHaveAccessibleName('Play')
+  await pass(3)
+  await show('visible')
+  // then the computer sleeps for five in the middle of the music
+  await play.click()
+  await expect(play).toHaveAccessibleName('Pause')
+  await pass(5)
+  await play.click()
+  await expect(play).toHaveAccessibleName('Play')
+  const playedMs = () =>
+    page.evaluate(async () => {
+      const { name } = (await indexedDB.databases())[0]!
+      const db = await new Promise<IDBDatabase>((done) => {
+        const open = indexedDB.open(name!)
+        open.onsuccess = () => done(open.result)
+      })
+      const store = [...db.objectStoreNames].find((s) => /practice/.test(s))!
+      const all = await new Promise<{ playedMs: Record<string, number> }[]>(
+        (done) => {
+          const get = db.transaction(store).objectStore(store).getAll()
+          get.onsuccess = () => done(get.result)
+        },
+      )
+      db.close()
+      return all
+        .flatMap((r) => Object.values(r.playedMs))
+        .reduce((a, b) => a + b, 0)
+    })
+  await expect.poll(playedMs).toBeGreaterThan(29_000)
+  expect(await playedMs()).toBeLessThan(90_000)
+})
+
 test('with the music stopped the follow chip shows once the playhead is out of view', async ({
   page,
 }) => {

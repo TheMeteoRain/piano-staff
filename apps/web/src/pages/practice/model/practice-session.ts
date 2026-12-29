@@ -67,6 +67,9 @@ export function usePracticeSession(openedFrom?: string) {
   // it plays (not during the lead-in)
   let playingSince: number | undefined
   const counting = () => state.playing && state.leadInMs === 0
+  // it is counted at every save, so a longer stretch is a computer that slept
+  const elapsed = (now: number) =>
+    playingSince === undefined ? 0 : Math.min(now - playingSince, 2 * SAVE_MS)
   // the time played and not saved yet: before a lead-in, or before the piece
   // was in the Library
   let unsavedMs = 0
@@ -172,7 +175,7 @@ export function usePracticeSession(openedFrom?: string) {
   async function save() {
     if (!played || !score.value) return
     const now = Date.now()
-    const playedMs = unsavedMs + (playingSince === undefined ? 0 : now - playingSince)
+    const playedMs = unsavedMs + elapsed(now)
     playingSince = counting() ? now : undefined
     unsavedMs = piece.value ? 0 : playedMs
     if (!piece.value) return
@@ -205,7 +208,7 @@ export function usePracticeSession(openedFrom?: string) {
     // a lead-in while playing: the time so far is counted, and saved with the
     // next pause, as a loop may have one every few seconds
     else if (state.playing && playingSince !== undefined) {
-      unsavedMs += Date.now() - playingSince
+      unsavedMs += elapsed(Date.now())
       playingSince = undefined
     }
   })
