@@ -12,7 +12,7 @@ const SETTINGS: SearchableSetting<'drills' | 'sound' | 'appearance'>[] = [
     id: 'own-pace',
     category: 'drills',
     label: 'Answer at your own pace',
-    help: 'No time limit: answer the next note right away.',
+    help: 'Note drills: no time limit, answer the next note right away.',
   },
   {
     id: 'note-sounds',
@@ -56,7 +56,7 @@ it('counts the matches in each category', () => {
 it('marks the first match in the label, else in the help line', () => {
   const { matches } = searchSettings(SETTINGS, 'NOTE')
   expect(matches.get('travel')).toEqual({ in: 'label', start: 0, end: 4 })
-  expect(matches.get('own-pace')).toEqual({ in: 'help', start: 31, end: 35 })
+  expect(matches.get('own-pace')).toEqual({ in: 'help', start: 0, end: 4 })
   // only an option matched: nothing to highlight
   const paper = searchSettings(SETTINGS, 'match').matches
   expect(paper.has('paper')).toBe(true)

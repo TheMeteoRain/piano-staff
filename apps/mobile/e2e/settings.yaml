@@ -87,7 +87,7 @@ appId: fi.akash.piano.mobile
 - inputText: 'note'
 - assertVisible: 'All, 9'
 - assertVisible: 'Note sounds'
-- assertVisible: 'No time limit: answer the next note right away.'
+- assertVisible: 'Note drills: no time limit, answer the next note right away.'
 - assertNotVisible: 'Theme, Dark'
 - eraseText: 4
 - inputText: 'zzz'

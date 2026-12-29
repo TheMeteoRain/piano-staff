@@ -13,7 +13,7 @@ test('the cog pauses the round and shows what changes that drill', async ({
   const settings = page.getByRole('dialog', { name: 'Exercise settings' })
   await expect(settings.getByRole('switch', { name: 'Note sounds' })).toBeVisible()
   await expect(
-    settings.getByText('No time limit: answer the next note right away.'),
+    settings.getByText('Note drills: no time limit, answer the next note right away.'),
   ).toBeVisible()
   await expect(settings.getByText('Get ready after a pause')).toHaveCount(0)
   // longer than the 5 s to answer: nothing was missed meanwhile

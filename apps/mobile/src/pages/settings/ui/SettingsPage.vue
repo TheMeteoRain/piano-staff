@@ -248,11 +248,12 @@ const SPEEDS = [
     id: 'answer-time',
     key: 'noteAnswerSeconds',
     label: 'Time to answer',
-    paced: true,
+    // chord drills always have one
+    paced: false,
   },
 ] as const
 async function chooseSeconds(speed: (typeof SPEEDS)[number]) {
-  // with own pace there is no wait and no time limit to set
+  // with own pace there is no wait to set
   if (speed.paced && ownPace.value) return
   const { min, max } = PREFERENCE_RANGES[speed.key]
   const c = await choose(speed.label, numbers(min, max, 1, ' s'))

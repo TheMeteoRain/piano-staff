@@ -37,7 +37,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     id: 'own-pace',
     category: 'drills',
     label: 'Answer at your own pace',
-    help: 'No time limit: answer the next note right away.',
+    help: 'Note drills: no time limit, answer the next note right away.',
   },
   {
     id: 'travel',

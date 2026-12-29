@@ -17,6 +17,8 @@ const wait = usePreference('noteWaitSeconds')
 const answerTime = usePreference('noteAnswerSeconds')
 const noteSounds = usePreference('noteSounds')
 const notes = computed(() => !kind || kind === 'notes')
+// Settings keeps the time to answer open: chord drills always have one
+const timeless = computed(() => kind === 'notes' && ownPace.value)
 </script>
 
 <template>
@@ -57,13 +59,13 @@ const notes = computed(() => !kind || kind === 'notes')
       />
     </SettingsRow>
   </template>
-  <SettingsRow id="answer-time" :dim="notes && ownPace">
+  <SettingsRow id="answer-time" :dim="timeless">
     <SettingNumber
       v-model="answerTime"
       label="Time to answer"
       unit="s"
       v-bind="PREFERENCE_RANGES.noteAnswerSeconds"
-      :disabled="notes && ownPace"
+      :disabled="timeless"
     />
   </SettingsRow>
   <!-- a key signature has no sound -->
