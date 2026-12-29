@@ -64,6 +64,16 @@ export function useApp(args: string[] = []) {
   return app
 }
 
+/** Waits until the score just imported is in the Library's player bar, and
+ * returns the bar's Open button. */
+export async function imported(browser: WebdriverIO.Browser) {
+  const open = await browser.$(
+    '//*[@aria-label="Player"]//button[normalize-space()="Open"]',
+  )
+  await open.waitForExist({ timeout: 30_000 })
+  return open
+}
+
 // WebKitWebDriver's getText reads '' for the Library's truncated title, so
 // the title is read from the page
 export const title = (browser: WebdriverIO.Browser) =>

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { useApp } from './app.ts'
+import { imported, useApp } from './app.ts'
 
 const app = useApp()
 const FIXTURE = new URL(
@@ -49,7 +49,7 @@ test('an export lands in Downloads', async () => {
   const add = await browser.$('aria/Add to library')
   await add.waitForClickable({ timeout: 30_000 })
   await add.click()
-  await browser.$('aria/Start practising').waitForExist({ timeout: 30_000 })
+  await imported(browser)
   await browser.execute(() => (window.location.href = '/?stage=all'))
   // the piece is on the Continue card and in the grid
   const more = await browser.$('button[aria-label^="More for"]', {
@@ -99,7 +99,7 @@ test('a backup lands in Downloads whole, and restores after deleting everything'
   await downloaded(/^Musical Sight backup .* \(1\)\.zip$/)
 
   await press('Delete…')
-  await press('Delete everything')
+  await press('Delete local data')
   await says(/Start building your library/)
   await settings()
   await choose('backup-input', 'backup.zip', backup)

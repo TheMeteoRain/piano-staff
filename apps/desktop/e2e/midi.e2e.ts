@@ -4,7 +4,7 @@
 // event system; everything from the adapter on is the real app.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { title, useApp } from './app.ts'
+import { imported, title, useApp } from './app.ts'
 
 const app = useApp()
 
@@ -46,6 +46,8 @@ test('Settings lists the connected keyboard', async () => {
   await toggle.waitForExist({ timeout: 5000 })
   assert.equal(await toggle.getAttribute('disabled'), null)
   assert.doesNotMatch(await bodyText(), /MIDI isn’t supported/)
+  // off until the learner turns it on; it stays on for the tests below
+  await toggle.click()
   await plug()
   await browser.waitUntil(
     async () => /Test Keyboard[\s\S]*Connected/.test(await bodyText()),
@@ -117,7 +119,7 @@ test('wait mode moves on when the keyboard plays the notes', async () => {
     input.dispatchEvent(new Event('change', { bubbles: true }))
   }, piece())
   await browser.$('aria/Add to library').click()
-  const start = await browser.$('aria/Start practising')
+  const start = await imported(browser)
   await start.waitForClickable({ timeout: 30_000 })
   await start.click()
   const play = await browser.$('[data-testid="play"]')

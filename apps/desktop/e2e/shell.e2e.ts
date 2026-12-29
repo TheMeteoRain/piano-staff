@@ -29,9 +29,35 @@ test('reaches every section from the sidebar', async () => {
     Library: '/',
   }
   for (const [name, href] of Object.entries(sections)) {
-    await browser.$(`aside a[href="${href}"]`).click()
+    // the app's name at the top leads to the Library too
+    await browser.$(`aside a[href="${href}"]`, { strict: false }).click()
     await browser.waitUntil(async () => (await title(browser)) === name, {
       timeout: 5000,
     })
   }
+})
+
+// scripts of another origin and sending elsewhere are refused by the
+// Content-Security-Policy, before any request is made
+test('talks to its own server only', async () => {
+  const { browser } = app
+  const refused = (await browser.execute(async () => {
+    const seen: string[] = []
+    document.addEventListener('securitypolicyviolation', (e) =>
+      seen.push(`${e.effectiveDirective} ${e.blockedURI}`),
+    )
+    void fetch('https://elsewhere.invalid/a').catch(() => {})
+    void fetch('https://piano.akash.fi/api/v1/none').catch(() => {})
+    const script = document.createElement('script')
+    script.src = 'https://elsewhere.invalid/b.js'
+    document.head.append(script)
+    new Image().src = 'https://elsewhere.invalid/c.png'
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    // the page's own policy refuses the script as well
+    return [...new Set(seen)].sort()
+  })) as string[]
+  assert.equal(refused.length, 3, refused.join('\n'))
+  assert.match(refused.join('\n'), /connect-src https:\/\/elsewhere/)
+  assert.match(refused.join('\n'), /img-src https:\/\/elsewhere/)
+  assert.match(refused.join('\n'), /script-src(-elem)? https:\/\/elsewhere/)
 })

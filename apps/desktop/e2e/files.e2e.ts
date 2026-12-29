@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { useApp } from './app.ts'
+import { imported, useApp } from './app.ts'
 
 const app = useApp([
   fileURLToPath(
@@ -24,9 +24,7 @@ test('opened with a score, it offers to import it', async () => {
   await add.waitForDisplayed({ timeout: 30_000 })
   assert.match(await bodyText(), /brahms-op19-2-scheiden-und-meiden\.mxl/)
   await add.click()
-  await browser
-    .$('aria/Start practising')
-    .waitForDisplayed({ timeout: 30_000 })
+  await imported(browser)
 })
 
 test('an export is saved to Downloads', async () => {
