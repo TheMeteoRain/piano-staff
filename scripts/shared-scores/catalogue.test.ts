@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { level } from '../../packages/core/src/level'
-import { alike, cleanTitle, dates, fingerprint, group, setTitle, versionName, type Entry } from './catalogue'
+import { plays } from './facts'
+import {
+  alike,
+  cleanTitle,
+  dates,
+  fingerprint,
+  group,
+  setTitle,
+  versionName,
+  type Entry,
+} from './catalogue'
 
 const tune = Array.from({ length: 40 }, (_, i) => ((i * 7) % 11) - 5)
 const other = Array.from({ length: 40 }, (_, i) => ((i * 5) % 13) - 6)
@@ -21,6 +31,26 @@ describe('the Shared catalogue', () => {
     expect(dateOf('k:1', 'def')).toBe(200)
     expect(dateOf('k:2', 'abc')).toBe(200)
     expect(dates(undefined, 200)('k:1', 'abc')).toBe(200)
+  })
+  it('knows a score whose times are broken', () => {
+    const times = (notes: number[], measures: number[]) =>
+      plays({
+        notes: notes.map((timeMs) => ({ timeMs })),
+        measures: measures.map((startMs) => ({ startMs })),
+      } as Parameters<typeof plays>[0])
+    const bars = Array.from({ length: 20 }, (_, i) => i * 1000)
+    expect(times([0, 500, 30_000], bars)).toBe(true)
+    // a silence of hours at the start or in the middle
+    expect(times([1_118_481_062, 1_118_482_000], bars)).toBe(false)
+    expect(times([0, 838_000_000], bars)).toBe(false)
+    // one measure out of place is not many
+    expect(times([0], [...bars, 500])).toBe(true)
+    expect(
+      times(
+        [0],
+        bars.map((ms, i) => (i % 2 ? ms : ms - 5000)),
+      ),
+    ).toBe(false)
   })
   it('cleans titles', () => {
     expect(cleanTitle('the entertainer')).toBe('The Entertainer')

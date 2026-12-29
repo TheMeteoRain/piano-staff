@@ -1,5 +1,9 @@
 // What the Shared catalogue works out from a score's notes.
-import type { Measure, PlaybackNote } from '../../packages/core/src/index'
+import type {
+  Measure,
+  PlaybackNote,
+  PlaybackScore,
+} from '../../packages/core/src/index'
 
 const pitchClass = (key: string) => {
   const tonic = key.split(' ')[0]!
@@ -53,6 +57,21 @@ export function tune(notes: PlaybackNote[]): number[] {
   }
   const line = [...top].sort(([a], [b]) => a - b).slice(0, 41).map(([, p]) => p)
   return line.slice(1).map((p, i) => p - line[i]!)
+}
+
+/** Whether a score plays as it is written: Verovio loses count of the time in
+ * a few long ones, which then fall silent or jump from measure to measure. */
+export function plays({
+  notes,
+  measures,
+}: Pick<PlaybackScore, 'notes' | 'measures'>): boolean {
+  const silent = notes.some(
+    (n, i) => n.timeMs - (notes[i - 1]?.timeMs ?? 0) > 120_000,
+  )
+  const back = measures.filter(
+    (m, i) => i > 0 && m.startMs < measures[i - 1]!.startMs - 1,
+  )
+  return !silent && back.length < measures.length / 10
 }
 
 /** The first measures as a MusicXML file of their own: at least four, and

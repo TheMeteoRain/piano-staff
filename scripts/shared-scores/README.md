@@ -19,6 +19,8 @@ Songs by composers who died after 1930 stay out, and so do the scores in
 `left-out.json`: their music, arrangement or words are still in copyright,
 though their uploaders marked them free. `folk.json` names the folk
 tunes picked by hand and what each is called.
+A score whose times Verovio gets wrong, so that it stays silent or jumps about,
+is left out too (`plays` in `facts.ts`); `read.ts` writes it as an error.
 
 ## Making it again
 
@@ -48,3 +50,6 @@ keeps its name, or every score counts as updated.
 Levels are estimated from the notes (`packages/core/src/level.ts`, which
 the learner's own scores use too): right or one
 off for 70 of the 73 well-known pieces they were fitted to.
+The catalogue holds them as they were when it was made: after a change to
+`level.ts` or to how the engine finds the hands (`staffParts`), make it again, or
+Shared says another level than the Library.

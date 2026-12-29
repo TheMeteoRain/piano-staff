@@ -8,7 +8,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { demands } from '../../packages/core/src/level'
 import { loadScore } from '../../packages/engine/src/index'
-import { minorOrMajor, opening, tune } from './facts'
+import { minorOrMajor, opening, plays, tune } from './facts'
 
 const require = createRequire(new URL('../../packages/platform-web/package.json', import.meta.url))
 const { unzipSync } = require('fflate')
@@ -38,6 +38,7 @@ for (const [i, { id, path }] of files.entries()) {
     const score = loadScore(tk as never, new TextEncoder().encode(xml).buffer as ArrayBuffer)
     const { notes, measures, durationMs } = score.playback
     if (measures.length < 4 || notes.length < 12) throw new Error('too short')
+    if (!plays(score.playback)) throw new Error('its times are broken')
     // the opening must load on its own
     const start = opening(xml, measures)
     if (!loadScore(tk as never, new TextEncoder().encode(start).buffer as ArrayBuffer).playback.notes.length)
