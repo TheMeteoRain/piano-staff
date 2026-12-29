@@ -12,7 +12,6 @@
 // saved through the Preferences port as it is made.
 import {
   Dialogs,
-  Utils,
   type EventData,
   type ScrollView,
   type View,
@@ -364,8 +363,6 @@ async function deleteEverything() {
   }
 }
 
-const open = (url: string) => Utils.openUrl(url)
-
 const DRILL_ROWS = [
   'round-length',
   'weight-misses',
@@ -379,12 +376,12 @@ const DRILL_ROWS = [
 const APP_ROWS = ['stored', 'tips', 'tips-again']
 const APPEARANCE_ROWS = ['theme', 'paper', 'bar-numbers']
 const DATA_ROWS = ['back-up', 'restore', 'reset', 'delete-all']
-// as the web's Settings says it
+// as the web's Settings says it, without its donation link: Google Play
+// allows no other way to pay
 const NOTE = [
   'I made Musical Sight because I couldn’t find an app to import a score, read it, hear it and practise it without features locked behind a subscription or ads popping up.',
   'The features in this app are free, and there are no ads. The only exceptions are the ones that cost money to keep running: servers, accounts and their synced data, and the AI models that turn photos into scores.',
   'Those are free today too, but might become paid in the future. Everything else will always be free.',
-  'If Musical Sight has helped you on your musical journey and you are financially secure, you are free to support the project with a small donation.',
 ]
 /** About's rows and the page each opens */
 /** About's rows, and the page each opens */
@@ -709,16 +706,6 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                   :text="text"
                   textWrap="true"
                   class="settings-note-text"
-                />
-                <Image
-                  src="~/assets/buy-me-a-coffee.webp"
-                  width="217"
-                  height="60"
-                  horizontalAlignment="left"
-                  accessible="true"
-                  accessibilityRole="link"
-                  accessibilityLabel="Buy me a coffee"
-                  @tap="open('https://www.buymeacoffee.com/meteorain')"
                 />
               </StackLayout>
             </template>
