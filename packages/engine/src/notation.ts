@@ -14,9 +14,15 @@ import {
   type Part,
   type PrintedScore,
 } from '@piano-staff/core'
-import type { VerovioToolkit } from './toolkit'
+import type { TimemapEntry, VerovioToolkit } from './toolkit'
 import { readMidi } from './midi'
-import { buildPlayback, namePlayback, quarterBeats } from './playback'
+import {
+  buildPlayback,
+  meterBeat,
+  namePlayback,
+  scoreBeats,
+  type Meter,
+} from './playback'
 import { drawn } from './safe-svg'
 
 // Engraving options shared by every page; the app shows title and bar
@@ -49,27 +55,44 @@ const layouts = new WeakMap<VerovioToolkit, string>()
 // whether the loaded score has line breaks of its own
 const encodedBreaks = new WeakMap<VerovioToolkit, boolean>()
 
+/** The numbers of the staves under the first brace that joins exactly two of
+ * them, in the group itself or in one inside it (a piano's brace can stand on
+ * a group around its own). */
+function bracedPair(mei: string): [number, number] | undefined {
+  const open: { brace: boolean; staves: number[] }[] = []
+  for (const [tag] of mei.matchAll(
+    /<\/?staffGrp\b[^>]*>|<grpSym\b[^>]*>|<staffDef\b[^>]*>/g,
+  )) {
+    if (tag.startsWith('<staffGrp')) {
+      if (!tag.endsWith('/>'))
+        open.push({ brace: tag.includes('symbol="brace"'), staves: [] })
+    } else if (tag.startsWith('<grpSym')) {
+      if (tag.includes('symbol="brace"') && open.length)
+        open.at(-1)!.brace = true
+    } else if (tag.startsWith('<staffDef')) {
+      for (const group of open) group.staves.push(Number(attribute(tag, 'n')))
+    } else {
+      const { brace, staves } = open.pop() ?? { brace: false, staves: [] }
+      if (brace && staves.length === 2) return staves as [number, number]
+    }
+  }
+  return undefined
+}
+
 /**
- * The part of each staff, in staff order. The first brace group of exactly two
- * staves is the piano: upper staff right hand, lower staff left hand. A score
+ * The part of each staff, in staff order. The first two staves joined by a
+ * brace are the piano: upper staff right hand, lower staff left hand. A score
  * of just two staves is one too when both have a keyboard's sound, treble over
  * bass: some files hold a piano's hands as two parts and don't join them.
  */
 export function staffParts(mei: string): Part[] {
   const staffCount = (mei.match(/<staffDef\b/g) ?? []).length
   const parts: Part[] = Array.from({ length: staffCount }, () => 'other')
-  // innermost staff groups (no nested group inside)
-  for (const [, inner] of mei.matchAll(
-    /<staffGrp\b[^>]*>((?:(?!<staffGrp\b)[\s\S])*?)<\/staffGrp>/g,
-  )) {
-    const staves = [...inner!.matchAll(/<staffDef\b[^>]*\bn="(\d+)"/g)].map(
-      (m) => Number(m[1]),
-    )
-    if (staves.length === 2 && inner!.includes('symbol="brace"')) {
-      parts[staves[0]! - 1] = 'rh'
-      parts[staves[1]! - 1] = 'lh'
-      return parts
-    }
+  const pair = bracedPair(mei)
+  if (pair) {
+    parts[pair[0] - 1] = 'rh'
+    parts[pair[1] - 1] = 'lh'
+    return parts
   }
   const keyboard = (clef: string, staff = '') =>
     /\bmidi\.instrnum="[0-7]"/.test(staff) &&
@@ -100,28 +123,20 @@ export function scoreMeter(mei: string): string | undefined {
   return count && unit ? `${count}/${unit}` : undefined
 }
 
-/** The beat unit of a time signature, in quarter notes: the note of its
- * lower number, or three of them in a compound metre (6/8, 9/8 and 12/8
- * count dotted quarters). */
-export function meterBeat(count: number, unit: number): number {
-  const compound = count > 3 && count % 3 === 0
-  return (4 / unit) * (compound ? 3 : 1)
-}
-
-/** The beat unit of each played bar's stretch of the score, in document
- * order: a time signature sets it, a tempo mark that names its note
- * ("♩. = 51", MEI @mm.unit and @mm.dots) overrides it until the next one.
- * Bars without either count quarters. */
-export function beatUnits(mei: string, measures: Measure[]): BeatUnit[] {
-  // the unit in effect in each engraved bar, by its element id
-  const byBar = new Map<string, number>()
-  let current = 1
+/** The time signature of each engraved bar, by its element id, and the beat
+ * its tempo is counted in: the time signature's own, or the note a tempo mark
+ * names ("♩. = 51", MEI @mm.unit and @mm.dots) until the next one. */
+function barMeters(mei: string) {
+  const bars = new Map<string, { meter?: Meter; quarters: number }>()
+  let meter: Meter | undefined
+  let quarters = 1
+  let bar: { meter?: Meter; quarters: number } | undefined
   for (const [tag, name] of mei.matchAll(
     /<(measure|meterSig|scoreDef|staffDef|tempo)\b[^>]*>/g,
   )) {
     if (name === 'measure') {
       const id = attribute(tag, 'xml:id')
-      if (id) byBar.set(id, current)
+      if (id) bars.set(id, (bar = { meter, quarters }))
       continue
     }
     const count = Number(
@@ -133,15 +148,24 @@ export function beatUnits(mei: string, measures: Measure[]): BeatUnit[] {
     const mmUnit = Number(attribute(tag, 'mm.unit'))
     if (name === 'tempo' && mmUnit) {
       const dots = Number(attribute(tag, 'mm.dots') ?? 0)
-      current = (4 / mmUnit) * (2 - 0.5 ** dots)
+      quarters = (4 / mmUnit) * (2 - 0.5 ** dots)
       // a tempo mark sits inside its bar, which was already counted
-      const bar = [...byBar.keys()].at(-1)
-      if (bar) byBar.set(bar, current)
-    } else if (count && unit) current = meterBeat(count, unit)
+      if (bar) bar.quarters = quarters
+    } else if (count && unit) {
+      meter = { count, unit }
+      quarters = meterBeat(count, unit)
+    }
   }
+  return bars
+}
+
+/** The beat unit of each played bar's stretch of the score, in document
+ * order (`barMeters`); bars without one count quarters. */
+export function beatUnits(mei: string, measures: Measure[]): BeatUnit[] {
+  const bars = barMeters(mei)
   const units: BeatUnit[] = []
   for (const m of measures) {
-    const quarters = byBar.get(m.id) ?? 1
+    const quarters = bars.get(m.id)?.quarters ?? 1
     if (units.at(-1)?.quarters !== quarters)
       units.push({ timeMs: m.startMs, quarters })
   }
@@ -247,16 +271,45 @@ function prepare(tk: VerovioToolkit, file: ArrayBuffer) {
 const midiBytes = (tk: VerovioToolkit) =>
   Uint8Array.from(atob(tk.renderToMIDI()), (c) => c.charCodeAt(0))
 
+/** How many of a timemap's entries play at an impossible time: before the
+ * start, or earlier than the entry before them. */
+export const misplaced = (timemap: TimemapEntry[]) =>
+  timemap.filter(
+    (e, i) => e.qstamp < 0 || (i > 0 && e.tstamp < timemap[i - 1]!.tstamp - 1),
+  ).length
+
+/** MEI without the hidden rests that fill what rounding left of a bar, a 256th
+ * or shorter. */
+const withoutPadding = (mei: string) =>
+  mei.replace(/<space\b[^>]*\/>/g, (tag) =>
+    Number(attribute(tag, 'dur') ?? Infinity) >= 256 ? '' : tag,
+  )
+
+/** The loaded score's times and the MEI they belong to. Verovio counts them in
+ * fractions, which overflow in a long score with padding of many odd lengths:
+ * such a score is loaded again without it. */
+function timed(tk: VerovioToolkit, mei: string) {
+  const read = () => tk.renderToTimemap({ includeMeasures: true })
+  const timemap = read()
+  const wrong = misplaced(timemap)
+  if (!wrong) return { mei, timemap }
+  const bare = withoutPadding(mei)
+  tk.loadData(bare)
+  const again = read()
+  if (misplaced(again) * 2 < wrong) return { mei: bare, timemap: again }
+  tk.loadData(mei)
+  return { mei, timemap }
+}
+
 /** Loads a MusicXML (.musicxml or compressed .mxl) or MEI file. */
 export function loadScore(tk: VerovioToolkit, file: ArrayBuffer): LoadedScore {
-  const { mei } = prepare(tk, file)
+  const { mei, timemap } = timed(tk, prepare(tk, file).mei)
   // the written number of each bar, by element id
   const written = new Map<string, string>()
   for (const [tag] of mei.matchAll(/<measure\b[^>]*>/g)) {
     const id = tag.match(/\bxml:id="([^"]+)"/)?.[1]
     if (id) written.set(id, tag.match(/\bn="([^"]+)"/)?.[1] ?? '')
   }
-  const timemap = tk.renderToTimemap({ includeMeasures: true })
   // a repeat played again is a copy named "<id>-rend2"; the page shows the
   // original bar and notes
   const engraved = (id: string) => id.replace(/-rend\d+$/, '')
@@ -271,6 +324,7 @@ export function loadScore(tk: VerovioToolkit, file: ArrayBuffer): LoadedScore {
         label: written.get(id) || String(i + 1),
       }
     })
+  const meters = barMeters(mei)
   const parts = staffParts(mei)
   const onsets = timemap
     .filter((e) => e.on?.length)
@@ -292,7 +346,12 @@ export function loadScore(tk: VerovioToolkit, file: ArrayBuffer): LoadedScore {
     onsets,
     playback: {
       ...namePlayback(
-        buildPlayback(midi, trackParts, measures, quarterBeats(timemap)),
+        buildPlayback(
+          midi,
+          trackParts,
+          measures,
+          scoreBeats(timemap, (id) => meters.get(engraved(id))?.meter),
+        ),
         onsets,
         mei,
       ),

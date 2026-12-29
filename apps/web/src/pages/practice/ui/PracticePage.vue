@@ -497,7 +497,7 @@ const atBar = () => ({ text: `Measure ${bar.value?.label}` })
 interface Readout {
   icon: IconName
   text: string
-  beat?: MarkedBeat
+  beat?: Omit<MarkedBeat, 'clicks'>
   said?: string
 }
 const READOUT: Record<Control, () => Readout> = {

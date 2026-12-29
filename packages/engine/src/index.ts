@@ -3,6 +3,7 @@
 // the platform packages decide where.
 export {
   loadScore,
+  misplaced,
   renderPage,
   renderPages,
   engraver,
@@ -16,7 +17,6 @@ export {
   staffParts,
   scoreKey,
   scoreMeter,
-  meterBeat,
   beatUnits,
   withoutStaves,
   engrave,
@@ -50,7 +50,7 @@ export {
   spreadPages,
   TWO_PAGES_AREA,
 } from './paper'
-export { buildPlayback, quarterBeats, tickClock } from './playback'
+export { buildPlayback, meterBeat, scoreBeats, tickClock } from './playback'
 export { readMidi } from './midi'
 export type { MidiFile, MidiTrack } from './midi'
 export type { VerovioToolkit, TimemapEntry } from './toolkit'

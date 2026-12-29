@@ -3,7 +3,7 @@
 // at the practice tempo (the clicks always keep to the music).
 import { computed } from 'vue'
 import {
-  METRONOME_CHOICES,
+  metronomeChoices,
   metronomeLine,
   type MarkedBeat,
   type Metronome,
@@ -41,7 +41,7 @@ const caption = computed(() =>
     </p>
     <SegmentedControl
       v-model="clicks"
-      :items="METRONOME_CHOICES"
+      :items="metronomeChoices(marked)"
       aria-label="Metronome clicks"
       fill
       class="mt-3"

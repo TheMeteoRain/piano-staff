@@ -8,7 +8,7 @@
 // has MIDI. Bar numbers are the score's own.
 import { computed } from 'nativescript-vue'
 import {
-  METRONOME_CHOICES,
+  metronomeChoices,
   TEMPO_MAX,
   TEMPO_MIN,
   TEMPO_STEP,
@@ -16,6 +16,7 @@ import {
   beatUnitName,
   loopLabel,
   metronomeLine,
+  noHandsLine,
   type Hands,
   type LoopBars,
   type MarkedBeat,
@@ -38,6 +39,7 @@ const props = defineProps<{
   marked?: MarkedBeat
   /** the piece has a right and a left hand */
   hasHands: boolean
+  staves: number
   /** the hands tool offers wait mode */
   waitOffered?: boolean
 }>()
@@ -100,8 +102,7 @@ const wait = computed({
   set: (on: boolean) => props.session.setWait(on),
 })
 const caption = computed(() => {
-  if (!props.hasHands)
-    return 'This score has one staff, so there are no hands to choose'
+  if (!props.hasHands) return noHandsLine(props.staves)
   if (!props.state.wait) return undefined
   const other = props.state.hands === 'rh' ? 'left' : 'right'
   if (props.state.hands === 'both')
@@ -320,7 +321,7 @@ const caption = computed(() => {
     <Label text="Metronome" class="ts-title" />
     <SegmentedControl
       v-model="clicks"
-      :items="METRONOME_CHOICES"
+      :items="metronomeChoices(marked)"
       fill
       class="ts-hands"
     />

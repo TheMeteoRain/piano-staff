@@ -12,6 +12,10 @@ import {
   loopRange,
   markedBeat,
   markedBpm,
+  metronomeChoices,
+  metronomeLine,
+  type MarkedBeat,
+  type Part,
   beatWords,
   practice,
   practiceRecord,
@@ -65,7 +69,7 @@ describe('bars and time', () => {
   })
 
   it("counts the written tempo in the score's beat unit", () => {
-    expect(markedBeat(score, 1200)).toEqual({ bpm: 120, quarters: 1 })
+    expect(markedBeat(score, 1200)).toMatchObject({ bpm: 120, quarters: 1 })
     // a 6/8 stretch counts dotted quarters, then 2/2 counts halves; a unit
     // the app doesn't draw (a whole note) counts quarters
     const units: PlaybackScore = {
@@ -76,13 +80,26 @@ describe('bars and time', () => {
         { timeMs: 6000, quarters: 4 },
       ],
     }
-    expect(markedBeat(units, 1200)).toEqual({ bpm: 80, quarters: 1.5 })
-    expect(markedBeat(units, 4000)).toEqual({ bpm: 60, quarters: 2 })
-    expect(markedBeat(units, 7000)).toEqual({ bpm: 120, quarters: 1 })
+    expect(markedBeat(units, 1200)).toMatchObject({ bpm: 80, quarters: 1.5 })
+    expect(markedBeat(units, 4000)).toMatchObject({ bpm: 60, quarters: 2 })
+    expect(markedBeat(units, 7000)).toMatchObject({ bpm: 120, quarters: 1 })
     expect(markedBpm(units, 1200)).toBe(120)
     expect(beatWords(markedBeat(units, 0)!, 0.95)).toBe(
       '76 dotted quarter notes per minute',
     )
+  })
+
+  it('says how often the metronome clicks, by the beats of the time signature', () => {
+    const half = (marked?: MarkedBeat) =>
+      `${metronomeChoices(marked).at(-1)!.label}: ${metronomeLine('half', 0.5, marked)}`
+    expect(half(markedBeat(score, 0))).toBe('½ beat: 120 clicks a minute')
+    // 6/8: two dotted quarters a bar, three eighths in each
+    const jig = {
+      ...score,
+      beats: score.beats.map((b) => ({ ...b, quarters: 1.5, parts: 3 })),
+    }
+    expect(half(markedBeat(jig, 0))).toBe('⅓ beat: 180 clicks a minute')
+    expect(markedBpm(jig, 0)).toBe(180)
   })
 })
 
@@ -598,7 +615,7 @@ it('plays on past a loop from a playhead set after it', async () => {
 })
 
 describe('wait mode', () => {
-  const note = (timeMs: number, pitch: number, part: 'rh' | 'lh') => ({
+  const note = (timeMs: number, pitch: number, part: Part) => ({
     timeMs,
     durationMs: 400,
     keyMs: 400,
@@ -817,6 +834,26 @@ describe('wait mode', () => {
     expect(waitLabel(['A♭4', 'C5', 'F5'])).toBe(
       'Play A♭4, C5 and F5 together to go on',
     )
+  })
+
+  it('waits for every note of a score without hands, and the app plays none', async () => {
+    const player = fakePlayer()
+    const tune = {
+      ...score,
+      notes: [note(500, 60, 'other'), note(1000, 64, 'other')],
+    }
+    await player.load(tune)
+    const p = practice(player, tune)
+    p.apply()
+    expect(player.muted.has('other')).toBe(false)
+    p.setWait(true)
+    expect(player.muted.has('other')).toBe(true)
+    expect(nextStop(tune.notes, 501, p.state.muted, false)?.pitches).toEqual([
+      64,
+    ])
+    // a singer beside a piano's hands is not the learner's
+    const song = [note(0, 72, 'other'), note(500, 60, 'rh')]
+    expect(nextStop(song, 0, p.state.muted)?.pitches).toEqual([60])
   })
 
   it('names a stop as the score writes it, by MIDI without a name', () => {

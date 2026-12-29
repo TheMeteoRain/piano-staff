@@ -83,17 +83,25 @@ export function loopLabel(score: PlaybackScore, loop: LoopBars): string {
   return from === to ? from : `${from}–${to}`
 }
 
+/** The beat a time is in and the beats a minute there (undefined for a score
+ * without beats). */
+function beatAt(score: PlaybackScore, timeMs: number) {
+  const { beats } = score
+  if (beats.length < 2) return undefined
+  let i = beats.findIndex((b) => b.timeMs > timeMs)
+  if (i < 1) i = i === 0 ? 1 : beats.length - 1
+  const { timeMs: startMs, quarters = 1, parts = 2 } = beats[i - 1]!
+  return { bpm: 60_000 / (beats[i]!.timeMs - startMs), quarters, parts }
+}
+
 /** The written tempo at a time in quarter notes per minute, from the beats
  * around it (undefined for a score without beats). */
 export function markedBpm(
   score: PlaybackScore,
   timeMs: number,
 ): number | undefined {
-  const { beats } = score
-  if (beats.length < 2) return undefined
-  let i = beats.findIndex((b) => b.timeMs > timeMs)
-  if (i < 1) i = i === 0 ? 1 : beats.length - 1
-  return 60_000 / (beats[i]!.timeMs - beats[i - 1]!.timeMs)
+  const beat = beatAt(score, timeMs)
+  return beat && beat.bpm * beat.quarters
 }
 
 /** The name of each beat unit the app draws, by its length in quarters. */
@@ -113,13 +121,17 @@ export function markedBeat(
   score: PlaybackScore,
   timeMs: number,
 ): MarkedBeat | undefined {
-  const quarterBpm = markedBpm(score, timeMs)
-  if (quarterBpm === undefined) return undefined
+  const beat = beatAt(score, timeMs)
+  if (!beat) return undefined
   const region = (score.beatUnits ?? [])
     .filter((u) => u.timeMs <= timeMs)
     .at(-1)
   const quarters = region && UNIT_NAMES[region.quarters] ? region.quarters : 1
-  return { bpm: quarterBpm / quarters, quarters }
+  return {
+    bpm: (beat.bpm * beat.quarters) / quarters,
+    quarters,
+    clicks: { bpm: beat.bpm, parts: beat.parts },
+  }
 }
 
 export interface MarkedBeat {
@@ -127,6 +139,10 @@ export interface MarkedBeat {
   bpm: number
   /** the beat unit's length in quarter notes: 0.5, 0.75, 1, 1.5, 2 or 3 */
   quarters: number
+  /** what the metronome counts, whatever note the tempo is written in: the
+   * time signature's beats a minute, and the parts its smallest clicks divide
+   * one in */
+  clicks: { bpm: number; parts: number }
 }
 
 /** A beat unit in words: "dotted quarter". */
@@ -135,7 +151,7 @@ export const beatUnitName = (quarters: number) =>
 
 /** A marked tempo in words, at a share of it (the practice tempo):
  * "51 dotted quarter notes per minute". */
-export const beatWords = (beat: MarkedBeat, factor = 1) =>
+export const beatWords = (beat: Omit<MarkedBeat, 'clicks'>, factor = 1) =>
   `${Math.round(beat.bpm * factor)} ${beatUnitName(beat.quarters)} notes per minute`
 
 export const clampTempo = (factor: number) =>
@@ -146,7 +162,7 @@ export const clampTempo = (factor: number) =>
 
 /** The lead-in measure played before playing from `atMs`
  * (DESIGN.md, Lead-in measure): one bar of the meter of the measure at
- * `atMs`, in quarter-note beats as the metronome clicks them, at the written
+ * `atMs`, in beats as the metronome clicks them, at the written
  * tempo of that measure. A pickup bar (shorter than the bar after it) counts
  * the bar after it. A score without beats counts four beats at 120 a minute.
  * Times in score milliseconds. */
@@ -180,13 +196,22 @@ export function leadIn(
 }
 
 /** What the metronome can click on, slowest first. */
-export const METRONOME_CHOICES: { value: Metronome; label: string }[] = [
+const METRONOME_CHOICES: { value: Metronome; label: string }[] = [
   { value: 'off', label: 'Off' },
   { value: 'measure', label: 'Measure' },
   { value: 'two', label: '2 beats' },
   { value: 'beat', label: 'Beat' },
   { value: 'half', label: '½ beat' },
 ]
+
+/** The choices as a score names them: a compound metre's beat (6/8) has three
+ * parts, so its smallest clicks are thirds. */
+export const metronomeChoices = (marked?: MarkedBeat) =>
+  METRONOME_CHOICES.map((c) =>
+    c.value === 'half' && marked?.clicks.parts === 3
+      ? { ...c, label: '⅓ beat' }
+      : c,
+  )
 
 /** The line under the metronome's choices: its clicks a minute at the
  * practice tempo. */
@@ -198,10 +223,9 @@ export function metronomeLine(
   if (metronome === 'off') return 'Pick how often it clicks'
   if (metronome === 'measure') return 'Clicks on the first beat of each measure'
   if (!marked) return 'Clicks in time with the music'
-  // a beat is a quarter note, whatever the score counts its tempo in
-  const beats = marked.bpm * marked.quarters * tempo
-  const rate = { two: 0.5, beat: 1, half: 2 }[metronome]
-  return `${Math.round(beats * rate)} clicks a minute`
+  const { bpm, parts } = marked.clicks
+  const rate = { two: 0.5, beat: 1, half: parts }[metronome]
+  return `${Math.round(bpm * tempo * rate)} clicks a minute`
 }
 
 /** What the practice screen shows and the learner has set. */
@@ -283,6 +307,7 @@ export function practice(
   now: () => number = () => performance.now(),
   { waitLeadMs = WAIT_LEAD_MS } = {},
 ) {
+  const hasHands = score.notes.some((n) => n.part !== 'other')
   const bar = () => barAt(score.measures, state.positionMs)
   const lastBar = () => score.measures.length
   // wait mode looks for the next stop from here on
@@ -372,7 +397,7 @@ export function practice(
   }
 
   const upcoming = () => {
-    const stop = nextStop(score.notes, waitFrom, state.muted)
+    const stop = nextStop(score.notes, waitFrom, state.muted, hasHands)
     const range = state.loop && loopRange(score, state.loop)
     return range && stop && stop.timeMs >= range.endMs ? undefined : stop
   }
@@ -383,7 +408,7 @@ export function practice(
     early = undefined
     waitFrom = stop.timeMs + CHORD_MS
     // with no hand muted the player would strike the learner's keys again
-    const skip = state.muted.rh || state.muted.lh ? 0 : SKIP_MS
+    const skip = state.muted.rh || state.muted.lh || !hasHands ? 0 : SKIP_MS
     state.positionMs = stop.timeMs + skip
     player.play(state.positionMs)
   }
@@ -394,6 +419,8 @@ export function practice(
     state.muted = handsMuted(state.hands, state.wait)
     player.setMuted('rh', state.muted.rh)
     player.setMuted('lh', state.muted.lh)
+    // without hands the learner plays every note, so the app leaves them all
+    player.setMuted('other', !hasHands && state.wait)
   }
 
   /** After wait mode's switch or pause changed: a stop no longer waited

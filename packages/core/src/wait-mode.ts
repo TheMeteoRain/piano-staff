@@ -32,6 +32,12 @@ export const handsFaded = (hands: Hands): Muted => ({
   lh: hands === 'rh',
 })
 
+/** Why the Hands tool has nothing to choose in a score of `staves` staves. */
+export const noHandsLine = (staves: number) =>
+  staves > 1
+    ? 'The hands can’t be told apart in this score'
+    : 'This score has one staff, so there are no hands to choose'
+
 // notes starting this close together are one chord
 export const CHORD_MS = 20
 
@@ -42,11 +48,13 @@ export const learnerPlays = (part: Part, muted: Muted) =>
 
 /** The first stop at or after `fromMs`: the earliest note the learner plays,
  * with every key the learner strikes within CHORD_MS of it. `notes` are in
- * time order, as PlaybackScore keeps them. */
+ * time order, as PlaybackScore keeps them. In a score without hands (one
+ * staff, or hands that can't be told apart) the learner plays every note. */
 export function nextStop(
   notes: PlaybackNote[],
   fromMs: number,
   muted: Muted,
+  hasHands = true,
 ): WaitStop | undefined {
   let lo = 0
   let hi = notes.length
@@ -61,7 +69,7 @@ export function nextStop(
   for (let i = lo; i < notes.length; i++) {
     const n = notes[i]!
     if (first !== undefined && n.timeMs >= first + CHORD_MS) break
-    if (!learnerPlays(n.part, muted)) continue
+    if (hasHands && !learnerPlays(n.part, muted)) continue
     first ??= n.timeMs
     if (!pitches.has(n.pitch))
       pitches.set(n.pitch, n.name ?? spell(midiAnswer(n.pitch)))

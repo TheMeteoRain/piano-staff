@@ -31,6 +31,8 @@ import {
   scoreKey,
   scoreMeter,
   meterBeat,
+  misplaced,
+  scoreBeats,
   beatUnits,
   withoutStaves,
   engrave,
@@ -70,6 +72,19 @@ describe('staffParts', () => {
   it('finds the piano grand staff after a singer', () => {
     const mei = `<staffGrp><staffDef n="1"/><staffGrp><grpSym symbol="brace"/><staffDef n="2"/><staffDef n="3"/></staffGrp></staffGrp>`
     expect(staffParts(mei)).toEqual(['other', 'rh', 'lh'])
+  })
+
+  it('finds a piano whose brace stands on the group around its staves', () => {
+    const mei = (staves: string) =>
+      `<staffGrp><staffGrp><grpSym symbol="brace"/><staffGrp><instrDef midi.instrnum="0"/>${staves}</staffGrp></staffGrp></staffGrp>`
+    const two = '<staffDef n="1"/><staffDef n="2"/>'
+    expect(staffParts(mei(two))).toEqual(['rh', 'lh'])
+    // three staves: which hand plays the middle one can't be told
+    expect(staffParts(mei(`${two}<staffDef n="3"/>`))).toEqual([
+      'other',
+      'other',
+      'other',
+    ])
   })
 
   it('marks every staff other when there is no grand staff', () => {
@@ -267,7 +282,83 @@ ${later.map((t, i) => `<measure number="${i + 3}"><attributes>${t}</attributes><
     ])
     // ♩. = 51 plays 76.5 quarters a minute
     const [a, b] = score.playback.beats
-    expect(60_000 / (b!.timeMs - a!.timeMs)).toBeCloseTo(76.5, 0)
+    expect(60_000 / (b!.timeMs - a!.timeMs)).toBeCloseTo(51, 0)
+  })
+
+  it('names a note under an octave line by the key that sounds', () => {
+    const up = `<direction><direction-type><octave-shift type="down" size="8"/></direction-type></direction>`
+    const file = new TextDecoder()
+      .decode(xml(time(3, 4), up))
+      .replace('<octave>4<', '<octave>6<')
+    const score = loadScore(
+      tk,
+      new TextEncoder().encode(file).buffer as ArrayBuffer,
+    )
+    expect(score.playback.notes.map((n) => [n.pitch, n.name])).toEqual([
+      [84, 'C6'],
+      [62, 'D4'],
+    ])
+  })
+
+  /** Beats of bars this many quarters long, at one second a quarter. */
+  const beatsOf = (count: number, unit: number, ...bars: number[]) => {
+    let q = 0
+    const at = [...bars, 0].map((length) => (q += length) - length)
+    const map = at.map((qstamp, i) => ({
+      qstamp,
+      tstamp: qstamp * 1000,
+      ...(i < bars.length && { measureOn: `m${i}` }),
+    }))
+    return scoreBeats(map, () => ({ count, unit }))
+      .map((b) => `${b.downbeat ? '>' : ''}${b.timeMs / 1000}/${b.parts}`)
+      .join(' ')
+  }
+
+  it('counts beats from the start of each bar by its time signature', () => {
+    expect(beatsOf(3, 4, 3, 3)).toBe('>0/2 1/2 2/2 >3/2 4/2 5/2')
+    expect(beatsOf(3, 8, 1.5, 1.5)).toBe('>0/2 0.5/2 1/2 >1.5/2 2/2 2.5/2')
+    expect(beatsOf(6, 8, 3, 3)).toBe('>0/3 1.5/3 >3/3 4.5/3')
+    // a bar too long keeps its bar line: its last beat is cut short
+    expect(beatsOf(4, 4, 4.5, 4)).toBe(
+      '>0/2 1/2 2/2 3/2 4/1 >4.5/2 5.5/2 6.5/2 7.5/2',
+    )
+  })
+
+  it('keeps to the bar lines after an entry out of order', () => {
+    const entry = (qstamp: number, tstamp: number, measureOn?: string) => ({
+      qstamp,
+      tstamp,
+      ...(measureOn && { measureOn }),
+    })
+    const beats = scoreBeats(
+      [
+        entry(0, 0, 'a'),
+        entry(2.01, 1000),
+        entry(2, 1000, 'b'),
+        entry(4, 3000, 'c'),
+        entry(6, 5000),
+      ],
+      () => ({ count: 2, unit: 4 }),
+    )
+    expect(beats.filter((b) => b.downbeat).map((b) => b.timeMs)).toEqual([
+      0, 1000, 3000,
+    ])
+  })
+
+  it('counts a pickup back from its bar line, without an accent', () => {
+    expect(beatsOf(4, 4, 0.5, 4)).toBe('>0.5/2 1.5/2 2.5/2 3.5/2')
+    expect(beatsOf(4, 4, 1.5, 4)).toBe('0.5/2 >1.5/2 2.5/2 3.5/2 4.5/2')
+    // the repeat of a piece with a pickup: the bar before it lacks that beat
+    expect(beatsOf(3, 4, 1, 3, 2, 1, 3)).toBe(
+      '0/2 >1/2 2/2 3/2 >4/2 5/2 6/2 >7/2 8/2 9/2',
+    )
+  })
+
+  it('finds the times a score can’t have', () => {
+    const at = (...times: [q: number, ms: number][]) =>
+      misplaced(times.map(([qstamp, tstamp]) => ({ qstamp, tstamp })))
+    expect(at([0, 0], [1, 500], [2, 1000])).toBe(0)
+    expect(at([-3, 2000], [0, 0], [1, 500])).toBe(2)
   })
 
   it('takes the unit from the time signature without a tempo mark', () => {

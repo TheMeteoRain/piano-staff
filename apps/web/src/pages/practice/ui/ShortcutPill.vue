@@ -7,7 +7,11 @@ import type { MarkedBeat } from '@piano-staff/core'
 import { BeatUnit } from '@/shared/ui/beat-unit'
 import { Icon, type IconName } from '@/shared/ui/icon'
 
-defineProps<{ icon: IconName; text: string; beat?: MarkedBeat }>()
+defineProps<{
+  icon: IconName
+  text: string
+  beat?: Omit<MarkedBeat, 'clicks'>
+}>()
 </script>
 
 <template>

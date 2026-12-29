@@ -313,13 +313,14 @@ watch([awaited, drawn], async () => {
   await nextTick()
   const root = content.value
   if (!root) return
+  const noHands = props.score?.parts.every((p) => p === 'other')
   for (const note of root.querySelectorAll('.awaited'))
     note.classList.remove('awaited')
   for (const id of awaited.value) {
     const note = document.getElementById(id)
     const staff = note?.closest<SVGGElement>('g.staff')?.dataset.n
     const part = staff && props.score?.parts[Number(staff) - 1]
-    if (note && part && learnerPlays(part, state.value.muted))
+    if (note && part && (noHands || learnerPlays(part, state.value.muted)))
       note.classList.add('awaited')
   }
 })

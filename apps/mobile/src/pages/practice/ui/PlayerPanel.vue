@@ -7,7 +7,7 @@
 // the indigo wash.
 import { computed } from 'nativescript-vue'
 import {
-  METRONOME_CHOICES,
+  metronomeChoices,
   loopLabel,
   type LoadedScore,
   type MarkedBeat,
@@ -74,7 +74,8 @@ const tiles = computed(() => {
       id: 'metronome',
       icon: 'metronome',
       label: 'Metronome',
-      value: METRONOME_CHOICES.find((c) => c.value === metronome)!.label,
+      value: metronomeChoices(props.marked).find((c) => c.value === metronome)!
+        .label,
       active: false,
     },
   ] as {

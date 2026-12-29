@@ -4,9 +4,14 @@
 // "You play", the app plays the other hand (or nothing, for Both) and a
 // caption says so. The hand not chosen stays on the page, faded. Where the
 // platform has MIDI, the Wait mode switch sits under a hairline; without a
-// keyboard it stays on but paused. A one-staff piece has no hands to pick.
+// keyboard it stays on but paused. A piece whose hands can't be told apart has none to pick.
 import { computed } from 'vue'
-import type { Hands, Practice, PracticeState } from '@piano-staff/core'
+import {
+  noHandsLine,
+  type Hands,
+  type Practice,
+  type PracticeState,
+} from '@piano-staff/core'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { Button } from '@/shared/ui/button'
 import { Switch } from '@/shared/ui/switch'
@@ -17,6 +22,7 @@ const props = defineProps<{
   waitOffered?: boolean
   /** the piece has a right and a left hand */
   hasHands: boolean
+  staves: number
   /** the bottom sheet's larger type and switch */
   sheet?: boolean
 }>()
@@ -36,8 +42,7 @@ const wait = computed({
   set: (on: boolean) => props.session.setWait(on),
 })
 const caption = computed(() => {
-  if (!props.hasHands)
-    return 'This score has one staff, so there are no hands to choose'
+  if (!props.hasHands) return noHandsLine(props.staves)
   if (!props.state.wait) return undefined
   const other = props.state.hands === 'rh' ? 'left' : 'right'
   if (props.state.hands === 'both')

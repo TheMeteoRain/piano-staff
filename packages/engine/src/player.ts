@@ -55,8 +55,13 @@ function clicksOf(beats: Beat[]) {
     ms: b.timeMs,
   })
   // every other beat, from the first of a measure with an even number of
-  // them; measures of three go on alternating, so the clicks stay steady
-  let k = 0
+  // them; measures of three go on alternating, so the clicks stay steady. A
+  // pickup's beats lead to the first measure's
+  let k =
+    Math.max(
+      0,
+      beats.findIndex((b) => b.downbeat),
+    ) % 2
   const two = beats.filter((b, i) => {
     if (b.downbeat) {
       const next = beats.findIndex((other, j) => j > i && other.downbeat)
@@ -64,10 +69,13 @@ function clicksOf(beats: Beat[]) {
     }
     return k++ % 2 === 0
   })
-  const halves = beats.slice(1).map((b, i) => ({
-    note: 'half',
-    ms: (beats[i]!.timeMs + b.timeMs) / 2,
-  }))
+  const halves = beats.slice(1).flatMap((next, i) => {
+    const { timeMs, parts = 2 } = beats[i]!
+    return Array.from({ length: parts - 1 }, (_, n) => ({
+      note: 'half',
+      ms: timeMs + ((next.timeMs - timeMs) * (n + 1)) / parts,
+    }))
+  })
   return {
     measure: beats.filter((b) => b.downbeat).map(click),
     two: two.map(click),

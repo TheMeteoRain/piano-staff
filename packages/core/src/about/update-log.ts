@@ -3,6 +3,19 @@
 // what they will notice.
 export const UPDATE_LOG: { version: string; changes: string[] }[] = [
   {
+    version: '1.0.0-beta6',
+    changes: [
+      'The metronome counts the beats of the time signature: two in 6/8, three in 3/8. It starts again at every bar line, and a pickup has no accent.',
+      'Wait mode works in every score. Where the hands can’t be told apart, it waits for every note.',
+      'More piano scores have their right and left hand found.',
+      'Wait mode names the right key under an octave line.',
+      'Some long scores that jumped about while playing now play in order.',
+      'Time while the computer sleeps no longer counts as practice.',
+      'A card says when a new version is ready, and you choose when to update.',
+      'Error reports and usage statistics can be turned off in Settings.',
+    ],
+  },
+  {
     version: '1.0.0-beta5',
     changes: [
       'Importing a PDF works on the web again.',

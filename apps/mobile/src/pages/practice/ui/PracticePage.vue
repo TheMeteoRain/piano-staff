@@ -751,6 +751,7 @@ onBeforeUnmount(leave)
           :state="state"
           :draft="draft"
           :marked="marked"
+          :staves="score?.parts.length ?? 1"
           :has-hands="
             !!score?.parts.includes('rh') && score.parts.includes('lh')
           "

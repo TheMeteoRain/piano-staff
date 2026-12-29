@@ -20,6 +20,7 @@ defineProps<{
   marked?: MarkedBeat
   waitOffered?: boolean
   hasHands: boolean
+  staves: number
   sheet?: boolean
 }>()
 const emit = defineEmits<{ draft: [bars: LoopBars]; done: [] }>()
@@ -58,6 +59,7 @@ const emit = defineEmits<{ draft: [bars: LoopBars]; done: [] }>()
     :state="state"
     :wait-offered="waitOffered"
     :has-hands="hasHands"
+    :staves="staves"
     @done="emit('done')"
   />
 </template>

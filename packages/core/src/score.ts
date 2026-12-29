@@ -28,8 +28,13 @@ export interface Measure {
 
 export interface Beat {
   timeMs: number
-  /** first beat of a bar */
+  /** first beat of a bar (a pickup has none) */
   downbeat: boolean
+  /** its length up to the next beat, in quarter notes; 1 unless said */
+  quarters?: number
+  /** how many parts the metronome's smallest clicks divide it in: two
+   * unless said, three in a compound metre (6/8), one where it is cut short */
+  parts?: number
 }
 
 /** The note the score counts its tempo in, from a time on (in playing
@@ -43,7 +48,7 @@ export interface BeatUnit {
 export interface PlaybackScore {
   notes: PlaybackNote[]
   measures: Measure[]
-  /** a beat on every quarter note, for the metronome and the tempo */
+  /** the beats of the time signature, for the metronome and the tempo */
   beats: Beat[]
   /** the beat unit of each stretch of the score; none counts quarters */
   beatUnits?: BeatUnit[]

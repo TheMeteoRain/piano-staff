@@ -9,7 +9,7 @@
 // control a shortcut acts on (`pressed`) shows the press a click would.
 import { computed } from 'vue'
 import {
-  METRONOME_CHOICES,
+  metronomeChoices,
   loopLabel,
   type LoadedScore,
   type LoopBars,
@@ -89,7 +89,8 @@ const tools = computed(() => {
       id: 'metronome' as const,
       icon: 'metronome' as const,
       label: 'Metronome',
-      value: METRONOME_CHOICES.find((c) => c.value === metronome)!.label,
+      value: metronomeChoices(props.marked).find((c) => c.value === metronome)!
+        .label,
       active: false,
     },
   ]
@@ -115,6 +116,7 @@ const panel = computed(() => ({
   marked: props.marked,
   waitOffered: props.waitOffered,
   hasHands: hasHands.value,
+  staves: props.score.parts.length,
 }))
 
 const sound = computed(() => {

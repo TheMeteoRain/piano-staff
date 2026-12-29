@@ -136,32 +136,104 @@ export function buildPlayback(
   return { notes, measures, beats, durationMs }
 }
 
+/** A played bar's time signature: `count` notes of `unit` ("3/8"). */
+export interface Meter {
+  count: number
+  unit: number
+}
+
+/** The beat of a time signature, in quarter notes: the note of its lower
+ * number, or three of them in a compound metre (6/8, 9/8 and 12/8 count
+ * dotted quarters). */
+export function meterBeat(count: number, unit: number): number {
+  return (4 / unit) * (isCompound(count) ? 3 : 1)
+}
+const isCompound = (count: number) => count > 3 && count % 3 === 0
+
+const COMMON: Meter = { count: 4, unit: 4 }
+// quarter notes: tuplets don't add up to the last digit
+const SLACK = 0.01
+
 /**
- * A beat on every quarter note, interpolated between timemap entries (which
- * run in playing order); a beat that starts a bar is a downbeat.
- * shortcut: compound meters (6/8) also click quarters; click the dotted
- * quarter from the meter when the metronome needs it.
+ * The beats of every played bar, counted from its start by its time
+ * signature (`meterOf` its id), with their times interpolated between the
+ * timemap's entries, which run in playing order. A pickup is the end of a
+ * bar: its beats are counted back from the bar line, and none is accented. It
+ * is a short first bar, or one that fills up the short bar before it (a
+ * repeat inside a bar).
  */
-export function quarterBeats(timemap: TimemapEntry[]): Beat[] {
-  if (timemap.length === 0) return []
-  const bars = new Set(timemap.filter((e) => e.measureOn).map((e) => e.qstamp))
-  const beats: Beat[] = []
-  let j = 0
-  for (
-    let q = Math.ceil(timemap[0]!.qstamp);
-    q <= timemap.at(-1)!.qstamp;
-    q++
-  ) {
-    while (j < timemap.length - 2 && timemap[j + 1]!.qstamp <= q) j++
-    const a = timemap[j]!
-    const b = timemap[j + 1] ?? a
-    const span = b.qstamp - a.qstamp
-    const timeMs = span
-      ? a.tstamp + ((q - a.qstamp) / span) * (b.tstamp - a.tstamp)
+export function scoreBeats(
+  timemap: TimemapEntry[],
+  meterOf: (measureId: string) => Meter | undefined,
+): Beat[] {
+  const starts = timemap.flatMap((e, i) => (e.measureOn ? [i] : []))
+  const bars = starts.map((i) => timemap[i]!)
+  const last = timemap.at(-1)
+  if (!last) return []
+  const beats: {
+    q: number
+    bar: number
+    downbeat: boolean
+    unit: number
+    compound: boolean
+  }[] = []
+  // what the bar before lacks, unless it is a pickup itself
+  let missing = Number.POSITIVE_INFINITY
+  bars.forEach((bar, i) => {
+    const { count, unit } = meterOf(bar.measureOn!) ?? COMMON
+    const beat = meterBeat(count, unit)
+    const end = bars[i + 1]?.qstamp ?? last.qstamp
+    const length = end - bar.qstamp
+    const lacks = (4 / unit) * count - length
+    const pickup = lacks > SLACK && length <= missing + SLACK
+    missing = lacks > SLACK && !pickup ? lacks : 0
+    const first = pickup
+      ? end - Math.floor((length + SLACK) / beat) * beat
+      : bar.qstamp
+    for (let k = 0; first + k * beat < end - SLACK; k++)
+      beats.push({
+        q: first + k * beat,
+        bar: i,
+        downbeat: !pickup && k === 0,
+        unit: beat,
+        compound: isCompound(count),
+      })
+  })
+
+  // a time is looked up in its own bar, so that an entry out of order in a
+  // long score can't move the beats after it
+  const msAt = (q: number, bar: number) => {
+    let a = bars[bar]!
+    let b: TimemapEntry | undefined
+    for (
+      let j = starts[bar]!;
+      j <= (starts[bar + 1] ?? timemap.length - 1);
+      j++
+    ) {
+      const e = timemap[j]!
+      if (e.qstamp <= q) {
+        if (e.qstamp > a.qstamp) a = e
+      } else if (!b || e.qstamp < b.qstamp) b = e
+    }
+    return b
+      ? a.tstamp +
+          ((q - a.qstamp) / (b.qstamp - a.qstamp)) * (b.tstamp - a.tstamp)
       : a.tstamp
-    beats.push({ timeMs, downbeat: bars.has(q) })
   }
-  return beats
+  return beats.map(({ q, bar, downbeat, unit, compound }, i) => {
+    const quarters = (beats[i + 1]?.q ?? q + unit) - q
+    // the smallest clicks that fit before the next beat
+    const parts = (quarters / unit) * (compound ? 3 : 2)
+    return {
+      timeMs: msAt(q, bar),
+      downbeat,
+      quarters,
+      parts:
+        Math.abs(parts - Math.round(parts)) < SLACK * 3
+          ? Math.max(1, Math.round(parts))
+          : 1,
+    }
+  })
 }
 
 const attribute = (tag: string, name: string) =>
@@ -184,7 +256,8 @@ const ALTERS: Record<string, [string, number]> = {
 
 /** Each note's key and name as the score writes it ("A♭4"), by element id:
  * from its written accidental, or the one the key signature or an earlier
- * accidental in the bar gives it (`accid.ges`).
+ * accidental in the bar gives it (`accid.ges`). Under an octave line (8va)
+ * the octave is the one that sounds, as that names the key to press.
  * shortcut: double sharps and flats get no name (the MIDI spelling stands
  * in); spell them when a piece needs them. */
 function writtenNotes(
@@ -204,7 +277,7 @@ function writtenNotes(
     if (!id || !step || !oct || !alter || STEPS[step] === undefined) continue
     notes.set(id, {
       pitch: (Number(sounding) + 1) * 12 + STEPS[step] + alter[1],
-      name: spell(`${step.toUpperCase()}${alter[0]}${oct}`),
+      name: spell(`${step.toUpperCase()}${alter[0]}${sounding}`),
     })
   }
   return notes

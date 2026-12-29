@@ -114,6 +114,7 @@ export function practiceSheet(engrave: Promise<Engraver>) {
     for (const note of sheet.querySelectorAll('.awaited'))
       note.classList.remove('awaited')
     const at = marks.waitingMs
+    const noHands = score.parts.every((p) => p === 'other')
     for (const id of at === null
       ? []
       : score.onsets
@@ -122,7 +123,7 @@ export function practiceSheet(engrave: Promise<Engraver>) {
       const note = document.getElementById(id)
       const staff = note?.closest<SVGGElement>('g.staff')?.dataset.n
       const part = staff && score.parts[Number(staff) - 1]
-      if (part && part !== 'other' && !isFaded(part))
+      if (part && (noHands || (part !== 'other' && !isFaded(part))))
         note!.classList.add('awaited')
     }
     overlay.replaceChildren()

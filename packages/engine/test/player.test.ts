@@ -312,6 +312,31 @@ describe('smplrPlayer', () => {
       expect(t - times[i]!).toBeCloseTo(2, 1)
   })
 
+  it('clicks thirds of a beat in 6/8, and leads a pickup to the first measure', async () => {
+    const player = smplrPlayer('/samples', answer)
+    const beats = long.beats.map((b, i) => ({
+      ...b,
+      parts: 3,
+      downbeat: i % 4 === 1,
+    }))
+    await player.load({ ...long, beats })
+    player.setMetronome('half')
+    player.play(0)
+    vi.advanceTimersByTime(2500)
+    const times = [...clicks].sort((a, b) => a - b)
+    expect(times.length).toBeGreaterThan(5)
+    for (const [i, t] of times.slice(1).entries())
+      expect(t - times[i]!).toBeCloseTo(1 / 3, 1)
+    player.stop()
+    clicks.length = 0
+    player.setMetronome('two')
+    const from = Date.now() / 1000
+    player.play(0)
+    vi.advanceTimersByTime(2500)
+    // the first measure starts on beat 2: no click on the pickup before it
+    expect(Math.min(...clicks) - from).toBeGreaterThan(0.9)
+  })
+
   it('keeps six sample requests in flight at a time', async () => {
     const started: string[] = []
     const answers: (() => void)[] = []
