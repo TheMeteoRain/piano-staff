@@ -15,7 +15,7 @@ it('lists all that is known of a piece', () => {
   })
   const record = {
     bar: '3', lastBar: '23', practisedAt: now.toISOString(),
-    loop: { from: 1, to: 2, label: '2–3' }, playedMs: { '2026-12-24': 120_000 },
+    loop: { from: 1, to: 2, label: '2–3' }, playedMs: { '2026-12-24': 120_000, '2026-11-24': 600_000 },
   } as unknown as PracticeRecord
   const full = {
     ...bare,
@@ -27,7 +27,7 @@ it('lists all that is known of a piece', () => {
   expect(rows(pieceFacts(full, { record, collections: ['Exam', 'Songs'], now, read: { words: 'Goethe', durationMs: 154_000 } }))).toEqual({
     Title: 'A', Words: 'Goethe', Duration: '2 min 34 s', Measures: '23', Key: 'F major, D minor', Time: '3/4', Tempo: '80 bpm', Arranger: 'Ann Lee',
     Level: 'Easy', Style: 'Romantic', Stage: 'Backlog', Reached: 'Measure 3 of 23',
-    'Last practised': 'Today, 12:00', 'Time practised': '2 min', 'By day': 'Today 2 min', 'Last loop': 'Measures 2–3',
+    'Last practised': 'Today, 12:00', 'Time practised': '2 min in the last 14 days', 'By day': 'Today 2 min', 'Last loop': 'Measures 2–3',
     Collections: 'Exam, Songs', From: 'Shared', Updated: '3 January 2027', Added: 'Today', 'Saved edits': '2',
   })
 })

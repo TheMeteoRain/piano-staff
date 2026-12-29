@@ -18,6 +18,28 @@ import {
 const startOfDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate())
 
+/** Progress covers the last two weeks, today included; nothing older is
+ * shown as progress. */
+export const PROGRESS_DAYS = 14
+
+/** The first day Progress covers, as "2026-10-10". */
+const progressSince = (now: Date) =>
+  dayKey(
+    new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - (PROGRESS_DAYS - 1),
+    ),
+  )
+
+/** The days a score was played within the days Progress covers, newest first. */
+const recentDays = (record: PracticeRecord, now: Date) =>
+  playedDays(record).filter(({ day }) => day >= progressSince(now))
+
+/** The time a score was played within the days Progress covers. */
+export const recentPlayedMs = (record: PracticeRecord, now = new Date()) =>
+  recentDays(record, now).reduce((sum, { ms }) => sum + ms, 0)
+
 export interface PracticeDay {
   /** midnight of the day, in the device's time zone */
   start: Date
@@ -32,7 +54,7 @@ export interface PracticeDay {
 export function practiceDays(
   results: DrillResult[],
   records: PracticeRecord[] = [],
-  days = 14,
+  days = PROGRESS_DAYS,
   now = new Date(),
 ): PracticeDay[] {
   const today = startOfDay(now)
@@ -79,10 +101,10 @@ export function practiceTimeLabel(ms: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
 }
 
-/** A piece's time by day, newest first: "Today 8 min · Yesterday 1 h 1 min ·
+/** A piece's time by day over the last two weeks, newest first: "Today 8 min · Yesterday 1 h 1 min ·
  * 3 more days". Empty without any. */
 export function playedDaysLabel(record: PracticeRecord, now = new Date(), show = 3): string {
-  const days = playedDays(record)
+  const days = recentDays(record, now)
   const more = days.length - show
   return [
     ...days
@@ -147,15 +169,22 @@ export interface DrillSummary {
   /** the best score, as a whole percentage */
   best: number
   rounds: number
-  /** the items missed most over every round, up to three */
+  /** the items missed most over those rounds, up to three */
   missed: ItemTally[]
 }
 
-/** Every drill played at least once, in the drills' own order; flash card
- * decks leave the scores alone. */
-export function drillSummaries(results: DrillResult[]): DrillSummary[] {
+/** Every drill played in the last two weeks, from the rounds of those days,
+ * in the drills' own order; flash card decks leave the scores alone. */
+export function drillSummaries(
+  results: DrillResult[],
+  now = new Date(),
+): DrillSummary[] {
+  const since = progressSince(now)
+  const recent = scored(results).filter(
+    (r) => dayKey(new Date(r.finishedAt)) >= since,
+  )
   return DRILLS.flatMap((d) => {
-    const rounds = scored(results)
+    const rounds = recent
       .filter((r) => r.drill === d.id)
       .sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))
     const last = rounds[rounds.length - 1]

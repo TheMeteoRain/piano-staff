@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Progress, from real data only: practice time per day over two weeks
-// (drills and pieces), each played drill's latest score with its change,
+// (drills and pieces), and over the same days each played drill's latest score with its change,
 // best and rounds, the items missed most, and the library's pieces with
 // where the learner is in each and the time spent on it (its practice
 // record) or "Not started". Two columns (1.45fr / 1fr) on the full
@@ -17,8 +17,8 @@ import {
   practiceDays,
   practiceTimeLabel,
   playedDaysLabel,
-  playedMsTotal,
   practisedLabel,
+  recentPlayedMs,
   type DrillResult,
   type Piece,
   type PracticeRecord,
@@ -135,12 +135,12 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
                 <span v-else class="text-meta text-ink-2">Not started</span>
                 <span
                   v-if="
-                    records.get(p.id) && playedMsTotal(records.get(p.id)!) > 0
+                    records.get(p.id) && recentPlayedMs(records.get(p.id)!) > 0
                   "
                   class="min-w-18 shrink-0 text-right text-body font-bold text-ink"
                   data-testid="piece-time"
                   >{{
-                    practiceTimeLabel(playedMsTotal(records.get(p.id)!))
+                    practiceTimeLabel(recentPlayedMs(records.get(p.id)!))
                   }}</span
                 >
                 <p
@@ -251,7 +251,7 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
           >
             Missed most
             <span class="text-meta font-medium text-ink-2"
-              >over every round</span
+              >in the last 14 days</span
             >
           </h2>
           <Panel class="mt-3.5 px-4 py-0">

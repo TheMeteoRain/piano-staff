@@ -16,8 +16,8 @@ import {
   practiceDays,
   practiceTimeLabel,
   practisedLabel,
+  recentPlayedMs,
   playedDaysLabel,
-  playedMsTotal,
   type DrillResult,
   type Piece,
   type PracticeRecord,
@@ -72,7 +72,7 @@ const summary = computed(() => {
 const pieceFacts = (p: Piece) => {
   const r = records.value.get(p.id)
   if (!r) return undefined
-  const ms = playedMsTotal(r)
+  const ms = recentPlayedMs(r)
   return {
     bar: `Measure ${r.bar} of ${r.lastBar}`,
     days: playedDaysLabel(r),
@@ -262,7 +262,7 @@ const changeText = (change?: number) =>
           <Label class="section">
             <FormattedString>
               <Span text="Missed most" />
-              <Span text="   over every round" class="section-aside" />
+              <Span text="   in the last 14 days" class="section-aside" />
             </FormattedString>
           </Label>
           <Panel class="progress-list">

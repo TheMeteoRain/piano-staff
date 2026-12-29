@@ -7,8 +7,8 @@ import { maestroName } from './photo-import'
 import { pieceArranger, type ScoreCredits } from './piece-details'
 import { durationLabel } from './drill-result'
 import type { Piece, PieceFacts, PieceSource } from './piece'
-import { playedMsTotal, practisedLabel, type PracticeRecord } from './practice-record'
-import { playedDaysLabel, practiceTimeLabel } from './progress'
+import { practisedLabel, type PracticeRecord } from './practice-record'
+import { playedDaysLabel, practiceTimeLabel, PROGRESS_DAYS, recentPlayedMs } from './progress'
 import { SHARED_SOURCES, type SharedPiece, type SharedVersion } from './shared'
 
 export interface Fact {
@@ -66,7 +66,7 @@ export function pieceFacts(
   const shared =
     typeof piece.source === 'object' && 'shared' in piece.source ? piece.source : undefined
   const added = addedLabel(piece.createdAt, now).replace('Added ', '')
-  const played = record ? playedMsTotal(record) : 0
+  const played = record ? recentPlayedMs(record, now) : 0
   return listed({
     Title: piece.title,
     Composer: piece.composer,
@@ -83,7 +83,7 @@ export function pieceFacts(
     Stage: stageLabel(piece.stage),
     Reached: record && `Measure ${record.bar} of ${record.lastBar}`,
     'Last practised': record && practisedLabel(record.practisedAt, now),
-    'Time practised': played > 0 && practiceTimeLabel(played),
+    'Time practised': played > 0 && `${practiceTimeLabel(played)} in the last ${PROGRESS_DAYS} days`,
     'By day': record && playedDaysLabel(record, now),
     'Last loop': record?.loop && `Measures ${record.loop.label}`,
     Collections: collections.join(', '),

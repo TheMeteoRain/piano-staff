@@ -12,7 +12,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
       'Some long scores that jumped about while playing now play in order.',
       'On iPad, iPhone and Safari the playhead no longer runs ahead of the sound, which showed most with wireless headphones.',
       'If wireless headphones or a TV play the sound late, Calibrate sound in a score’s ⋯ menu or in Settings makes the playhead wait for it: tap along for about 20 seconds.',
-      'Practice time from all your devices adds up, and Progress shows each score’s time day by day.',
+      'Practice time from all your devices adds up, and Progress shows each score’s time day by day. All of it covers the last 14 days.',
       'A score opens with the tempo and hands you last practised it with.',
       'The back button closes an open sheet or window first, then leaves the page.',
       'Scores and drills need far less memory.',

@@ -14,6 +14,7 @@ import {
   streakLabel,
   weekdayLabel,
   practiceRecord,
+  recentPlayedMs,
   type DrillId,
   type PlaybackScore,
   type PracticeRecord,
@@ -103,14 +104,15 @@ it('adds the time pieces were played to each day', () => {
   expect(streakLabel(days)).toBe('1 day')
 })
 
-it('splits a piece’s time by day, over every device', () => {
+it('splits a piece’s time over the last 14 days by day, over every device', () => {
   const record = {
     playedMs: {
       '2026-10-20': 5 * 60_000,
       '2026-10-22 a1': 61 * 60_000,
       '2026-10-23 a1': 3 * 60_000,
       '2026-10-23 b2': 5 * 60_000,
-      '2026-09-01 b2': 60_000,
+      '2026-10-10 b2': 60_000,
+      '2026-10-09 b2': 60_000,
     },
   } as unknown as PracticeRecord
   expect(playedDaysLabel(record, now)).toBe(
@@ -118,6 +120,8 @@ it('splits a piece’s time by day, over every device', () => {
   )
   const days = practiceDays([], [record], 14, now)
   expect(days.slice(-2).map((d) => d.ms / 60_000)).toEqual([61, 8])
+  // the 14th day back counts, the one before it does not
+  expect(recentPlayedMs(record, now)).toBe(75 * 60_000)
   expect(playedDaysLabel({ playedMs: {} } as PracticeRecord, now)).toBe('')
 })
 
@@ -165,11 +169,15 @@ it('names practice time the way the screens show it', () => {
 })
 
 it('sums up each played drill: last, change, best, rounds and misses', () => {
-  const [treble, bass] = drillSummaries([
+  const [treble, bass, ...older] = drillSummaries([
+    // before the last 14 days
+    played('notes-bass', '2026-10-09T09:00:00', 60, [false, false]),
+    played('keys-sharps', '2026-10-09T09:00:00', 60, [true]),
     played('notes-bass', '2026-10-20T09:00:00', 60, [true, true]),
     played('notes-bass', '2026-10-22T09:00:00', 60, [true, false]),
     played('notes-treble', '2026-10-21T09:00:00', 60, [false, false]),
-  ])
+  ], now)
+  expect(older).toEqual([])
   // drills keep their own order, not the order they were played in
   expect(treble!.drill).toBe('notes-treble')
   expect(bass!.drill).toBe('notes-bass')
