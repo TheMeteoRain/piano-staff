@@ -428,7 +428,10 @@ img {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: clamp(56px, 15vw, 220px);
+  /* the room between the devices, and the width they take their shares of */
+  --gap: clamp(56px, 15vw, 220px);
+  --room: calc(min(1180px, 100vw - 34px) - 48px);
+  gap: var(--gap);
   margin: clamp(36px, 5vw, 64px) auto 40px;
   max-width: 1180px;
   padding: 0 24px;
@@ -480,12 +483,13 @@ img {
 .fly:nth-child(3) {
   bottom: 0;
 }
+/* from behind the tablet's right edge to behind the middle of the phone */
 @keyframes fly {
   from {
-    left: 54%;
+    left: calc(50% + var(--room) * 0.2 - var(--gap) / 2 - 60px);
   }
   to {
-    left: 78%;
+    left: calc(50% + var(--room) * 0.3 + var(--gap) / 2 - 22px);
   }
 }
 [data-way='offline'] .ph {
@@ -773,7 +777,7 @@ footer {
 }
 @keyframes fly-in {
   from {
-    left: 2%;
+    left: -30px;
   }
   to {
     left: 54%;
