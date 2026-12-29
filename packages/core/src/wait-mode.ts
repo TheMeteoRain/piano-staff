@@ -1,5 +1,5 @@
 import { midiAnswer, spell } from './drills'
-import type { Part, PlaybackNote } from './score'
+import type { Onset, Part, PlaybackNote } from './score'
 
 /** A stop in wait mode: the keys the learner plays at one moment of the
  * piece (one note or a chord), and those already played. */
@@ -9,6 +9,8 @@ export interface WaitStop {
   /** the keys' names as the score writes them ("A♭4"), low to high */
   names: string[]
   played: number[]
+  /** a rolled chord: its keys may go down and up one after another */
+  rolled?: boolean
 }
 
 type Muted = Record<Exclude<Part, 'other'>, boolean>
@@ -46,9 +48,26 @@ export const CHORD_MS = 20
 export const learnerPlays = (part: Part, muted: Muted) =>
   part !== 'other' && (muted[part] || muted.rh === muted.lh)
 
+/** The notes in the order the learner is asked for them: those of a rolled
+ * chord together, when the chord begins. */
+export const askedTogether = (notes: PlaybackNote[]): PlaybackNote[] =>
+  notes.some((n) => n.chordMs !== undefined)
+    ? notes
+        .map((n) => ({ ...n, timeMs: n.chordMs ?? n.timeMs }))
+        .sort((a, b) => a.timeMs - b.timeMs)
+    : notes
+
+/** The engraved notes, by id, of the stop at `timeMs`. */
+export const notesOfStop = (onsets: Onset[], timeMs: number): string[] =>
+  onsets.flatMap((o) =>
+    o.notes.filter(
+      (id) => Math.abs((o.rolled?.[id] ?? o.timeMs) - timeMs) < CHORD_MS,
+    ),
+  )
+
 /** The first stop at or after `fromMs`: the earliest note the learner plays,
  * with every key the learner strikes within CHORD_MS of it. `notes` are in
- * time order, as PlaybackScore keeps them. In a score without hands (one
+ * time order, as askedTogether gives them. In a score without hands (one
  * staff, or hands that can't be told apart) the learner plays every note. */
 export function nextStop(
   notes: PlaybackNote[],
@@ -66,11 +85,13 @@ export function nextStop(
   let first: number | undefined
   // each key with its written name
   const pitches = new Map<number, string>()
+  let rolled = false
   for (let i = lo; i < notes.length; i++) {
     const n = notes[i]!
     if (first !== undefined && n.timeMs >= first + CHORD_MS) break
     if (hasHands && !learnerPlays(n.part, muted)) continue
     first ??= n.timeMs
+    rolled ||= n.chordMs !== undefined
     if (!pitches.has(n.pitch))
       pitches.set(n.pitch, n.name ?? spell(midiAnswer(n.pitch)))
   }
@@ -82,15 +103,19 @@ export function nextStop(
         pitches: keys,
         names: keys.map((p) => pitches.get(p)!),
         played: [],
+        ...(rolled && { rolled }),
       }
 }
 
 /** What the wait mode pill asks for: "Play C4 to go on", "Play A♭4, C5 and
- * F5 together to go on". */
-export function waitLabel(written: string[]): string {
-  const names = [...written]
-  const last = names.pop()
-  return names.length
-    ? `Play ${names.join(', ')} and ${last} together to go on`
+ * F5 together to go on"; a rolled chord's keys needn't go down together. */
+export function waitLabel({
+  names,
+  rolled,
+}: Pick<WaitStop, 'names' | 'rolled'>): string {
+  const before = [...names]
+  const last = before.pop()
+  return before.length
+    ? `Play ${before.join(', ')} and ${last} ${rolled ? '' : 'together '}to go on`
     : `Play ${last} to go on`
 }

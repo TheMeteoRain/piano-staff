@@ -12,7 +12,7 @@
 // follows again).
 import {
   barAt,
-  CHORD_MS,
+  notesOfStop,
   PAPER_VIEW,
   type LoadedScore,
   type LoopRange,
@@ -117,9 +117,7 @@ export function practiceSheet(engrave: Promise<Engraver>) {
     const noHands = score.parts.every((p) => p === 'other')
     for (const id of at === null
       ? []
-      : score.onsets
-          .filter((o) => Math.abs(o.timeMs - at) < CHORD_MS)
-          .flatMap((o) => o.notes)) {
+      : notesOfStop(score.onsets, at)) {
       const note = document.getElementById(id)
       const staff = note?.closest<SVGGElement>('g.staff')?.dataset.n
       const part = staff && score.parts[Number(staff) - 1]

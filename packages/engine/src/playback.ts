@@ -302,7 +302,47 @@ export function namePlayback(
     const id = onsets[i]?.notes.find(
       (n) => written.get(n)?.pitch === note.pitch,
     )
-    if (id) note.name = written.get(id)!.name
+    if (!id) continue
+    note.name = written.get(id)!.name
+    const chordMs = onsets[i]!.rolled?.[id]
+    if (chordMs !== undefined) note.chordMs = chordMs
   }
   return playback
+}
+
+/** The onsets with the start of each rolled chord (from the score's MEI) on
+ * its notes, which play one after another. */
+export function withRolledChords(onsets: Onset[], mei: string): Onset[] {
+  const chords = new Map<string, string[]>()
+  for (const [, tag, inside] of mei.matchAll(
+    /(<chord\b[^>]*[^/]>)([\s\S]*?)<\/chord>/g,
+  ))
+    chords.set(
+      attribute(tag!, 'xml:id') ?? '',
+      [...inside!.matchAll(/<note\b[^>]*>/g)].map(
+        ([note]) => attribute(note, 'xml:id') ?? '',
+      ),
+    )
+  const rolls = new Map<string, { startMs: number; played: Set<string> }>()
+  for (const [tag] of mei.matchAll(/<arpeg\b[^>]*>/g)) {
+    const roll = { startMs: 0, played: new Set<string>() }
+    for (const ref of attribute(tag, 'plist')?.split(/\s+/) ?? []) {
+      const id = ref.slice(1)
+      for (const note of chords.get(id) ?? [id]) rolls.set(note, roll)
+    }
+  }
+  if (!rolls.size) return onsets
+  return onsets.map((onset) => {
+    const rolled: Record<string, number> = {}
+    for (const id of onset.notes) {
+      const roll = rolls.get(id)
+      if (!roll) continue
+      // a note that comes again begins the chord again (a repeat)
+      if (roll.played.has(id)) roll.played.clear()
+      if (!roll.played.size) roll.startMs = onset.timeMs
+      roll.played.add(id)
+      rolled[id] = roll.startMs
+    }
+    return Object.keys(rolled).length ? { ...onset, rolled } : onset
+  })
 }

@@ -75,7 +75,7 @@ import {
   watchPostEffect,
 } from 'vue'
 import {
-  CHORD_MS,
+  notesOfStop,
   handsFaded,
   learnerPlays,
   loopBetween,
@@ -305,9 +305,7 @@ watch(
 const awaited = computed(() => {
   const stop = state.value.waiting
   if (!stop || !props.score) return []
-  return props.score.onsets
-    .filter((o) => Math.abs(o.timeMs - stop.timeMs) < CHORD_MS)
-    .flatMap((o) => o.notes)
+  return notesOfStop(props.score.onsets, stop.timeMs)
 })
 watch([awaited, drawn], async () => {
   await nextTick()

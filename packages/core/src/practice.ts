@@ -2,6 +2,7 @@ import type { LoopRange, Metronome, Player } from './ports/player'
 import type { Measure, Part, PlaybackScore } from './score'
 import {
   CHORD_MS,
+  askedTogether,
   handsMuted,
   nextStop,
   type Hands,
@@ -313,6 +314,7 @@ export function practice(
   }: { waitLeadMs?: number; soundDelayMs?: () => number } = {},
 ) {
   const hasHands = score.notes.some((n) => n.part !== 'other')
+  const asked = askedTogether(score.notes)
   const bar = () => barAt(score.measures, state.positionMs)
   const lastBar = () => score.measures.length
   // wait mode looks for the next stop from here on
@@ -402,7 +404,7 @@ export function practice(
   }
 
   const upcoming = () => {
-    const stop = nextStop(score.notes, waitFrom, state.muted, hasHands)
+    const stop = nextStop(asked, waitFrom, state.muted, hasHands)
     const range = state.loop && loopRange(score, state.loop)
     return range && stop && stop.timeMs >= range.endMs ? undefined : stop
   }
@@ -599,10 +601,11 @@ export function practice(
     },
     /** A key the learner let go (a MIDI note off). A chord counts only when
      * all its keys are down together: a key let go before the rest are down
-     * no longer counts. */
+     * no longer counts. A rolled chord's keys may go up again, as it can be
+     * too wide to hold. */
     keyUp(pitch: number) {
       for (const stop of [state.waiting, early])
-        if (stop && stop.played.length < stop.pitches.length)
+        if (stop && !stop.rolled && stop.played.length < stop.pitches.length)
           stop.played = stop.played.filter((p) => p !== pitch)
     },
     /** The learner scrolled the music by hand. */

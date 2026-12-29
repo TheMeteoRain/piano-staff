@@ -7,6 +7,7 @@ import {
   keySignatureMei,
   movingNoteMei,
   notesMei,
+  notesOfStop,
   PAPER_VIEW,
   slotsMei,
   staffChartMei,
@@ -200,7 +201,10 @@ describe('metadata', () => {
 
   it('reads an ampersand in a title and a composer', () => {
     const xml = `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>Toccata &amp; Fugue</work-title></work><identification><creator type="composer">A &amp; B</creator></identification><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note></measure></part></score-partwise>`
-    const score = loadScore(tk, new TextEncoder().encode(xml).buffer as ArrayBuffer)
+    const score = loadScore(
+      tk,
+      new TextEncoder().encode(xml).buffer as ArrayBuffer,
+    )
     expect([score.title, score.composer]).toEqual(['Toccata & Fugue', 'A & B'])
   })
 
@@ -226,9 +230,7 @@ describe('metadata', () => {
     expect(
       scoreKey(mei('<keySig xml:id="k" sig="2s" mode="major" />', '')),
     ).toBe('D major')
-    expect(scoreKey(mei('<keySig sig="4f" mode="minor"/>', ''))).toBe(
-      'F minor',
-    )
+    expect(scoreKey(mei('<keySig sig="4f" mode="minor"/>', ''))).toBe('F minor')
     expect(scoreKey(mei('<keySig sig="0"/>', ''))).toBe('C major or A minor')
     expect(scoreKey(mei('<keySig sig="mixed"/>', ''))).toBeUndefined()
     expect(scoreKey('<staffDef n="1"/>')).toBeUndefined()
@@ -242,7 +244,9 @@ describe('metadata', () => {
   it('rejects a file that is not a score', () => {
     expect(() =>
       loadScore(tk, new TextEncoder().encode('not music').buffer),
-    ).toThrowErrorMatchingInlineSnapshot(`[Error: This file is not a score Verovio can read]`)
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: This file is not a score Verovio can read]`,
+    )
   })
 })
 
@@ -408,7 +412,10 @@ describe('thumbnails', () => {
     const svg = staffWindow(
       renderThumbnail(tk, fixture('brahms-op19-2-scheiden-und-meiden.mxl')),
     )
-    const [x, y, , h] = svg.match(/viewBox="([^"]+)"/)![1]!.split(' ').map(Number)
+    const [x, y, , h] = svg
+      .match(/viewBox="([^"]+)"/)![1]!
+      .split(' ')
+      .map(Number)
     // the brace left of the staves is inside
     expect(x).toBeLessThan(0)
     const tops = [
@@ -541,7 +548,10 @@ describe('pages for a view', () => {
 
   it('keeps a printed line whole on a full A4 page, however dense', () => {
     // six bars of sixteenths a line: too wide for A4 at the app's scale
-    const sixteenths = '<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><type>16th</type></note>'.repeat(16)
+    const sixteenths =
+      '<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><type>16th</type></note>'.repeat(
+        16,
+      )
     const bar = (n: number) =>
       `<measure number="${n}">${n === 7 ? '<print new-system="yes"/>' : ''}${n === 1 ? '<attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>' : ''}${sixteenths}</measure>`
     const xml = `<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list><part id="P1">${Array.from({ length: 12 }, (_, i) => bar(i + 1)).join('')}</part></score-partwise>`
@@ -569,15 +579,21 @@ describe('pages for a view', () => {
     loadScore(tk, file)
     // the same size on screen, where a page may be as tall as its lines
     const { width, height: tall, zoom } = PAPER_VIEW
-    const onScreen = () => height(renderPages(tk, 'page', { width, height: tall, zoom })[0]!)
+    const onScreen = () =>
+      height(renderPages(tk, 'page', { width, height: tall, zoom })[0]!)
     expect(onScreen()).toBeGreaterThan(PAPER_VIEW.height)
     // twice: the second time the layout is there already
     for (const pages of [1, 2].map(() => renderPages(tk, 'page', PAPER_VIEW))) {
-      expect(pages.map((p) => p.match(/class="system"/g)!.length)).toEqual([8, 2])
-      for (const page of pages) expect(height(page)).toBeLessThanOrEqual(PAPER_VIEW.height)
+      expect(pages.map((p) => p.match(/class="system"/g)!.length)).toEqual([
+        8, 2,
+      ])
+      for (const page of pages)
+        expect(height(page)).toBeLessThanOrEqual(PAPER_VIEW.height)
     }
     expect(onScreen()).toBeGreaterThan(PAPER_VIEW.height)
-    expect(height(renderFirstPage(tk, file))).toBeLessThanOrEqual(PAPER_VIEW.height)
+    expect(height(renderFirstPage(tk, file))).toBeLessThanOrEqual(
+      PAPER_VIEW.height,
+    )
   })
 
   it('draws four staves in one part as players, a piano as a piano', () => {
@@ -585,11 +601,14 @@ describe('pages for a view', () => {
       `<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>${clefs.length}</staves>${[...clefs].map((c, i) => `<clef number="${i + 1}"><sign>${c}</sign><line>${{ G: 2, C: 3, F: 4 }[c]}</line></clef>`).join('')}</attributes>${[...clefs].map((_, i) => `${i ? '<backup><duration>4</duration></backup>' : ''}<note><rest/><duration>4</duration><voice>${i + 1}</voice><type>whole</type><staff>${i + 1}</staff></note>`).join('')}</measure></part></score-partwise>`
     // a bar line has a path on each staff, and one in each gap it runs through
     const lines = (svg: string) =>
-      svg.match(/class="barLine"[^>]*>([\s\S]*?)<\/g>/)![1]!.match(/<path/g)!.length
+      svg.match(/class="barLine"[^>]*>([\s\S]*?)<\/g>/)![1]!.match(/<path/g)!
+        .length
     const drawn = (clefs: string) => {
       loadScore(tk, new TextEncoder().encode(score(clefs)).buffer)
       const shown = lines(renderPages(tk, 'page', PAPER_VIEW)[0]!)
-      const edited = lines(engrave(tk, score(clefs), PAPER_VIEW, 'full').pages[0]!)
+      const edited = lines(
+        engrave(tk, score(clefs), PAPER_VIEW, 'full').pages[0]!,
+      )
       expect(edited).toBe(shown)
       return shown
     }
@@ -616,7 +635,11 @@ describe('engraver', () => {
     const engraved = () =>
       e
         .pages('page', view)
-        .map((svg) => [...svg.matchAll(/id="([^"]+)" class="(?:measure|note)/g)].map((m) => m[1]))
+        .map((svg) =>
+          [...svg.matchAll(/id="([^"]+)" class="(?:measure|note)/g)].map(
+            (m) => m[1],
+          ),
+        )
     const pages = engraved()
     const at = score.playback.notes[3]!.timeMs + 1
     const sounding = e.notesAt(at)
@@ -633,14 +656,19 @@ describe('engraver', () => {
   it('prints a score for export beside the loaded one, as Print engraves it', async () => {
     const module = await createVerovioModule()
     const e = engraver(new VerovioToolkit(module), new VerovioToolkit(module))
-    const file = fixture('schumann-op48-04-wenn-ich-in-deine-augen-seh.musicxml')
+    const file = fixture(
+      'schumann-op48-04-wenn-ich-in-deine-augen-seh.musicxml',
+    )
     e.load(file)
     const printPages = e.pages('page', PAPER_VIEW)
-    const thumbnail = e.thumbnail(fixture('brahms-op19-2-scheiden-und-meiden.mxl'))
+    const thumbnail = e.thumbnail(
+      fixture('brahms-op19-2-scheiden-und-meiden.mxl'),
+    )
 
     const printed = e.printed(file)
     // the pages Print prints, whatever the sketch toolkit drew before
-    const count = (pages: string[]) => pages.map((p) => (p.match(/class="measure"/g) ?? []).length)
+    const count = (pages: string[]) =>
+      pages.map((p) => (p.match(/class="measure"/g) ?? []).length)
     expect(count(printed.pages)).toEqual(count(printPages))
     expect(new TextDecoder().decode(printed.midi.slice(0, 4))).toBe('MThd')
     expect(printed.mei).toMatch(/^<\?xml[\s\S]*<mei\b/)
@@ -650,14 +678,19 @@ describe('engraver', () => {
       .decode(file)
       .replace(/(<part [^>]*>)([\s\S]*?)(<\/part>)/g, '$1$2$2$2$3')
     const long = new TextEncoder().encode(xml).buffer as ArrayBuffer
-    expect(count([e.firstPage(long)])).toEqual(count(e.printed(long).pages).slice(0, 1))
-    // it plays as long as it does when it is loaded
-    expect(Math.abs(e.duration(file) - loadScore(tk, file).playback.durationMs)).toBeLessThan(50)
-    // thumbnails keep their own options afterwards
-    const geometry = (svg: string) => svg.match(/ (d|viewBox|transform)="[^"]*"/g)
-    expect(geometry(e.thumbnail(fixture('brahms-op19-2-scheiden-und-meiden.mxl')))).toEqual(
-      geometry(thumbnail),
+    expect(count([e.firstPage(long)])).toEqual(
+      count(e.printed(long).pages).slice(0, 1),
     )
+    // it plays as long as it does when it is loaded
+    expect(
+      Math.abs(e.duration(file) - loadScore(tk, file).playback.durationMs),
+    ).toBeLessThan(50)
+    // thumbnails keep their own options afterwards
+    const geometry = (svg: string) =>
+      svg.match(/ (d|viewBox|transform)="[^"]*"/g)
+    expect(
+      geometry(e.thumbnail(fixture('brahms-op19-2-scheiden-und-meiden.mxl'))),
+    ).toEqual(geometry(thumbnail))
   })
 })
 
@@ -782,17 +815,20 @@ ${note('A', -1, 4)}${note('C', 0, 5, '<chord/>')}${note('G', 1, 4)}${note('B', 0
 
 describe('repeats', () => {
   // whole notes C to F, with repeat signs and endings where `bars` says
-  const signs = (bars: string[]) =>
-    new TextEncoder().encode(
+  const signs = (bars: string[]) => {
+    let number = 0
+    return new TextEncoder().encode(
       `<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">${bars
         .map((bar, i) => {
           const ending = bar.match(/\d/)?.[0]
           const left = `${ending ? `<ending number="${ending}" type="start"/>` : ''}${bar.includes('[') ? '<repeat direction="forward"/>' : ''}`
           const right = `${ending ? `<ending number="${ending}" type="stop"/>` : ''}${bar.includes(']') ? '<repeat direction="backward"/>' : ''}`
-          return `<measure number="${i + 1}">${left && `<barline location="left">${left}</barline>`}${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note>${right && `<barline location="right">${right}</barline>`}</measure>`
+          number = bar.includes('N') ? 1 : number + 1
+          return `<measure number="${number}">${left && `<barline location="left">${left}</barline>`}${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note>${/[FD]/.test(bar) ? `<direction><direction-type><words>${bar.includes('F') ? 'Fine' : 'D.C.'}</words></direction-type><sound ${bar.includes('F') ? 'fine' : 'dacapo'}="yes"/></direction>` : ''}${right && `<barline location="right">${right}</barline>`}</measure>`
         })
         .join('')}</part></score-partwise>`,
     ).buffer as ArrayBuffer
+  }
   it.each([
     ['| ] | ]', '1 2 1 2 3 4 3 4'],
     ['| [ ] | ] |', '1 2 3 2 3 4 5 4 5 6'],
@@ -806,6 +842,42 @@ describe('repeats', () => {
   ])('%s goes back to where the repeat before it ended', (bars, order) => {
     const { measures } = loadScore(tk, signs(bars.split(' '))).playback
     expect(measures.map((m) => m.label).join(' ')).toBe(order)
+  })
+
+  // F: Fine, D: da capo
+  it.each([
+    ['| F | D | | |', '1 2 3 4 1 2 5 6 7'],
+    ['[ F] | D | [ | ]', '1 2 1 2 3 4 1 2 5 6 7 8 6 7 8'],
+    ['| F | D | 1] 2 | ]', '1 2 3 4 1 2 5 6 5 7 8 9 8 9'],
+    // nothing after the da capo
+    ['| F | D', '1 2 3 4 1 2'],
+  ])('%s goes on with the music after the Fine', (bars, order) => {
+    const { measures } = loadScore(tk, signs(bars.split(' '))).playback
+    expect(measures.map((m) => m.label).join(' ')).toBe(order)
+  })
+
+  // N: the bar numbers start again
+  it.each([
+    // each movement has its own da capo and repeats
+    ['| | N F | D N | ]', '1 2 3 4 5 6 3 4 7 8 9 7 8 9'],
+    ['| | N F D N F | D', '1 2 3 4 5 3 4 6 7 8 9 6 7'],
+    // without a Fine the movement is played twice
+    ['| | N | D N |', '1 2 3 4 5 3 4 5 6 7'],
+    // the next piece keeps its repeats, the da capo has none
+    ['[ ] D N 1] 2', '1 2 1 2 3 1 2 3 4 5 4 6'],
+    // a trio with bar numbers of its own goes back to the piece before it
+    ['| F N | D', '1 2 3 4 5 1 2'],
+    ['| | N | D', '1 2 3 4 5 1 2 3 4 5'],
+    // nor does a repeat without a start sign leave the movement
+    ['| | N F ] D N', '1 2 3 4 5 3 4 5 6 3 4 7'],
+  ])('%s keeps a da capo in its movement', (bars, order) => {
+    const file = signs(bars.split(' '))
+    const { measures } = loadScore(tk, file).playback
+    const written = [
+      ...tk.getMEI().matchAll(/<measure\b[^>]*xml:id="([^"]+)"/g),
+    ]
+    const ids = written.map(([, id]) => id)
+    expect(measures.map((m) => ids.indexOf(m.id) + 1).join(' ')).toBe(order)
   })
 
   it('plays repeated bars again', () => {
@@ -827,6 +899,30 @@ describe('repeats', () => {
         new RegExp(`id="${bar.id}" class="measure" data-n="${bar.label}"`),
       )
     }
+  })
+})
+
+describe('rolled chords', () => {
+  const chord = (roll: boolean) =>
+    ['C4', 'E4', 'G4', 'C5']
+      .map(
+        (key, i) =>
+          `<note>${i ? '<chord/>' : ''}<pitch><step>${key[0]}</step><octave>${key[1]}</octave></pitch><duration>2</duration><type>half</type>${roll ? '<notations><arpeggiate/></notations>' : ''}</note>`,
+      )
+      .join('')
+  const xml = `<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>${chord(true)}${chord(false)}<barline location="right"><repeat direction="backward"/></barline></measure></part></score-partwise>`
+
+  it('know when they begin, each time they are played', () => {
+    const { playback, onsets } = loadScore(
+      tk,
+      new TextEncoder().encode(xml).buffer as ArrayBuffer,
+    )
+    expect(playback.notes.map((n) => n.chordMs)).toEqual(
+      [0, undefined, 2000, undefined].flatMap((at) => [at, at, at, at]),
+    )
+    expect(playback.notes[1]!.timeMs).toBeGreaterThan(20)
+    expect(notesOfStop(onsets, 0)).toHaveLength(4)
+    expect(notesOfStop(onsets, 1000)).toHaveLength(4)
   })
 })
 
@@ -854,7 +950,9 @@ describe('element ids', () => {
     loadScore(tk, new TextEncoder().encode(xml).buffer as ArrayBuffer)
     const mei = tk.getMEI()
     const written = [
-      ...mei.matchAll(/<(measure|note|rest|mRest|space)\b[^>]*xml:id="([^"]+)"/g),
+      ...mei.matchAll(
+        /<(measure|note|rest|mRest|space)\b[^>]*xml:id="([^"]+)"/g,
+      ),
     ].map((m) => `${m[1]}:${m[2]}`)
     // a direction gets an id of Verovio's own: the editor finds it by its
     // bar, staff and beat
@@ -883,7 +981,10 @@ describe('element ids', () => {
       '</attributes>',
       '</attributes><attributes><staff-details number="2" print-object="no"/></attributes>',
     )
-    const score = loadScore(tk, new TextEncoder().encode(hidden).buffer as ArrayBuffer)
+    const score = loadScore(
+      tk,
+      new TextEncoder().encode(hidden).buffer as ArrayBuffer,
+    )
     expect(score.playback.measures.map((m) => m.id)).toEqual(['bar-1', 'bar-2'])
     expect(score.onsets.flatMap((o) => o.notes)).toContain('note-1')
     const svg = renderPages(tk, 'page', PAPER_VIEW)[0]!
@@ -925,9 +1026,7 @@ describe('sustain pedal', () => {
     expect(length(withPedal, true)).toBeGreaterThan(length(noPedal, true))
     expect(length(withPedal, false)).toBe(length(noPedal, false))
     // how long each key is held stays the written length
-    expect(withPedal.map((n) => n.keyMs)).toEqual(
-      noPedal.map((n) => n.keyMs),
-    )
+    expect(withPedal.map((n) => n.keyMs)).toEqual(noPedal.map((n) => n.keyMs))
     expect(withPedal.every((n) => n.keyMs <= n.durationMs)).toBe(true)
   })
 })

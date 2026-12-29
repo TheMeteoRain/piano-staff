@@ -16,6 +16,7 @@ import {
   metronomeLine,
   type MarkedBeat,
   type Part,
+  type Practice,
   beatWords,
   practice,
   practiceRecord,
@@ -851,10 +852,52 @@ describe('wait mode', () => {
   })
 
   it('names the keys to play, a chord together', () => {
-    expect(waitLabel(['C4'])).toBe('Play C4 to go on')
-    expect(waitLabel(['A♭4', 'C5', 'F5'])).toBe(
-      'Play A♭4, C5 and F5 together to go on',
+    expect(waitLabel({ names: ['C4'] })).toBe('Play C4 to go on')
+    const names = ['A♭4', 'C5', 'F5']
+    expect(waitLabel({ names })).toBe('Play A♭4, C5 and F5 together to go on')
+    expect(waitLabel({ names, rolled: true })).toBe(
+      'Play A♭4, C5 and F5 to go on',
     )
+  })
+
+  it.each([
+    ['together', (p: Practice) => [60, 64, 67].forEach((k) => p.keyDown(k))],
+    // too wide to hold
+    [
+      'one after another',
+      (p: Practice) =>
+        [60, 64, 67].forEach((k) => {
+          p.keyDown(k)
+          p.keyUp(k)
+        }),
+    ],
+  ])('takes a rolled chord played %s as one stop', async (_, play) => {
+    const player = fakePlayer()
+    const rolled = (timeMs: number, pitch: number) => ({
+      ...note(timeMs, pitch, 'rh'),
+      chordMs: 500,
+    })
+    const tune = {
+      ...score,
+      notes: [
+        rolled(500, 60),
+        rolled(530, 64),
+        rolled(560, 67),
+        note(1000, 72, 'rh'),
+      ],
+    }
+    await player.load(tune)
+    const p = practice(player, tune)
+    p.setWait(true)
+    p.play()
+    player.advance(500)
+    p.tick()
+    expect(p.state.waiting).toMatchObject({ timeMs: 500, pitches: [60, 64, 67] })
+    play(p)
+    expect(p.state.waiting).toBeNull()
+    player.advance(500)
+    p.tick()
+    expect(p.state.waiting).toMatchObject({ timeMs: 1000, pitches: [72] })
   })
 
   it('waits for every note of a score without hands, and the app plays none', async () => {

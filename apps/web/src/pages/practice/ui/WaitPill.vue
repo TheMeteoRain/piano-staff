@@ -15,6 +15,6 @@ defineProps<{ stop: WaitStop }>()
   >
     <span class="size-2 shrink-0 rounded-full bg-accent" />
     <span class="font-bold text-ink">Wait mode</span>
-    <span class="truncate text-ink-2">{{ waitLabel(stop.names) }}</span>
+    <span class="truncate text-ink-2">{{ waitLabel(stop) }}</span>
   </p>
 </template>

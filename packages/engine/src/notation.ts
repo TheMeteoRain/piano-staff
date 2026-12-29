@@ -20,6 +20,7 @@ import {
   buildPlayback,
   meterBeat,
   namePlayback,
+  withRolledChords,
   scoreBeats,
   type Meter,
 } from './playback'
@@ -256,9 +257,226 @@ function withRepeatsFromLastEnd(mei: string): string {
   )
 }
 
+/** MEI that plays a file of several movements to its end, each with its own
+ * repeats and da capo. Verovio knows one jump for the whole file: a da capo goes
+ * back to the first bar, no repeat is played after it, and at a Fine the music
+ * ends.
+ * shortcut: a dal segno or coda in a later movement than the first jump is not
+ * played; read their signs here too if learners miss them. */
+function withMovements(read: string): string {
+  const [expansion] = read.match(/<expansion\b[^>]*>/) ?? []
+  if (!expansion) return read
+  const bars = markedBars(read)
+  const mei = withSectionsAt(
+    read,
+    bars.flatMap((bar, i) =>
+      bar.first || bars[i - 1]?.fine || bars[i - 1]?.capo ? [bar.id] : [],
+    ),
+  )
+  let changed = false
+  const moved = mei.replace(
+    /(<expansion\b[^>]*\bplist=")([^"]*)("[^>]*>)/,
+    (whole, head: string, plist: string, tail: string, at: number) => {
+      const parts = playedParts(mei, siblings(mei, at + whole.length))
+      const places = plist
+        .trim()
+        .split(/\s+/)
+        .map((ref) => parts.findIndex(({ id }) => `#${id}` === ref))
+      const straight = playedThrough(parts, 0, parts.length)
+      if (places.includes(-1) || `${places}` === `${straight}`) return whole
+      const starts = parts.flatMap(({ bar }, i) => (bars[bar]?.first ? [i] : []))
+      const end = (from: number) =>
+        starts.find((start) => start > from) ?? parts.length
+      // the movement of the first jump; Verovio plays it right, unless it is a
+      // da capo that stays in its movement
+      const jump = parts.findIndex((part) => barsOf(part, bars).some((b) => b.jump))
+      const from = starts.filter((start) => start <= jump).at(-1) ?? 0
+      const own = starts.length > 1 && !!capoOf(parts, bars, from, end(from))
+      const past = jump < 0 ? parts.length : end(from)
+      const over = places.findIndex((place) => place >= past)
+      const order = own ? [] : places.slice(0, over < 0 ? undefined : over)
+      let next = order.length ? Math.max(...order) + 1 : 0
+      while (next < parts.length) {
+        order.push(...movement(parts, bars, next, end(next)))
+        next = end(next)
+      }
+      changed = `${order}` !== `${places}`
+      const refs = order.map((place) => `#${parts[place]!.id}`)
+      return `${head}${refs.join(' ')}${tail}`
+    },
+  )
+  return changed ? moved : read
+}
+
+interface MarkedBar {
+  id: string
+  /** a movement begins: the bar numbers start again */
+  first: boolean
+  fine: boolean
+  capo: boolean
+  /** any mark that jumps or that a jump goes to */
+  jump: boolean
+  sign: boolean
+}
+
+/** Every bar in written order with the marks that change the order. A song
+ * counts as one movement: Verovio keeps its order. */
+function markedBars(mei: string): MarkedBar[] {
+  const song = /<verse\b/.test(mei)
+  let before = 0
+  return [...mei.matchAll(/(<measure\b[^>]*>)([\s\S]*?)<\/measure>/g)].map(
+    ([, tag, inside], i) => {
+      const n = Number(attribute(tag!, 'n'))
+      const first = !i || (!song && n <= 1 && before > 1)
+      before = n
+      const texts = [...inside!.matchAll(/<dir\b[^>]*>([\s\S]*?)<\/dir>/g)].map(
+        ([, text]) => text!.replace(/<[^>]*>/g, ' '),
+      )
+      const capo = texts.some((t) => /\bD\. ?C\.|\bd[ae] capo\b/i.test(t))
+      const segno = texts.some((t) => /\bD\. ?S\.|\b[dt]?al segno\b/i.test(t))
+      return {
+        id: attribute(tag!, 'xml:id') ?? '',
+        first,
+        fine: !capo && !segno && texts.some((t) => /\bfine\b/i.test(t)),
+        capo: capo && !song,
+        jump: capo || segno,
+        sign: segno || /<repeatMark\b/.test(inside!),
+      }
+    },
+  )
+}
+
+const barsOf = ({ bar, bars }: PlayedPart, all: MarkedBar[]) =>
+  all.slice(bar, bar + bars)
+
+/** The parts a movement's da capo stands in and ends at. One without a Fine in
+ * the file's last movement goes back further: the movement is a trio. */
+function capoOf(
+  parts: PlayedPart[],
+  bars: MarkedBar[],
+  from: number,
+  to: number,
+): { capo: number; fine: number } | undefined {
+  const marked = (is: (bar: MarkedBar) => boolean) =>
+    parts.findIndex(
+      (part, i) => i >= from && i < to && barsOf(part, bars).some(is),
+    )
+  const capo = marked((b) => b.capo)
+  const fine = marked((b) => b.fine)
+  if (capo < 0 || marked((b) => b.sign) >= 0) return
+  if (fine >= 0 && fine < capo) return { capo, fine }
+  return to < parts.length ? { capo, fine: capo } : undefined
+}
+
+/** The parts from `from` to before `to`, a movement, in playing order. */
+function movement(
+  parts: PlayedPart[],
+  bars: MarkedBar[],
+  from: number,
+  to: number,
+): number[] {
+  // music after a Fine is not a movement of its own
+  const jump = bars[parts[from]!.bar]?.first && capoOf(parts, bars, from, to)
+  if (!jump) return playedThrough(parts, from, to)
+  const again = parts
+    .map((_, i) => i)
+    .slice(from, jump.fine + 1)
+    // no repeats this time: the last of its endings
+    .filter((i) => !(parts[i]!.ending && parts[i + 1]?.ending))
+  return [
+    ...playedThrough(parts, from, jump.capo + 1),
+    ...again,
+    ...playedThrough(parts, jump.capo + 1, to),
+  ]
+}
+
+/** MEI with a section beginning at each of these bars, in the order played
+ * too. An ending stays whole. */
+function withSectionsAt(mei: string, bars: string[]): string {
+  if (bars.length < 2) return mei
+  const at = new Set(bars)
+  const ends = new Map<string, string[]>()
+  const open: { id: string; ending: boolean; bars: number }[] = []
+  const cut = mei.replace(
+    /<(\/?)(section|ending|measure)\b[^>]*>/g,
+    (tag, close: string, name: string) => {
+      if (name !== 'measure') {
+        if (close) open.pop()
+        else if (!tag.endsWith('/>'))
+          open.push({
+            id: attribute(tag, 'xml:id') ?? '',
+            ending: name === 'ending',
+            bars: 0,
+          })
+        return tag
+      }
+      const part = open.at(-1)
+      if (close || !part) return tag
+      const inside = part.bars++ > 0 && !part.ending
+      if (!inside || !at.has(attribute(tag, 'xml:id') ?? '')) return tag
+      const more = ends.get(part.id) ?? []
+      const id = `${part.id}-${more.length + 2}`
+      ends.set(part.id, [...more, id])
+      return `</section><section xml:id="${id}">${tag}`
+    },
+  )
+  return cut.replace(
+    /(<expansion\b[^>]*\bplist=")([^"]*)"/g,
+    (_, head: string, plist: string) =>
+      `${head}${plist
+        .trim()
+        .split(/\s+/)
+        .flatMap((ref) => [
+          ref,
+          ...(ends.get(ref.slice(1)) ?? []).map((id) => `#${id}`),
+        ])
+        .join(' ')}"`,
+  )
+}
+
+/** The ids of the sections and endings beside the element that ends at `at`,
+ * after it. */
+function siblings(mei: string, at: number): Set<string> {
+  const ids = new Set<string>()
+  const tags = /<(\/?)(?:section|ending)\b[^>]*>/g
+  tags.lastIndex = at
+  let depth = 0
+  for (let m = tags.exec(mei); m && depth >= 0; m = tags.exec(mei)) {
+    const [tag, close] = m
+    if (close) depth--
+    else if (!tag.endsWith('/>')) {
+      if (!depth) ids.add(attribute(tag, 'xml:id') ?? '')
+      depth++
+    }
+  }
+  return ids
+}
+
+/** The parts from `from` to before `to` as they are played, each repeat once
+ * more with its next ending. */
+function playedThrough(parts: PlayedPart[], from: number, to: number): number[] {
+  const order: number[] = []
+  for (let i = from; i < to; i++) {
+    order.push(i)
+    if (!parts[i]!.end) continue
+    let body = i + 1
+    if (parts[i]!.ending) {
+      // the last ending goes on
+      if (!parts[i + 1]?.ending) continue
+      while (parts[body - 1]?.ending) body--
+    }
+    for (let k = Math.max(from, repeatStart(parts, i)); k < body; k++)
+      order.push(k)
+  }
+  return order
+}
+
 interface PlayedPart {
   id: string
   ending: boolean
+  /** its first bar, counted from the start of the file, and how many it has */
+  bar: number
+  bars: number
   /** it begins with a start repeat */
   start: boolean
   /** it ends with an end repeat */
@@ -269,12 +487,16 @@ interface PlayedPart {
 function playedParts(mei: string, ids: Set<string>): PlayedPart[] {
   const parts: PlayedPart[] = []
   const open: (PlayedPart | undefined)[] = []
+  let bar = -1
   for (const [tag, close, name] of mei.matchAll(
     /<(\/?)(section|ending|measure)\b[^>]*>/g,
   )) {
     if (name === 'measure') {
+      if (close) continue
+      bar++
       const part = open.at(-1)
-      if (!part || close) continue
+      if (!part) continue
+      if (!part.bars++) part.bar = bar
       const right = attribute(tag, 'right')
       part.start ||= attribute(tag, 'left') === 'rptstart'
       part.end = right === 'rptend' || right === 'rptboth'
@@ -282,7 +504,7 @@ function playedParts(mei: string, ids: Set<string>): PlayedPart[] {
     else if (!tag.endsWith('/>')) {
       const id = attribute(tag, 'xml:id') ?? ''
       const part = ids.has(id)
-        ? { id, ending: name === 'ending', start: false, end: false }
+        ? { id, ending: name === 'ending', bar: 0, bars: 0, start: false, end: false }
         : undefined
       if (part) parts.push(part)
       open.push(part ?? open.at(-1))
@@ -346,8 +568,10 @@ function prepare(tk: VerovioToolkit, file: ArrayBuffer) {
   const read = tk.getMEI()
   // SMuFL characters typed in text (a "pp" set in a music text font) are
   // drawn in the music font only when their text is marked as SMuFL
-  const mei = withRepeatsFromLastEnd(
-    withPlayersApart(withoutSoloLabel(withSmuflText(read))),
+  const mei = withMovements(
+    withRepeatsFromLastEnd(
+      withPlayersApart(withoutSoloLabel(withSmuflText(read))),
+    ),
   )
   if (mei !== read) tk.loadData(mei)
   encodedBreaks.set(tk, /<sb\b/.test(mei))
@@ -412,9 +636,12 @@ export function loadScore(tk: VerovioToolkit, file: ArrayBuffer): LoadedScore {
     })
   const meters = barMeters(mei)
   const parts = staffParts(mei)
-  const onsets = timemap
-    .filter((e) => e.on?.length)
-    .map((e) => ({ timeMs: e.tstamp, notes: e.on!.map(engraved) }))
+  const onsets = withRolledChords(
+    timemap
+      .filter((e) => e.on?.length)
+      .map((e) => ({ timeMs: e.tstamp, notes: e.on!.map(engraved) })),
+    mei,
+  )
   const midi = readMidi(midiBytes(tk))
   // MIDI track 0 holds only tempo; tracks 1..n follow the staves
   const trackParts: Part[] = ['other', ...parts]

@@ -12,12 +12,12 @@ defineProps<{ stop: WaitStop }>()
     class="wait-pill"
     accessible="true"
     accessibilityLiveRegion="1"
-    :accessibilityLabel="`Wait mode. ${waitLabel(stop.names)}`"
+    :accessibilityLabel="`Wait mode. ${waitLabel(stop)}`"
     testID="wait-pill"
   >
     <StackLayout class="wait-pill-dot" />
     <Label text="Wait mode" class="wait-pill-name" />
-    <Label :text="waitLabel(stop.names)" class="wait-pill-keys" />
+    <Label :text="waitLabel(stop)" class="wait-pill-keys" />
   </StackLayout>
 </template>
 

@@ -14,6 +14,8 @@ export interface PlaybackNote {
   name?: string
   velocity: number
   part: Part
+  /** of a rolled chord's note: when the chord begins */
+  chordMs?: number
 }
 
 export interface Measure {
@@ -76,6 +78,8 @@ export interface LoadedScore {
 export interface Onset {
   timeMs: number
   notes: string[]
+  /** when the chord begins, by id, for the notes of a rolled chord */
+  rolled?: Record<string, number>
 }
 
 export type Layout = 'page' | 'continuous'
