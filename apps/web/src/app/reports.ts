@@ -3,14 +3,24 @@ import type { Router } from 'vue-router'
 import { reporting } from '@/shared/lib/reporting'
 
 // The reporter (telemetry.ts) is a third of the code the app starts with, so
-// it loads after the first screen. What happens before that waits here.
-type Telemetry = typeof import('./telemetry')
-let loaded: (telemetry: Telemetry) => void
-const telemetry = new Promise<Telemetry>((resolve) => (loaded = resolve))
+// it loads after the first screen, and only while the learner lets it
+// (Settings › App › Help improve Musical Sight). What happens before that waits
+// here.
+let telemetry: typeof import('./telemetry') | undefined
+/** the uses from before the reporter loaded; none are kept while it's off */
+let waiting: Parameters<CountUsage>[] | undefined = []
 
 /** Counts a use, in builds that report. */
-export const countUsage: CountUsage = (name, detail) => {
-  if (reporting) void telemetry.then((t) => t.countUsage(name, detail))
+export const countUsage: CountUsage = (...use) => {
+  if (!reporting) return
+  if (telemetry) telemetry.countUsage(...use)
+  else waiting?.push(use)
+}
+
+/** Forgets the visit's number. */
+export function forgetVisit() {
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith('com.grafana.faro.')) localStorage.removeItem(key)
 }
 
 /** Counts each page of the navigation opened; what opens inside one (a
@@ -56,23 +66,41 @@ export function keepErrors() {
   }
 }
 
-/** Loads the reporter and hands it what waited. */
+/** Loads the reporter and hands it what waited. While the learner doesn't let
+ * it, that is thrown away, and the reporter loads once they do. */
 export async function startReports(
   preferences: Preferences,
   router: Router,
   through: typeof fetch | undefined,
   keptErrors: () => Error[],
 ) {
-  // an idle moment comes before the first screen is drawn, so by the clock
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-  try {
-    const t = await import('./telemetry')
-    const errors = keptErrors()
-    t.report(preferences, through, errors)
-    t.reportSwitches(router)
-    loaded(t)
-  } catch {
-    // no connection, or blocked: the app works without it
-    keptErrors()
+  const allowed = () => preferences.get('sendReports')
+  const load = async () => {
+    try {
+      const loaded = await import('./telemetry')
+      const errors = keptErrors()
+      // turned off while it loaded
+      if (!allowed()) errors.length = waiting!.length = 0
+      loaded.report(preferences, through, errors)
+      loaded.reportSwitches(router)
+      telemetry = loaded
+      for (const use of waiting!.splice(0)) loaded.countUsage(...use)
+    } catch {
+      // no connection, or blocked: the app works without it
+      keptErrors()
+      waiting = undefined
+    }
   }
+  // an idle moment comes before the first screen is drawn, so by the clock
+  if (allowed()) await new Promise((resolve) => setTimeout(resolve, 1000))
+  if (allowed()) return load()
+  keptErrors().length = 0
+  waiting = undefined
+  forgetVisit()
+  const stop = preferences.watch('sendReports', (on) => {
+    if (!on) return
+    stop()
+    waiting = []
+    void load()
+  })
 }

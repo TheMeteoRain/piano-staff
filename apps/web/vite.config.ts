@@ -112,7 +112,10 @@ export default defineConfig(({ mode, command }) => {
         //   html2canvas, purify, index.es (canvg) — jsPDF's optional parts
         //                          for HTML and canvas input, which Export
         //                          never loads
+        //   telemetry-*          — the reporter, loaded only while Help improve
+        //                          Musical Sight is on (app/reports.ts)
         globIgnores: [
+          'assets/telemetry-*.js',
           'reader/**',
           'assets/dev-*',
           'assets/developer-*',

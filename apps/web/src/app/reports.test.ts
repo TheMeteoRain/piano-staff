@@ -12,6 +12,8 @@ vi.mock('./telemetry', () => telemetry)
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.resetModules()
+  vi.clearAllMocks()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
@@ -47,4 +49,42 @@ it('reports the errors and uses from before the reporter loaded', async () => {
   // the reporter keeps the later ones itself
   console.error('later')
   expect(errors).toHaveLength(3)
+})
+
+it('loads the reporter only once Help improve Musical Sight is on', async () => {
+  vi.stubEnv('VITE_FARO_ACTIVE', 'true')
+  vi.stubGlobal('addEventListener', vi.fn())
+  vi.stubGlobal('removeEventListener', vi.fn())
+  const kept: Record<string, unknown> = {
+    'com.grafana.faro.session': 'visit',
+    'preferences.theme': 'dark',
+  }
+  Object.defineProperty(kept, 'removeItem', {
+    value: (key: string) => delete kept[key],
+  })
+  vi.stubGlobal('localStorage', kept)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.useFakeTimers()
+  const loaded = vi.fn(() => telemetry)
+  vi.doMock('./telemetry', loaded)
+  const { countUsage, keepErrors, startReports } = await import('./reports')
+  const errors = keepErrors()
+  console.error(new Error('while it is off'))
+  countUsage('page-opened', 'library')
+  const preferences = memoryPreferences()
+  preferences.set('sendReports', false)
+  const router = createRouter({ history: createMemoryHistory(), routes: [] })
+  // what waits for the reporter, such as sync, goes on at once
+  await startReports(preferences, router, undefined, errors)
+  countUsage('page-opened', 'shared')
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(loaded).not.toHaveBeenCalled()
+  expect(Object.keys(kept)).toEqual(['preferences.theme'])
+
+  preferences.set('sendReports', true)
+  countUsage('page-opened', 'settings')
+  await vi.waitFor(() => expect(telemetry.countUsage).toHaveBeenCalled())
+  expect(loaded).toHaveBeenCalledOnce()
+  expect(telemetry.report.mock.calls[0]![2]).toEqual([])
+  expect(telemetry.countUsage.mock.calls).toEqual([['page-opened', 'settings']])
 })

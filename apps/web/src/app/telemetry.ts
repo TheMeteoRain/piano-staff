@@ -16,6 +16,7 @@ import {
 import { TracingInstrumentation } from '@grafana/faro-web-tracing'
 import type { CountUsage, Preferences } from '@piano-staff/core'
 import type { RouteLocationNormalized, Router } from 'vue-router'
+import { forgetVisit } from './reports'
 
 type Values = Record<string, unknown>
 
@@ -94,8 +95,7 @@ export function reportWhileAllowed(preferences: Preferences, start: () => void) 
   const follow = (allowed: boolean) => {
     if (!allowed) {
       if (started()) faro.pause()
-      for (const key of Object.keys(localStorage))
-        if (key.startsWith('com.grafana.faro.')) localStorage.removeItem(key)
+      forgetVisit()
     } else if (started()) faro.unpause()
     else start()
   }
