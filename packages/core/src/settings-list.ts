@@ -5,10 +5,18 @@
 import type { SearchableSetting } from './settings-search'
 
 export type SettingsCategory =
-  'drills' | 'sound' | 'midi' | 'appearance' | 'app' | 'about' | 'developer'
+  | 'practice'
+  | 'drills'
+  | 'sound'
+  | 'midi'
+  | 'appearance'
+  | 'app'
+  | 'about'
+  | 'developer'
 
 export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
-  { id: 'drills', label: 'Practice & drills' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'drills', label: 'Drills' },
   { id: 'sound', label: 'Sound' },
   { id: 'midi', label: 'MIDI keyboard' },
   { id: 'appearance', label: 'Appearance' },
@@ -19,9 +27,17 @@ export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
 
 export const WHITE_PAPER_LINE =
   'All notation stays black on white, like printed music.'
+export const GET_READY_LINE =
+  'Falling notes: one empty measure with a countdown before playing on.'
 export const MATCH_THEME_LINE = 'Notation takes the dark theme’s colours.'
 
 export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
+  {
+    id: 'get-ready',
+    category: 'practice',
+    label: 'Get ready after a pause',
+    help: GET_READY_LINE,
+  },
   {
     id: 'round-length',
     category: 'drills',
@@ -44,12 +60,6 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     category: 'drills',
     label: 'Note travel time',
     help: 'How long a note takes to reach the answer line. Lower is harder.',
-  },
-  {
-    id: 'get-ready',
-    category: 'drills',
-    label: 'Get ready after a pause',
-    help: 'Falling notes: one empty measure with a countdown before playing on.',
   },
   {
     id: 'wait',

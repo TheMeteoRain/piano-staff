@@ -12,7 +12,6 @@ const roundLength = usePreference('roundLength')
 const weightMisses = usePreference('weightMisses')
 const ownPace = usePreference('ownPace')
 const travel = usePreference('noteTravelSeconds')
-const getReady = usePreference('leadInAfterPause')
 const wait = usePreference('noteWaitSeconds')
 const answerTime = usePreference('noteAnswerSeconds')
 const noteSounds = usePreference('noteSounds')
@@ -44,10 +43,6 @@ const timeless = computed(() => kind === 'notes' && ownPace.value)
         unit="s"
         v-bind="PREFERENCE_RANGES.noteTravelSeconds"
       />
-    </SettingsRow>
-    <!-- for falling notes in a score, not a drill -->
-    <SettingsRow v-if="!kind" id="get-ready">
-      <Switch v-model="getReady" aria-label="Get ready after a pause" />
     </SettingsRow>
     <SettingsRow id="wait" :dim="ownPace">
       <SettingNumber

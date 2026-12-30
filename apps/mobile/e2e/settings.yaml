@@ -25,8 +25,11 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'Akash Singh'
 
 - tapOn: 'Settings'
-- assertVisible: 'Practice & drills'
+- assertVisible: 'Practice'
+- assertVisible: 'Drills'
 
+# falling notes count a measure in after every pause
+- tapOn: 'Get ready after a pause'
 - tapOn: 'Ask my misses more often'
 
 # rounds and the note drills' speeds
@@ -39,8 +42,6 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Wait between notes, 1 second'
 - tapOn: '0 s'
 - assertVisible: 'Wait between notes, 0 seconds'
-# falling notes count a measure in after every pause
-- tapOn: 'Get ready after a pause'
 - scrollUntilVisible:
     element: 'Check the connection'
 

@@ -18,6 +18,7 @@ import {
 } from '@nativescript/core'
 import { computed, ref, watch } from 'nativescript-vue'
 import {
+  GET_READY_LINE,
   deleteAllData,
   deleteAllLine,
   libraryStorageLabel,
@@ -366,7 +367,6 @@ const DRILL_ROWS = [
   'weight-misses',
   'own-pace',
   'travel',
-  'get-ready',
   'wait',
   'answer-time',
   'note-sounds',
@@ -447,8 +447,27 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
             @action="query = ''"
           />
           <template v-else>
+            <template v-if="shows('practice')">
+              <Label text="Practice" class="group-title" />
+              <StackLayout class="group">
+                <SettingsRow v-if="row('get-ready')" :row="row('get-ready')!">
+                  <Switch
+                    v-model="getReady"
+                    accessibilityLabel="Get ready after a pause"
+                    testID="get-ready"
+                  />
+                </SettingsRow>
+              </StackLayout>
+              <Label
+                v-if="!searching"
+                :text="GET_READY_LINE"
+                textWrap="true"
+                class="group-note"
+              />
+            </template>
+
             <template v-if="shows('drills')">
-              <Label text="Practice & drills" class="group-title" />
+              <Label text="Drills" class="group-title" />
               <StackLayout class="group">
                 <template v-for="(id, i) in shown(DRILL_ROWS)" :key="id">
                   <SettingsRow
@@ -480,17 +499,6 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                       v-model="ownPace"
                       accessibilityLabel="Answer at your own pace"
                       testID="own-pace"
-                    />
-                  </SettingsRow>
-                  <SettingsRow
-                    v-else-if="id === 'get-ready'"
-                    :row="row(id)!"
-                    :divider="i > 0"
-                  >
-                    <Switch
-                      v-model="getReady"
-                      accessibilityLabel="Get ready after a pause"
-                      testID="get-ready"
                     />
                   </SettingsRow>
                   <SettingsRow

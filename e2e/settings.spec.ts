@@ -282,7 +282,8 @@ test('App and About: scores kept, settings reset, the version', async ({
 })
 
 const CATEGORY_NAMES = [
-  'Practice & drills',
+  'Practice',
+  'Drills',
   'Sound',
   'MIDI keyboard',
   'Appearance',
@@ -292,7 +293,7 @@ const CATEGORY_NAMES = [
   'Developer',
 ]
 // App holds two groups
-const GROUP_NAMES = [...CATEGORY_NAMES.slice(0, 5), 'About', 'A note from the developer', 'Developer']
+const GROUP_NAMES = [...CATEGORY_NAMES.slice(0, 6), 'About', 'A note from the developer', 'Developer']
 const categories = (page: Page) =>
   page.getByRole('navigation', { name: 'Settings categories' })
 const groups = (page: Page) =>
@@ -329,10 +330,10 @@ test('search finds settings across categories, narrows to one, and clearing retu
     'aria-current',
     'true',
   )
-  await expect(groups(page)).toHaveText(['Practice & drills', 'MIDI keyboard'])
+  await expect(groups(page)).toHaveText(['Drills', 'MIDI keyboard'])
   await expect(page.getByText('6 results in 2 categories')).toBeVisible()
   await expect(
-    nav.getByRole('button', { name: /^Practice & drills/ }),
+    nav.getByRole('button', { name: /^Drills/ }),
   ).toHaveText(/5$/)
   await expect(nav.getByRole('button', { name: /^Appearance/ })).toBeDisabled()
   // the first match sits on the wash
@@ -456,7 +457,7 @@ test('Get ready after a pause is off at first, found by search, kept and reset',
   const getReady = page.getByRole('switch', { name: 'Get ready after a pause' })
   await expect(getReady).not.toBeChecked()
   await search(page).fill('countdown')
-  await expect(groups(page)).toHaveText(['Practice & drills'])
+  await expect(groups(page)).toHaveText(['Practice'])
   await getReady.click()
   await page.reload()
   await expect(getReady).toBeChecked()
@@ -480,7 +481,7 @@ test('the address names the picked category, and opens on it', async ({
 
   // a search looks everywhere and leaves the address alone
   await search(page).fill('sound')
-  await expect(groups(page)).toContainText(['Practice & drills', 'About'])
+  await expect(groups(page)).toContainText(['Drills', 'About'])
   await expect(page).toHaveURL(/\/settings#appearance$/)
   await search(page).fill('')
   await expect(groups(page)).toHaveText(['Appearance'])
@@ -489,7 +490,7 @@ test('the address names the picked category, and opens on it', async ({
   await categories(page).getByRole('button', { name: 'All' }).click()
   await expect(page).toHaveURL(/\/settings$/)
   await page.goto('/settings#nothing')
-  await expect(groups(page).first()).toHaveText('Practice & drills')
+  await expect(groups(page).first()).toHaveText('Practice')
 })
 
 const licencesRow = (page: Page) =>

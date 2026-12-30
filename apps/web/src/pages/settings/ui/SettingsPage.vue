@@ -3,7 +3,7 @@
 // how fast the note drills go, note sounds, calibrating the sound, the MIDI keyboard, appearance,
 // the app on this device and what version it is. Every change is saved
 // through the Preferences port as it is made. A category control picks
-// what the column shows (All, or one of six categories, plus Developer in
+// what the column shows (All, or one of seven categories, plus Developer in
 // DEVELOPMENT_TOOLS builds, which opens the developer pages): a 200px index
 // beside the content on the full sidebar, a row of chips under the search
 // narrower. One search looks through every setting's label, help line and
@@ -23,6 +23,7 @@ import {
 } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
+  GET_READY_LINE,
   searchSettings,
   updateLine,
 } from '@piano-staff/core'
@@ -40,6 +41,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { SearchField } from '@/shared/ui/search-field'
 import { SettingsRow, settingsView } from '@/shared/ui/settings-row'
+import { Switch } from '@/shared/ui/switch'
 import {
   CATEGORIES,
   MATCH_THEME_LINE,
@@ -56,6 +58,7 @@ import SoundSettings from './SoundSettings.vue'
 
 const onPhone = useOnPhone()
 const barNumbers = usePreference('barNumbers')
+const getReady = usePreference('leadInAfterPause')
 const theme = usePreference('theme')
 const whitePaper = usePreference('whitePaper')
 
@@ -386,7 +389,17 @@ const paper = computed({
           </template>
         </EmptyState>
         <div v-else class="flex flex-col gap-[26px] @rail/shell:gap-7">
-          <SettingsGroup id="drills" title="Practice & drills">
+          <SettingsGroup
+            id="practice"
+            title="Practice"
+            :phone-note="GET_READY_LINE"
+          >
+            <SettingsRow id="get-ready">
+              <Switch v-model="getReady" aria-label="Get ready after a pause" />
+            </SettingsRow>
+          </SettingsGroup>
+
+          <SettingsGroup id="drills" title="Drills">
             <DrillRows />
           </SettingsGroup>
 

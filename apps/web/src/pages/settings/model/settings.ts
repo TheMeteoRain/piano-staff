@@ -14,6 +14,7 @@ import type { IconName } from '@/shared/ui/icon'
 export type CategoryId = SettingsCategory
 
 const ICONS: Record<CategoryId, IconName> = {
+  practice: 'music',
   drills: 'target',
   sound: 'volume-2',
   midi: 'keyboard-music',
