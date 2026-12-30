@@ -28,6 +28,7 @@ export const UPDATE_LOG: { version: string; changes: string[] }[] = [
       'You stay signed in until you sign out.',
       'Time while the computer sleeps no longer counts as practice.',
       'A card says when a new version is ready, and you choose when to update.',
+      'With Countdown after a pause on, falling notes go on from the start of the measure you paused in. You find it in Settings › Practice.',
       'Error reports and usage statistics can be turned off in Settings.',
     ],
   },

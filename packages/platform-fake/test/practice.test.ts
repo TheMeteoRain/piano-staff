@@ -464,7 +464,7 @@ describe('lead-in measure', () => {
     expect(leadIn(score, 3400)).toEqual(leadIn(score))
   })
 
-  it('comes before every Play from a pause with Countdown after a pause on', async () => {
+  it('comes before every Play with Countdown after a pause on, from the start of its measure', async () => {
     const { player, p, wait } = await leading()
     p.setLeadIn(true, true)
     p.seekBar(4)
@@ -472,29 +472,31 @@ describe('lead-in measure', () => {
     p.play()
     expect(p.state.leadInMs).toBe(1000)
     expect(player.playing()).toBe(false)
-    expect(p.state.positionMs).toBe(3400)
+    expect(p.state.positionMs).toBe(3000)
     wait(1000)
     expect(p.state.leadInMs).toBe(0)
-    expect(player.position()).toBe(3400)
+    expect(player.position()).toBe(3000)
     expect(player.playing()).toBe(true)
     player.advance(300)
     p.tick()
     p.pause()
     p.play()
     expect(p.state.leadInMs).toBe(1000)
-    expect(p.state.positionMs).toBe(3700)
+    expect(p.state.positionMs).toBe(3000)
     wait(1000)
     // a loop wrap plays on at once
     p.setLoop({ from: 4, to: 5 })
-    player.advance(1500)
+    player.advance(2200)
     p.tick()
     expect(p.state.positionMs).toBeLessThan(4000)
     expect(p.state.leadInMs).toBe(0)
-    // in the sheet view (lead-in off) a Play never waits
+    // in the sheet view (lead-in off) a Play never waits, nor goes back
     p.pause()
+    const { positionMs } = p.state
     p.setLeadIn(false, true)
     p.play()
     expect(p.state.leadInMs).toBe(0)
+    expect(p.state.positionMs).toBe(positionMs)
   })
 
   it('ends when the playhead moves', async () => {

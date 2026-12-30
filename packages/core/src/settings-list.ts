@@ -28,7 +28,7 @@ export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
 export const WHITE_PAPER_LINE =
   'In dark mode, notation stays black on white, like printed music.'
 const COUNTDOWN_LINE =
-  'Falling notes: one empty measure before the music goes on.'
+  'Falling notes: an empty measure, then on from the start of the measure you paused in.'
 const LOOP_LINE = 'Loops: time to get ready before each round.'
 /** Practice's help lines in one, under its group on phone. */
 export const PRACTICE_NOTE = `${COUNTDOWN_LINE} ${LOOP_LINE}`

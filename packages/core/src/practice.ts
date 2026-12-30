@@ -294,8 +294,8 @@ const SKIP_MS = 3
  * The state object is changed in place, so a view can pass a reactive one;
  * call tick() every frame to follow the player's clock. With the lead-in on
  * (the falling view), playback that starts at the piece's very start (and,
- * with the lead-in after a pause on, every Play) plays the lead-in measure
- * first, timed on `now` (real milliseconds) while the player counts it in;
+ * with the lead-in after a pause on, every Play, which then goes on from the
+ * start of the measure the playhead is in) plays the lead-in measure first, timed on `now` (real milliseconds) while the player counts it in;
  * the position holds meanwhile. With the loop's lead-in on, in either view,
  * every round of a loop starts with it too, and a pause during it or a restart
  * holds there: `leadInMs` stays while paused, and Play goes on from it. `waitLeadMs` is how long (real time) before
@@ -365,8 +365,10 @@ export function practice(
 
   /** Plays from the position; after the lead-in when `play` allows it and
    * the position is a loop round's start or, with the lead-in on, the very
-   * start or anywhere after a pause. */
+   * start or, after a pause, the start of the measure it is in. */
   function start(play: boolean) {
+    // counted in, the learner comes in on a measure's first beat
+    if (play && leadInOn && leadInAfterPause) state.positionMs = bar().startMs
     waitFrom = state.positionMs
     state.playing = true
     state.follow = true
