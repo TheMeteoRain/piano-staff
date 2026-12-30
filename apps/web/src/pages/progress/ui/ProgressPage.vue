@@ -36,15 +36,21 @@ const router = useRouter()
 const results = ref<DrillResult[]>([])
 const pieces = ref<Piece[]>([])
 const records = ref(new Map<string, PracticeRecord>())
+// drawn once read: an empty page would grow and push itself down
+const loaded = ref(false)
 
 async function read() {
-  const [list, practised] = await Promise.all([
-    scores.list(),
-    practice.list(),
-    drillResults.list().then((r) => (results.value = r)),
-  ])
-  records.value = new Map(practised.map((r) => [r.pieceId, r]))
-  pieces.value = list
+  try {
+    const [list, practised] = await Promise.all([
+      scores.list(),
+      practice.list(),
+      drillResults.list().then((r) => (results.value = r)),
+    ])
+    records.value = new Map(practised.map((r) => [r.pieceId, r]))
+    pieces.value = list
+  } finally {
+    loaded.value = true
+  }
 }
 watch(libraryChanges, read, { immediate: true })
 
@@ -74,9 +80,10 @@ const missed = computed(() => drills.value.filter((d) => d.missed.length))
       <h1 class="text-display">Progress</h1>
       <ProfileButton />
     </div>
-    <p class="mt-2 text-body text-ink-2">{{ summary }}</p>
+    <p v-if="loaded" class="mt-2 text-body text-ink-2">{{ summary }}</p>
 
     <div
+      v-if="loaded"
       class="mt-6 flex flex-col gap-7 @sidebar/shell:mt-[21px] @sidebar/shell:grid @sidebar/shell:grid-cols-[1.45fr_1fr] @sidebar/shell:items-start @sidebar/shell:gap-x-[26px]"
     >
       <div class="flex min-w-0 flex-col gap-7">

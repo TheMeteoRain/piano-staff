@@ -93,6 +93,8 @@ const stats = computed(() => {
   ]
 })
 
+// what is below the first steps waits for them, or they would push it down
+const stepsRead = ref(false)
 const accountSection = ref<InstanceType<typeof AccountSection>>()
 const editing = ref(false)
 const draft = ref('')
@@ -170,11 +172,11 @@ function save() {
       </Panel>
     </section>
 
-    <FirstSteps @sign-in="accountSection?.signIn()" />
+    <FirstSteps @sign-in="accountSection?.signIn()" @read="stepsRead = true" />
 
-    <AccountSection v-if="account" ref="accountSection" :account="account" :user="user" />
+    <AccountSection v-if="account && stepsRead" ref="accountSection" :account="account" :user="user" />
 
-    <section class="mt-[26px]">
+    <section v-if="stepsRead" class="mt-[26px]">
       <Panel class="divide-y divide-hair px-0 py-0">
         <div
           v-if="installable || installed"

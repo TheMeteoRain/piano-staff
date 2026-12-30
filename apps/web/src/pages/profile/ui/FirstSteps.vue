@@ -21,7 +21,7 @@ import { Icon, type IconName } from '@/shared/ui/icon'
 import { Panel } from '@/shared/ui/panel'
 
 // signing in is done on Profile itself
-const emit = defineEmits<{ signIn: [] }>()
+const emit = defineEmits<{ signIn: []; read: [] }>()
 
 const { account, midi, scores, practice, drillResults, collections, preferences } =
   useAdapters()
@@ -52,7 +52,7 @@ async function read() {
   groups.value = firstSteps(kept.value, firstStepsDone(preferences))
 }
 onMounted(async () => {
-  await read()
+  await read().finally(() => emit('read'))
   await show()
 })
 // the group a message named (?steps=collections), brought into view, else
