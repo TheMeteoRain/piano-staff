@@ -18,7 +18,7 @@ import {
 } from '@nativescript/core'
 import { computed, ref, watch } from 'nativescript-vue'
 import {
-  COUNTDOWN_LINE,
+  PRACTICE_NOTE,
   deleteAllData,
   deleteAllLine,
   libraryStorageLabel,
@@ -59,6 +59,7 @@ const roundLength = usePreference('roundLength')
 const weightMisses = usePreference('weightMisses')
 const ownPace = usePreference('ownPace')
 const getReady = usePreference('leadInAfterPause')
+const loopLeadIn = usePreference('loopLeadIn')
 const noteSounds = usePreference('noteSounds')
 const theme = usePreference('theme')
 const whitePaper = usePreference('whitePaper')
@@ -72,6 +73,7 @@ const speeds = {
 
 // the rows the phone has: no installing and no service worker
 const PHONE_ROWS = new Set([
+  'empty-measure-first',
   'round-length',
   'ask-my-misses-more-often',
   'answer-at-your-own-pace',
@@ -457,10 +459,20 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     testID="countdown-after-a-pause"
                   />
                 </SettingsRow>
+                <SettingsRow
+                  v-if="row('empty-measure-first')"
+                  :row="row('empty-measure-first')!"
+                  :divider="!!row('countdown-after-a-pause')"
+                >
+                  <Switch
+                    v-model="loopLeadIn"
+                    accessibilityLabel="Empty measure first"
+                  />
+                </SettingsRow>
               </StackLayout>
               <Label
                 v-if="!searching"
-                :text="COUNTDOWN_LINE"
+                :text="PRACTICE_NOTE"
                 textWrap="true"
                 class="group-note"
               />

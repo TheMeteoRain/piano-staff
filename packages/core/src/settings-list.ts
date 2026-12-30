@@ -27,8 +27,11 @@ export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
 
 export const WHITE_PAPER_LINE =
   'In dark mode, notation stays black on white, like printed music.'
-export const COUNTDOWN_LINE =
+const COUNTDOWN_LINE =
   'Falling notes: one empty measure before the music goes on.'
+const LOOP_LINE = 'Loops: time to get ready before each round.'
+/** Practice's help lines in one, under its group on phone. */
+export const PRACTICE_NOTE = `${COUNTDOWN_LINE} ${LOOP_LINE}`
 export const MATCH_THEME_LINE =
   'In dark mode, notation takes the dark theme’s colours.'
 
@@ -39,6 +42,14 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     label: 'Countdown after a pause',
     help: COUNTDOWN_LINE,
     keywords: ['get ready', 'count in'],
+  },
+  {
+    // the Loop tool has it too
+    id: 'empty-measure-first',
+    category: 'practice',
+    label: 'Empty measure first',
+    help: LOOP_LINE,
+    keywords: ['loop', 'repeat'],
   },
   {
     id: 'round-length',

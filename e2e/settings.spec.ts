@@ -450,23 +450,27 @@ test('search finds Measure numbers by bar', async ({ page }) => {
   await expect(groups(page)).toHaveText(['Appearance'])
 })
 
-test('Countdown after a pause is off at first, found by search, kept and reset', async ({
-  page,
-}) => {
-  await page.goto('/settings')
-  const getReady = page.getByRole('switch', { name: 'Countdown after a pause' })
-  await expect(getReady).not.toBeChecked()
-  await search(page).fill('countdown')
-  await expect(groups(page)).toHaveText(['Practice'])
-  await getReady.click()
-  await page.reload()
-  await expect(getReady).toBeChecked()
+for (const [name, word] of [
+  ['Countdown after a pause', 'countdown'],
+  ['Empty measure first', 'loop'],
+] as const)
+  test(`${name} is off at first, found by search, kept and reset`, async ({
+    page,
+  }) => {
+    await page.goto('/settings')
+    const setting = page.getByRole('switch', { name })
+    await expect(setting).not.toBeChecked()
+    await search(page).fill(word)
+    await expect(groups(page)).toHaveText(['Practice'])
+    await setting.click()
+    await page.reload()
+    await expect(setting).toBeChecked()
 
-  const app = page.getByRole('region', { name: 'App' })
-  await app.getByRole('button', { name: 'Reset…' }).click()
-  await page.getByRole('button', { name: 'Reset settings' }).click()
-  await expect(getReady).not.toBeChecked()
-})
+    const app = page.getByRole('region', { name: 'App' })
+    await app.getByRole('button', { name: 'Reset…' }).click()
+    await page.getByRole('button', { name: 'Reset settings' }).click()
+    await expect(setting).not.toBeChecked()
+  })
 
 test('the address names the picked category, and opens on it', async ({
   page,

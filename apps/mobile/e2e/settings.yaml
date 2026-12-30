@@ -30,6 +30,7 @@ appId: fi.akash.piano.mobile
 
 # falling notes count a measure in after every pause
 - tapOn: 'Countdown after a pause'
+- assertVisible: 'Empty measure first'
 - tapOn: 'Ask my misses more often'
 
 # rounds and the note drills' speeds

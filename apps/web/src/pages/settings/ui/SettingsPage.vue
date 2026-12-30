@@ -23,7 +23,7 @@ import {
 } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
-  COUNTDOWN_LINE,
+  PRACTICE_NOTE,
   searchSettings,
   updateLine,
 } from '@piano-staff/core'
@@ -59,6 +59,7 @@ import SoundSettings from './SoundSettings.vue'
 const onPhone = useOnPhone()
 const barNumbers = usePreference('barNumbers')
 const getReady = usePreference('leadInAfterPause')
+const loopLeadIn = usePreference('loopLeadIn')
 const theme = usePreference('theme')
 const whitePaper = usePreference('whitePaper')
 
@@ -399,10 +400,13 @@ const paper = computed({
           <SettingsGroup
             id="practice"
             title="Practice"
-            :phone-note="COUNTDOWN_LINE"
+            :phone-note="PRACTICE_NOTE"
           >
             <SettingsRow id="countdown-after-a-pause">
               <Switch v-model="getReady" aria-label="Countdown after a pause" />
+            </SettingsRow>
+            <SettingsRow id="empty-measure-first">
+              <Switch v-model="loopLeadIn" aria-label="Empty measure first" />
             </SettingsRow>
           </SettingsGroup>
 
