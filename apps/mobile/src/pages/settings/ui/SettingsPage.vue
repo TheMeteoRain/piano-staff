@@ -37,6 +37,7 @@ import { useAccountUser } from '@/shared/lib/account'
 import { tried } from '@/shared/lib/first-steps'
 import { activeTab, goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { usePreference } from '@/shared/lib/preferences'
+import { useWaitMode } from '@/shared/lib/wait-mode'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
@@ -58,6 +59,7 @@ const user = useAccountUser()
 const roundLength = usePreference('roundLength')
 const weightMisses = usePreference('weightMisses')
 const ownPace = usePreference('ownPace')
+const wait = useWaitMode()
 const getReady = usePreference('leadInAfterPause')
 const loopLeadIn = usePreference('loopLeadIn')
 const noteSounds = usePreference('noteSounds')
@@ -73,6 +75,7 @@ const speeds = {
 
 // the rows the phone has: no installing and no service worker
 const PHONE_ROWS = new Set([
+  'wait-mode',
   'empty-measure-first',
   'round-length',
   'ask-my-misses-more-often',
@@ -452,7 +455,24 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
             <template v-if="shows('practice')">
               <Label text="Practice" class="group-title" />
               <StackLayout class="group">
-                <SettingsRow v-if="row('countdown-after-a-pause')" :row="row('countdown-after-a-pause')!">
+                <SettingsRow v-if="row('wait-mode')" :row="row('wait-mode')!">
+                  <Label
+                    v-if="!adapters.midi.supported"
+                    text="Not supported"
+                    class="row-value"
+                  />
+                  <Switch
+                    v-else
+                    v-model="wait"
+                    accessibilityLabel="Wait mode"
+                    testID="wait-mode"
+                  />
+                </SettingsRow>
+                <SettingsRow
+                  v-if="row('countdown-after-a-pause')"
+                  :row="row('countdown-after-a-pause')!"
+                  :divider="!!row('wait-mode')"
+                >
                   <Switch
                     v-model="getReady"
                     accessibilityLabel="Countdown after a pause"
@@ -462,7 +482,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                 <SettingsRow
                   v-if="row('empty-measure-first')"
                   :row="row('empty-measure-first')!"
-                  :divider="!!row('countdown-after-a-pause')"
+                  :divider="!!row('wait-mode') || !!row('countdown-after-a-pause')"
                 >
                   <Switch
                     v-model="loopLeadIn"

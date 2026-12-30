@@ -61,6 +61,7 @@ import { stageChoices, useMoveStage } from '@/features/move-stage'
 import { useAdapters } from '@/shared/adapters'
 import { usePreference } from '@/shared/lib/preferences'
 import { RAIL_WIDTH, useShellWidth } from '@/shared/lib/shell'
+import { useWaitMode } from '@/shared/lib/wait-mode'
 import { useWaitShown } from '@/shared/lib/wait-shown'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { PopoverSheet } from '@/shared/ui/bottom-sheet'
@@ -210,6 +211,10 @@ const midi = useMidiKeyboard((event) => {
   }
   if (session.value?.keyDown(event.pitch) === 'wrong')
     wrongKeys.value = [...wrongKeys.value, event.pitch]
+})
+const waitMode = useWaitMode()
+watch([waitMode, session], () => session.value?.setWait(waitMode.value), {
+  immediate: true,
 })
 watch([midi.connected, session], ([connected]) =>
   session.value?.setWaitPaused(!connected),
@@ -1408,6 +1413,7 @@ const waitPill = computed(
             :draft="draft"
             :marked="marked"
             :wait-offered="midi.supported"
+            :midi-refused="midi.refused.value"
             :drawing="drawing"
             :pressed="pressed"
             @draft="pick"
@@ -1429,6 +1435,7 @@ const waitPill = computed(
       />
       <PracticeSettings
         v-model:open="settings"
+        :midi="midi"
         :delay="sound.delay.value"
         :calibratable="audioReady"
         @calibrate="calibrate"

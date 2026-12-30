@@ -19,6 +19,8 @@ defineProps<{
   draft: LoopBars
   marked?: MarkedBeat
   waitOffered?: boolean
+  /** the browser refused MIDI access */
+  midiRefused?: boolean
   hasHands: boolean
   staves: number
   sheet?: boolean
@@ -58,6 +60,7 @@ const emit = defineEmits<{ draft: [bars: LoopBars]; done: [] }>()
     :session="session"
     :state="state"
     :wait-offered="waitOffered"
+    :midi-refused="midiRefused"
     :has-hands="hasHands"
     :staves="staves"
     @done="emit('done')"

@@ -753,18 +753,42 @@ test('wait mode is not offered without Web MIDI', async ({ page }) => {
   await expect(page.getByRole('switch', { name: 'Wait mode' })).toHaveCount(0)
 })
 
-test('wait mode is not offered with "Use a MIDI keyboard" off', async ({
+test('turning Wait mode on turns the MIDI keyboard on, and it stays on for every score', async ({
   page,
 }) => {
   await fakeMidi(page)
-  await page.addInitScript(() =>
-    localStorage.setItem('preferences.useMidi', 'false'),
-  )
+  await page.addInitScript(() => {
+    if (!sessionStorage.off) localStorage.setItem('preferences.useMidi', 'false')
+    sessionStorage.off = 'once'
+  })
   await openPiece(page)
   await page.getByRole('radio', { name: 'Falling notes' }).click()
   await page.getByTestId('tool-hands').click()
-  await expect(page.getByRole('radio', { name: 'Left' })).toBeVisible()
-  await expect(page.getByRole('switch', { name: 'Wait mode' })).toHaveCount(0)
+  const inTool = page.getByRole('switch', { name: 'Wait mode' })
+  await expect(inTool).not.toBeChecked()
+  await inTool.click()
+  await expect(page.getByText('Stops at each note until you play it')).toBeVisible()
+  await expect(page.getByTestId('tool-hands')).toContainText('You: both')
+  await page.keyboard.press('Escape')
+  // the same switch behind the cog
+  await page.getByRole('button', { name: 'Practice settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Practice settings' })
+  const setting = settings.getByRole('switch', { name: 'Wait mode' })
+  await expect(setting).toBeChecked()
+  await setting.click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('tool-hands')).not.toContainText('You')
+
+  await page.goto('/settings')
+  await page.getByRole('switch', { name: 'Wait mode' }).click()
+  const useMidi = page.getByRole('switch', { name: 'Use a MIDI keyboard' })
+  await expect(useMidi).toBeChecked()
+  await openPiece(page)
+  await expect(page.getByTestId('tool-hands')).toContainText('You: both')
+  await page.goto('/settings')
+  // without a keyboard to listen to there is nothing to wait for
+  await useMidi.click()
+  await expect(page.getByRole('switch', { name: 'Wait mode' })).not.toBeChecked()
 })
 
 test('a playhead set after the loop plays on, not back into the loop', async ({

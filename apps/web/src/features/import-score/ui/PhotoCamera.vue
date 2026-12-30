@@ -4,6 +4,7 @@
 // photos taken so far with their count, the shutter (72px, 80 from rail
 // width) and Done.
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { allowAgain } from '@/shared/lib/allow-again'
 import { Button } from '@/shared/ui/button'
 import { Icon } from '@/shared/ui/icon'
 import { RAIL_WIDTH, useShellWidth } from '@/shared/lib/shell'
@@ -31,7 +32,8 @@ function frame(): Promise<Blob | null> {
   return new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.9))
 }
 
-onMounted(async () => {
+async function start() {
+  failed.value = false
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: {
@@ -46,7 +48,8 @@ onMounted(async () => {
   } catch {
     failed.value = true
   }
-})
+}
+onMounted(start)
 onBeforeUnmount(() => stream?.getTracks().forEach((t) => t.stop()))
 
 async function shoot() {
@@ -102,13 +105,20 @@ async function shoot() {
         >
           <p class="text-body font-semibold text-ink">The camera isn’t available</p>
           <p class="mt-1 text-meta text-ink-2">
-            Allow camera access for this app, or choose photos you already took.
+            {{ allowAgain('the camera') }} You can also choose photos you
+            already took.
           </p>
+          <Button
+            size="touch"
+            label="Try again"
+            class="mt-3 w-full"
+            @press="start"
+          />
           <Button
             kind="ghost"
             size="touch"
             label="Choose photos"
-            class="mt-3 w-full"
+            class="mt-2.5 w-full"
             @press="emit('choose')"
           />
         </div>

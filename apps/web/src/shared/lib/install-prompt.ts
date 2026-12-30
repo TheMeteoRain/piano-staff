@@ -19,7 +19,7 @@ const ownWindow =
         '(display-mode: standalone), (display-mode: window-controls-overlay)',
       )
     : undefined
-const inApp = ref(!!ownWindow?.matches)
+export const inApp = ref(!!ownWindow?.matches)
 
 /** The app is installed on this device, as far as the browser tells: Chrome
  * and Edge say so in a tab too (the manifest's related_applications), Safari

@@ -4,17 +4,21 @@
 // paused while it is open.
 import { SETTINGS } from '@piano-staff/core'
 import { usePreference } from '@/shared/lib/preferences'
+import { useWaitMode } from '@/shared/lib/wait-mode'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { SettingsRow } from '@/shared/ui/settings-row'
 import { Switch } from '@/shared/ui/switch'
 
 defineProps<{
+  /** the phone has MIDI, which Wait mode needs */
+  midi: boolean
   /** the sound's delay, in ms */
   delay: number
 }>()
 const emit = defineEmits<{ calibrate: [] }>()
 const open = defineModel<boolean>('open', { required: true })
+const wait = useWaitMode()
 const getReady = usePreference('leadInAfterPause')
 const loopLeadIn = usePreference('loopLeadIn')
 const row = (id: string) => SETTINGS.find((s) => s.id === id)!
@@ -24,7 +28,14 @@ const row = (id: string) => SETTINGS.find((s) => s.id === id)!
   <BottomSheet v-model:open="open" title="Practice settings">
     <ScrollView>
       <StackLayout>
-        <SettingsRow :row="row('countdown-after-a-pause')" described>
+        <SettingsRow v-if="midi" :row="row('wait-mode')" described>
+          <Switch v-model="wait" accessibilityLabel="Wait mode" />
+        </SettingsRow>
+        <SettingsRow
+          :row="row('countdown-after-a-pause')"
+          described
+          :divider="midi"
+        >
           <Switch
             v-model="getReady"
             accessibilityLabel="Countdown after a pause"

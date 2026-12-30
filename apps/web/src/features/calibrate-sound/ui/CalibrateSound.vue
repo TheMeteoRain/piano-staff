@@ -21,6 +21,7 @@ import {
   tapOffset,
 } from '@piano-staff/core'
 import { useAdapters } from '@/shared/adapters'
+import { allowAgain } from '@/shared/lib/allow-again'
 import { whenHidden } from '@/shared/lib/app-hidden'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
@@ -200,7 +201,7 @@ const back = computed(() =>
             >
             <span class="block text-meta text-ink-2" role="status">{{
               refused
-                ? 'The browser didn’t give the device’s name. Allow the microphone in its settings for this site, then try again.'
+                ? `The browser didn’t give the device’s name. ${allowAgain('the microphone')}`
                 : 'Uses the right delay when you switch, and tells you when a device needs the test. The browser asks for microphone permission, the only way to recognise your sound device. Nothing is ever recorded.'
             }}</span>
           </span>

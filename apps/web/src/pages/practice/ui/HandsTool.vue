@@ -12,6 +12,7 @@ import {
   type Practice,
   type PracticeState,
 } from '@piano-staff/core'
+import { useWaitMode } from '@/shared/lib/wait-mode'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { Button } from '@/shared/ui/button'
 import { Switch } from '@/shared/ui/switch'
@@ -20,6 +21,8 @@ const props = defineProps<{
   session: Practice
   state: PracticeState
   waitOffered?: boolean
+  /** the browser refused MIDI access */
+  midiRefused?: boolean
   /** the piece has a right and a left hand */
   hasHands: boolean
   staves: number
@@ -37,10 +40,7 @@ const hands = computed({
   get: () => props.state.hands,
   set: (value: string) => props.session.setHands(value as Hands),
 })
-const wait = computed({
-  get: () => props.state.wait,
-  set: (on: boolean) => props.session.setWait(on),
-})
+const wait = useWaitMode()
 const caption = computed(() => {
   if (!props.hasHands) return noHandsLine(props.staves)
   if (!props.state.wait) return undefined
@@ -92,7 +92,9 @@ const caption = computed(() => {
         <p :class="['text-ink-2', sheet ? 'text-body' : 'text-meta']">
           {{
             state.wait && state.waitPaused
-              ? 'Paused: no MIDI keyboard connected'
+              ? midiRefused
+                ? 'Paused: MIDI access is turned off. The cog at the top says how to allow it'
+                : 'Paused: no MIDI keyboard connected'
               : 'Stops at each note until you play it'
           }}
         </p>

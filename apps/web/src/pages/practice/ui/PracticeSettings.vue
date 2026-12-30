@@ -5,10 +5,12 @@ import { provide } from 'vue'
 import { SETTINGS } from '@piano-staff/core'
 import { CalibrateRow } from '@/features/calibrate-sound'
 import { PracticeRows } from '@/features/practice-settings'
+import type { MidiKeyboard } from '@/shared/lib/midi-keyboard'
 import { BottomSheet } from '@/shared/ui/bottom-sheet'
 import { settingsView } from '@/shared/ui/settings-row'
 
 defineProps<{
+  midi: MidiKeyboard
   /** the sound's delay, in ms */
   delay: number
   /** the piano is loaded, so the sound can be calibrated */
@@ -27,7 +29,7 @@ provide(settingsView, {
 <template>
   <BottomSheet v-model:open="open" title="Practice settings">
     <div class="divide-y divide-hair">
-      <PracticeRows />
+      <PracticeRows :midi="midi" />
       <CalibrateRow
         :delay="delay"
         :disabled="!calibratable"

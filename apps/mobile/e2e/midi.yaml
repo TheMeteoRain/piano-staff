@@ -122,7 +122,7 @@ appId: fi.akash.piano.mobile
 - assertVisible: '1 correct|.*2 of 3'
 - tapOn: 'Close drill'
 
-# Practice: wait mode, switched on in the hands tool
+# Practice: wait mode, switched on in the hands tool (it is in Settings too)
 - tapOn: 'Library'
 - tapOn:
     text: 'Import'

@@ -53,6 +53,7 @@ import { useAddShared } from '@/widgets/browse'
 import { useAdapters } from '@/shared/adapters'
 import { launchNumber } from '@/shared/lib/launch-arguments'
 import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
+import { useWaitMode } from '@/shared/lib/wait-mode'
 import { fullScreen, goBack, openPage, taskIn } from '@/shared/lib/navigation'
 import { useNotationPaper } from '@/shared/lib/notation-paper'
 import { usePreference } from '@/shared/lib/preferences'
@@ -136,7 +137,7 @@ watch(
   { immediate: true },
 )
 
-// --- wait mode: switched in the hands tool, paused while no keyboard is
+// --- wait mode: switched in the hands tool and the settings, paused while no keyboard is
 // connected
 /** keys played wrong in wait mode, lit until released */
 const wrongKeys = ref<number[]>([])
@@ -148,6 +149,10 @@ const midi = useMidiKeyboard((event) => {
   }
   if (session.value?.keyDown(event.pitch) === 'wrong')
     wrongKeys.value = [...wrongKeys.value, event.pitch]
+})
+const waitMode = useWaitMode()
+watch([waitMode, session], () => session.value?.setWait(waitMode.value), {
+  immediate: true,
 })
 watch(
   [midi.name, session],
@@ -897,6 +902,7 @@ onBeforeUnmount(leave)
       </BottomSheet>
       <PracticeSettings
         v-model:open="settings"
+        :midi="midi.supported"
         :delay="sound.delay.value"
         @calibrate="calibrate"
       />

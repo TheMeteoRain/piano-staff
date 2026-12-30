@@ -90,7 +90,8 @@ test('says plainly where MIDI is not available', async ({
   await expect(
     page.getByText('MIDI isn’t supported in this browser'),
   ).toBeVisible()
-  await expect(page.getByText('Not supported', { exact: true })).toBeVisible()
+  // for Wait mode, which needs one, and for the keyboard itself
+  await expect(page.getByText('Not supported', { exact: true })).toHaveCount(2)
   await expect(page.getByRole('switch', { name: 'Use a MIDI keyboard' })).toHaveCount(0)
   await expect(
     page.getByText('Everything else works here', { exact: false }).first(),
@@ -183,6 +184,26 @@ test('MIDI access is asked for only once Use a MIDI keyboard is turned on', asyn
   await use.click()
   await expect.poll(asked).toBe(1)
   await expect(page.getByText('No keyboard connected')).toBeVisible()
+})
+
+test('MIDI access the browser refuses can be asked for again', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test allow MIDI')
+  // the browser's own answer: no, without a question
+  await page.goto('/settings')
+  const group = page.getByRole('region', { name: 'MIDI keyboard' })
+  await group.getByRole('switch', { name: 'Use a MIDI keyboard' }).click()
+  await expect(group.getByText('MIDI access is turned off')).toBeVisible()
+  await expect(group.getByText('it remembers an earlier no')).toBeVisible()
+  // Wait mode says so where it is turned on
+  await page.getByRole('switch', { name: 'Wait mode' }).click()
+  const ask = page.getByRole('region', { name: 'Practice' }).getByRole('button', { name: 'Ask again' })
+  await ask.click()
+  await expect(group.getByText('MIDI access is turned off')).toBeVisible()
+  // allowed in the site's settings meanwhile
+  await context.grantPermissions(['midi', 'midi-sysex'])
+  await ask.click()
+  await expect(page.getByText('MIDI access is turned off')).toHaveCount(0)
+  await expect(group.getByText('No keyboard connected')).toBeVisible()
 })
 
 test('shows the connected MIDI keyboard and the notes it plays', async ({

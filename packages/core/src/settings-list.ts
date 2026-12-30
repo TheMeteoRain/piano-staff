@@ -27,15 +27,25 @@ export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
 
 export const WHITE_PAPER_LINE =
   'In dark mode, notation stays black on white, like printed music.'
+const WAIT_LINE =
+  'The music stops at each note until you play it on a MIDI keyboard.'
 const COUNTDOWN_LINE =
   'Falling notes: an empty measure, then on from the start of the measure you paused in.'
 const LOOP_LINE = 'Loops: time to get ready before each round.'
 /** Practice's help lines in one, under its group on phone. */
-export const PRACTICE_NOTE = `${COUNTDOWN_LINE} ${LOOP_LINE}`
+export const PRACTICE_NOTE = `Wait mode: the music stops at each note until you play it on a MIDI keyboard. ${COUNTDOWN_LINE} ${LOOP_LINE}`
 export const MATCH_THEME_LINE =
   'In dark mode, notation takes the dark theme’s colours.'
 
 export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
+  {
+    // the Hands tool has it too
+    id: 'wait-mode',
+    category: 'practice',
+    label: 'Wait mode',
+    help: WAIT_LINE,
+    keywords: ['stop at notes', 'midi'],
+  },
   {
     id: 'countdown-after-a-pause',
     category: 'practice',

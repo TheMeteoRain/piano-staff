@@ -34,6 +34,9 @@ export interface PreferenceValues {
   ownPace: boolean
   /** note drills: seconds a note takes to reach the question line */
   noteTravelSeconds: number
+  /** practice: playback stops at each note until it is played on a MIDI
+   * keyboard; it needs `useMidi` too */
+  waitMode: boolean
   /** practice, falling notes: every Play from a pause first plays the
    * lead-in measure; off, only playback from the very start does */
   leadInAfterPause: boolean
@@ -111,6 +114,7 @@ export const DEFAULT_PREFERENCES: Readonly<PreferenceValues> = {
   profileNameAt: '',
   ownPace: false,
   noteTravelSeconds: 3,
+  waitMode: false,
   leadInAfterPause: false,
   loopLeadIn: false,
   noteWaitSeconds: 1,

@@ -26,6 +26,7 @@ import {
 } from '@piano-staff/core'
 import { Button } from '@/shared/ui/button'
 import { usePreference } from '@/shared/lib/preferences'
+import { useWaitMode } from '@/shared/lib/wait-mode'
 import { SegmentedControl } from '@/shared/ui/segmented'
 import { Stepper } from '@/shared/ui/stepper'
 import { Switch } from '@/shared/ui/switch'
@@ -97,10 +98,7 @@ const hands = computed({
   get: () => props.state.hands,
   set: (value: string) => props.session.setHands(value as Hands),
 })
-const wait = computed({
-  get: () => props.state.wait,
-  set: (on: boolean) => props.session.setWait(on),
-})
+const wait = useWaitMode()
 const caption = computed(() => {
   if (!props.hasHands) return noHandsLine(props.staves)
   if (!props.state.wait) return undefined

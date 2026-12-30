@@ -41,6 +41,8 @@ const props = defineProps<{
   marked?: MarkedBeat
   /** the hands tool offers wait mode */
   waitOffered?: boolean
+  /** the browser refused MIDI access */
+  midiRefused?: boolean
   /** a loop being drawn on the music, which the Loop tool follows */
   drawing?: LoopBars | null
   /** the control whose shortcut is held down */
@@ -115,6 +117,7 @@ const panel = computed(() => ({
   draft: props.draft,
   marked: props.marked,
   waitOffered: props.waitOffered,
+  midiRefused: props.midiRefused,
   hasHands: hasHands.value,
   staves: props.score.parts.length,
 }))

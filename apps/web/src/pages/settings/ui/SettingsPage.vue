@@ -23,8 +23,10 @@ import {
 } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
+  midiAnswer,
   PRACTICE_NOTE,
   searchSettings,
+  spell,
   updateLine,
 } from '@piano-staff/core'
 import { DrillRows } from '@/features/drill-settings'
@@ -34,6 +36,7 @@ import { useAppUpdate } from '@/shared/lib/app-updates'
 import { reporting } from '@/shared/lib/reporting'
 import { developmentTools } from '@/shared/lib/development-tools'
 import { installable, installed } from '@/shared/lib/install-prompt'
+import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { usePreference } from '@/shared/lib/preferences'
 import { cn } from '@/shared/lib/utils'
@@ -59,6 +62,10 @@ import SoundSettings from './SoundSettings.vue'
 const onPhone = useOnPhone()
 const barNumbers = usePreference('barNumbers')
 const theme = usePreference('theme')
+const lastNote = ref('')
+const midi = useMidiKeyboard((event) => {
+  if (event.type === 'on') lastNote.value = spell(midiAnswer(event.pitch))
+})
 const whitePaper = usePreference('whitePaper')
 
 const { account, systemParts } = useAdapters()
@@ -400,7 +407,7 @@ const paper = computed({
             title="Practice"
             :phone-note="PRACTICE_NOTE"
           >
-            <PracticeRows />
+            <PracticeRows :midi="midi" />
           </SettingsGroup>
 
           <SettingsGroup id="drills" title="Drills">
@@ -409,7 +416,7 @@ const paper = computed({
 
           <SoundSettings />
 
-          <MidiSettings />
+          <MidiSettings :midi="midi" :last-note="lastNote" />
 
           <SettingsGroup
             id="appearance"
