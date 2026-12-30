@@ -2,7 +2,7 @@
 // Settings › App and About. App: installing (where it can be),
 // whether the app works offline (its service worker is in place),
 // how many scores the device keeps and their size, the helper guides
-// (Tips and guides, Show tips again: disabled until one was closed), saving a
+// (Tips and guides), saving a
 // backup and restoring one, putting the settings back to their defaults,
 // deleting everything on the device (asked first, with what there is and a
 // way to save a backup). About: the update log with the
@@ -13,7 +13,6 @@ import {
   deleteAllData,
   deleteAllLine,
   libraryStorageLabel,
-  resetGuides,
   resetSettings,
   updateLine,
 } from '@piano-staff/core'
@@ -35,9 +34,8 @@ const { scores, preferences } = adapters
 const { busy: backingUp, made } = useBackupMade()
 const { state: update, restart } = useAppUpdate()
 const tipsAndGuides = usePreference('tipsAndGuides')
-const seenGuides = usePreference('seenGuides')
 const sendReports = usePreference('sendReports')
-const offline = ref<'saving' | 'ready' | 'not-saved'>('saving')
+const offline = ref<'downloading' | 'ready' | 'unavailable'>('downloading')
 const stored = ref('')
 const confirming = ref(false)
 const restorer = useTemplateRef('restorer')
@@ -48,7 +46,7 @@ onMounted(async () => {
     // the browser refused it, for example for the site's certificate
     setTimeout(async () => {
       if (!(await navigator.serviceWorker.getRegistration()))
-        offline.value = 'not-saved'
+        offline.value = 'unavailable'
     }, 5000)
   }
   await readStored()
@@ -121,7 +119,6 @@ async function deleteEverything() {
       'offline',
       'stored',
       'tips',
-      'tips-again',
       'reports',
       'back-up',
       'restore',
@@ -140,7 +137,7 @@ async function deleteEverything() {
         <Icon name="check" :size="16" />Ready
       </span>
       <span v-else class="text-control text-ink-2">{{
-        offline === 'saving' ? 'Saving…' : 'Not saved'
+        offline === 'downloading' ? 'Downloading…' : 'Not available'
       }}</span>
     </SettingsRow>
     <SettingsRow id="stored">
@@ -150,17 +147,6 @@ async function deleteEverything() {
     </SettingsRow>
     <SettingsRow id="tips">
       <Switch v-model="tipsAndGuides" aria-label="Tips and guides" />
-    </SettingsRow>
-    <!-- the dimmed row fades its button once, as a stepper's row does -->
-    <SettingsRow id="tips-again" :dim="!tipsAndGuides">
-      <Button
-        kind="ghost"
-        label="Show again"
-        class="pointer-coarse:h-11"
-        :class="!tipsAndGuides && 'disabled:opacity-100!'"
-        :disabled="!tipsAndGuides || !seenGuides"
-        @press="resetGuides(preferences)"
-      />
     </SettingsRow>
     <SettingsRow id="reports" described>
       <Switch v-model="sendReports" aria-label="Help improve Musical Sight" />

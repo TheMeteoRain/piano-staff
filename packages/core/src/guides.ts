@@ -34,7 +34,8 @@ export function dismissGuide(preferences: Preferences, id: GuideId) {
   preferences.set('seenGuides', [...seen(preferences).add(id)].join(','))
 }
 
-/** Show tips again: every guide may show once more. */
+/** Every guide may show once more. No page offers this alone; Reset settings
+ * does it too. */
 export function resetGuides(preferences: Preferences) {
   preferences.set('seenGuides', '')
 }

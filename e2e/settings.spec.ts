@@ -602,3 +602,24 @@ test('search finds Open-source licences by licence, license, open source, credit
     page.getByRole('heading', { name: 'Open-source licences' }),
   ).toBeVisible()
 })
+
+test('Works offline says whether the app is downloaded', async ({ page }) => {
+  await page.addInitScript(() => {
+    let done = () => {}
+    const ready = new Promise<void>((resolve) => (done = resolve))
+    Object.assign(window, { finishDownload: done })
+    Object.defineProperty(navigator.serviceWorker, 'ready', {
+      get: () => ready,
+    })
+    navigator.serviceWorker.getRegistration = async () => undefined
+  })
+  await page.clock.install()
+  await page.goto('/settings')
+  await expect(page.getByText('Downloading…', { exact: true })).toBeVisible()
+  await page.clock.runFor(5000)
+  await expect(page.getByText('Not available', { exact: true })).toBeVisible()
+  await page.evaluate(() =>
+    (window as unknown as { finishDownload(): void }).finishDownload(),
+  )
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+})

@@ -67,20 +67,16 @@ test('New piece with an empty Library steers to Import, once', async ({
   await expect(page.getByRole('dialog', { name: GUIDE })).toHaveCount(0)
 })
 
-test('Write a new piece anyway, or Escape, opens the New piece dialog', async ({
-  page,
-}) => {
+test('Write a new piece anyway opens the New piece dialog', async ({ page }) => {
   await newPiece(page)
   await page
     .getByRole('dialog', { name: GUIDE })
     .getByRole('button', { name: 'Write a new score anyway' })
     .click()
   await expect(page.getByRole('dialog', { name: 'New score' })).toBeVisible()
+})
 
-  // Escape means the same, once Show tips again brought the guide back
-  await page.goto('/settings')
-  await page.getByRole('button', { name: 'Show again' }).click()
-  await expect(page.getByRole('button', { name: 'Show again' })).toBeDisabled()
+test('Escape on the guide opens the New piece dialog too', async ({ page }) => {
   await newPiece(page)
   await expect(page.getByRole('dialog', { name: GUIDE })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -120,14 +116,13 @@ test('closing the heads-up is remembered', async ({ page }) => {
   await expect(page.getByText(HEADS_UP)).toHaveCount(0)
 })
 
-test('Tips and guides off hides them; Settings search finds both rows', async ({
+test('Tips and guides off hides them; Settings search finds the switch', async ({
   page,
 }) => {
   await page.goto('/settings')
   const search = page.getByRole('searchbox', { name: /Search/ })
   await search.fill('tips')
   await expect(page.getByText('Tips and guides', { exact: true })).toBeVisible()
-  await expect(page.getByText('Show tips again', { exact: true })).toBeVisible()
   const tips = page.getByRole('switch', { name: 'Tips and guides' })
   await expect(tips).toBeChecked()
   await tips.click()

@@ -143,7 +143,7 @@ appId: fi.akash.piano.mobile
 # the tips
 - scrollUntilVisible:
     element: 'Tips and guides'
-- assertVisible: 'Show tips again'
+- assertNotVisible: 'Show tips again'
 
 # back to the device's theme, and every setting to its default
 - scrollUntilVisible:

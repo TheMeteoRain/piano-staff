@@ -23,7 +23,6 @@ import {
   libraryStorageLabel,
   MATCH_THEME_LINE,
   PREFERENCE_RANGES,
-  resetGuides,
   resetSettings,
   searchSettings,
   SETTINGS,
@@ -64,7 +63,6 @@ const theme = usePreference('theme')
 const whitePaper = usePreference('whitePaper')
 const barNumbers = usePreference('barNumbers')
 const tipsAndGuides = usePreference('tipsAndGuides')
-const seenGuides = usePreference('seenGuides')
 const speeds = {
   noteTravelSeconds: usePreference('noteTravelSeconds'),
   noteWaitSeconds: usePreference('noteWaitSeconds'),
@@ -89,7 +87,6 @@ const PHONE_ROWS = new Set([
   'bar-numbers',
   'stored',
   'tips',
-  'tips-again',
   'back-up',
   'restore',
   'reset',
@@ -374,7 +371,7 @@ const DRILL_ROWS = [
   'answer-time',
   'note-sounds',
 ]
-const APP_ROWS = ['stored', 'tips', 'tips-again']
+const APP_ROWS = ['stored', 'tips']
 const APPEARANCE_ROWS = ['theme', 'paper', 'bar-numbers']
 const DATA_ROWS = ['back-up', 'restore', 'reset', 'delete-all']
 // as the web's Settings says it, without its donation link: Google Play
@@ -631,19 +628,6 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                   <Switch
                     v-model="tipsAndGuides"
                     accessibilityLabel="Tips and guides"
-                  />
-                </SettingsRow>
-                <SettingsRow
-                  v-if="row('tips-again')"
-                  :row="row('tips-again')!"
-                  :divider="!!row('stored') || !!row('tips')"
-                  :dim="!tipsAndGuides"
-                >
-                  <Button
-                    kind="ghost"
-                    label="Show again"
-                    :disabled="!tipsAndGuides || !seenGuides"
-                    @press="resetGuides(preferences)"
                   />
                 </SettingsRow>
                 <SettingsRow

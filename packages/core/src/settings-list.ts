@@ -135,13 +135,6 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     help: 'Short help the first time you do something',
     keywords: ['help', 'hints'],
   },
-  {
-    id: 'tips-again',
-    category: 'app',
-    label: 'Show tips again',
-    help: 'Tips you closed show once more.',
-    keywords: ['help', 'hints', 'guides'],
-  },
   // one row per Maestro the photo reader offers (Settings › App › AI models)
   ...[3, 4, 5, 6, 7, 8].map((n): SearchableSetting<SettingsCategory> => ({
     id: `maestro-${n}`,

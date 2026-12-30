@@ -48,7 +48,7 @@ it('shows none while Tips and guides is off', () => {
   expect(mayShowGuide(preferences, 'new-piece-empty-library')).toBe(true)
 })
 
-it('Show tips again brings every dismissed guide back', () => {
+it('resetGuides brings every dismissed guide back', () => {
   const { preferences } = memory()
   dismissGuide(preferences, 'new-piece-empty-library')
   dismissGuide(preferences, 'write-notes')
