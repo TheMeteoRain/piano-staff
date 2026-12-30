@@ -3,6 +3,7 @@ import {
   fallingNotes,
   fallingRange,
   keyColumn,
+  laneNotes,
   litKeys,
   notesBetween,
   type PlaybackNote,
@@ -96,6 +97,16 @@ describe('falling notes', () => {
       60,
     ])
     expect(notesBetween(notes, 900, 2600, 3000)).toHaveLength(3)
+  })
+
+  it('keeps the rest of a held note when a lead-in empties the lane', () => {
+    const notes = [note(0, 60, 'rh', 900), note(500, 48, 'lh', 2000), note(1500, 64)]
+    const lane = laneNotes(notes, -1000, 5000, 2000, 1000)
+    expect(lane.map((n) => [n.pitch, n.timeMs, n.keyMs])).toEqual([
+      [48, 1000, 1500],
+      [64, 1500, 500],
+    ])
+    expect(laneNotes(notes, -1000, 5000, 2000)).toEqual(notes)
   })
 
   it('lights the keys that sound, by hand, and none of a muted hand', () => {

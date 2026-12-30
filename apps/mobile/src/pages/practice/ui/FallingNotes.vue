@@ -29,12 +29,12 @@ import {
   fallingRange,
   handsFaded,
   keyColumn,
+  laneNotes,
   leadIn,
   litKeys,
   loopLabel,
   loopRange,
   midiAnswer,
-  notesBetween,
   type LoadedScore,
   type PracticeState,
 } from '@piano-staff/core'
@@ -123,16 +123,22 @@ const aheadMs = computed(
 )
 const origin = computed(() => (windowStart.value + aheadMs.value) * perMs.value)
 const at = (timeMs: number) => origin.value - timeMs * perMs.value
+// during a lead-in the lane is empty up to the playhead; what is held there
+// falls from it
+const laidOut = computed(() =>
+  laneNotes(
+    notes.value,
+    windowStart.value,
+    windowStart.value + aheadMs.value,
+    longest.value,
+    props.state.leadInMs > 0 ? props.state.positionMs : undefined,
+  ),
+)
 const shown = computed(() => {
-  const from = windowStart.value
-  const to = from + aheadMs.value
   const { width } = size.value
-  return notesBetween(notes.value, from, to, longest.value).flatMap((n) => {
+  return laidOut.value.flatMap((n) => {
     const c = column(n.pitch)
     if (n.pitch < range.value.low || n.pitch > range.value.high) return []
-    // during a lead-in the lane is empty up to the playhead
-    if (props.state.leadInMs > 0 && n.timeMs < props.state.positionMs)
-      return []
     const inset = c.black ? 1 : 1.5
     const hand = n.part === 'lh' ? 'lh' : 'rh'
     const top = at(n.timeMs + n.keyMs) + 3
@@ -156,14 +162,9 @@ const shown = computed(() => {
 // notes on keys outside the keyboard: a chevron at their start, at the edge
 // on their side
 const outside = computed(() => {
-  const from = windowStart.value
   const { low, high } = range.value
-  return notesBetween(notes.value, from, from + aheadMs.value, longest.value)
-    .filter(
-      (n) =>
-        (n.pitch < low || n.pitch > high) &&
-        !(props.state.leadInMs > 0 && n.timeMs < props.state.positionMs),
-    )
+  return laidOut.value
+    .filter((n) => n.pitch < low || n.pitch > high)
     .map((n) => {
       const hand = n.part === 'lh' ? 'lh' : 'rh'
       return {

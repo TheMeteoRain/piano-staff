@@ -91,6 +91,27 @@ export function notesBetween(
   return found
 }
 
+/** The notes to draw in a stretch of the lane. `emptyToMs`: a lead-in leaves
+ * the lane empty up to there, so a note held over it is only its rest. */
+export function laneNotes(
+  notes: PlaybackNote[],
+  fromMs: number,
+  toMs: number,
+  longestMs: number,
+  emptyToMs = -Infinity,
+): PlaybackNote[] {
+  return notesBetween(
+    notes,
+    Math.max(fromMs, emptyToMs),
+    toMs,
+    longestMs,
+  ).map((n) =>
+    n.timeMs >= emptyToMs
+      ? n
+      : { ...n, timeMs: emptyToMs, keyMs: n.timeMs + n.keyMs - emptyToMs },
+  )
+}
+
 /** The keys down at a time, by key name, with the hand that plays them; a
  * muted hand lights no keys. */
 export function litKeys(

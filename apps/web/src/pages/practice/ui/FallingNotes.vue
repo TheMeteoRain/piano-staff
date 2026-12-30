@@ -28,12 +28,12 @@ import {
   fallingRange,
   handsFaded,
   keyColumn,
+  laneNotes,
   leadIn,
   litKeys,
   loopLabel,
   loopRange,
   midiAnswer,
-  notesBetween,
   spell,
   type LoadedScore,
   type PracticeState,
@@ -138,7 +138,8 @@ function draw() {
   const perMs = (0.12 * props.zoom) / 100
   const y = (t: number) => height - (t - now) * perMs
   const { low, high } = range.value
-  // during a lead-in the lane is empty up to the playhead
+  // during a lead-in the lane is empty up to the playhead; what is held
+  // there falls from it
   const from = props.state.leadInMs > 0 ? props.state.positionMs : -Infinity
 
   // the lane: black-key columns a step darker, guides at B|C and E|F
@@ -187,8 +188,7 @@ function draw() {
   }
 
   // the notes
-  for (const n of notesBetween(notes.value, now, top, longest.value)) {
-    if (n.timeMs < from) continue
+  for (const n of laneNotes(notes.value, now, top, longest.value, from)) {
     const col = columns.value.get(n.pitch)
     const hand = n.part === 'lh' ? 'lh' : 'rh'
     const muted = faded.value[hand]
