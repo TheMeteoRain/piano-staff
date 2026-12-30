@@ -25,7 +25,7 @@ import { switchedPhotoReader } from './fake-photo-reader'
 import { switchedScoreExporter } from './fake-score-exporter'
 import { webAppUpdates } from './pwa'
 import { accountSync, maestro } from './signed-in'
-import { countUsage } from './telemetry'
+import { countUsage } from './reports'
 import { warmPiano } from './warm-piano'
 
 // Composition root for the browser (PWA): the web adapter for every port.

@@ -2,7 +2,10 @@ import {
   faro,
   FetchTransport,
   getTransportBody,
+  getWebInstrumentations,
   genShortID,
+  initializeFaro,
+  NavigationInstrumentation,
   type Observable,
   TransportItemType,
   UserActionState,
@@ -10,6 +13,7 @@ import {
   type UserActionInternalInterface,
   type TransportItem,
 } from '@grafana/faro-web-sdk'
+import { TracingInstrumentation } from '@grafana/faro-web-tracing'
 import type { CountUsage, Preferences } from '@piano-staff/core'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 
@@ -139,17 +143,6 @@ function reportAction(name: string) {
   )
 }
 
-/** Counts each page of the navigation opened; what opens inside one (a
- * collection, a round) isn't another. */
-export function countPages(router: Router) {
-  let last: string | undefined
-  router.afterEach(({ path }) => {
-    const page = path.split('/')[1] || 'library'
-    if (page !== last && PAGES.includes(page)) countUsage('page-opened', page)
-    last = page
-  })
-}
-
 /** Reports each change of page as Grafana's own page switch, which its user
  * journeys follow: by the page's pattern, so not which score. */
 export function reportSwitches(router: Router) {
@@ -169,8 +162,6 @@ export function reportSwitches(router: Router) {
     )
   })
 }
-const PAGES = ['library', 'shared', 'collections', 'exercises', 'progress', 'profile', 'settings']
-
 /** Leaves the files that loaded out of what goes to Grafana. A request makes a
  * trace, an event of that trace and a timing; one that failed keeps its trace
  * and event, so a timing without a status can go too. */
@@ -226,4 +217,37 @@ export const leaveOutLoadedFiles: BeforeSendHook = (item) => {
         } as typeof item.payload,
       }
     : null
+}
+
+/** Starts reporting, while the learner lets it, with the errors from before. */
+export function report(
+  preferences: Preferences,
+  through: typeof fetch | undefined,
+  errors: Error[],
+) {
+  const to = { url: import.meta.env.VITE_FARO_URL, through }
+  reportWhileAllowed(preferences, () => {
+    initializeFaro({
+      app: {
+        name: import.meta.env.VITE_FARO_APP_NAME,
+        version: __APP_VERSION__,
+        // a dev server reports too, when its .env file says so
+        environment: import.meta.env.DEV ? 'development' : 'production',
+        // the desktop app is this same build in a window
+        namespace: import.meta.env.MODE === 'tauri' ? 'desktop' : 'web',
+      },
+      transports: reportsTo(to),
+      batching: batches(to),
+      beforeSend: leaveOutLoadedFiles,
+      sessionTracking: { samplingRate: 1, persistent: true },
+      instrumentations: [
+        // its own reporter of page switches misses the router's
+        ...getWebInstrumentations().filter(
+          (one) => !(one instanceof NavigationInstrumentation),
+        ),
+        new TracingInstrumentation(),
+      ],
+    })
+    for (const error of errors.splice(0)) faro.api.pushError(error)
+  })
 }

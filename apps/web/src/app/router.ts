@@ -6,6 +6,7 @@ import {
 } from 'vue-router'
 import { cheatSheet, drill, isTopic } from '@piano-staff/core'
 import { LibraryPage } from '@/pages/library'
+import { SharedPage } from '@/pages/shared'
 import { notFound } from '@/shared/lib/not-found'
 import { adapters } from 'virtual:adapters'
 import { devRoutes } from 'virtual:dev-routes'
@@ -40,7 +41,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'shared',
         name: 'shared',
-        component: () => import('@/pages/shared').then((m) => m.SharedPage),
+        component: SharedPage,
       },
     ],
   },
