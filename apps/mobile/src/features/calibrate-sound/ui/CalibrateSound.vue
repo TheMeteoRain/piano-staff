@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// Calibrating the sound (Practice's More and Settings › Sound), as on the
+// Calibrating the sound (the cog of an open score and Settings › Sound), as on the
 // web: how late a sound output is, for the playhead to wait for it, found by
 // a test or set by hand. In the test the learner taps to a click that is
 // heard, then with the sound off to a playhead that is seen; the difference
 // is the delay (core, calibration.ts). Each tap to the click drops a dot on
 // a line in milliseconds. The test ends, and setting by hand begins, with the
 // playhead and the click together, the delay applied, to fine-tune by the
-// Stepper; Done keeps it, closing changes nothing. The delay is remembered
+// Stepper; Done keeps it, closing changes nothing. Back leaves the test or
+// setting by hand for the first step, and from there goes where it was opened
+// from (`onBack`), as Done then does. The delay is remembered
 // for the output by its name.
 import {
   Application,
@@ -35,7 +37,11 @@ import { Button } from '@/shared/ui/button'
 import { Stepper } from '@/shared/ui/stepper'
 import type { SoundOutput } from '../model/sound-output'
 
-const props = defineProps<{ open: boolean; output: SoundOutput }>()
+const props = defineProps<{
+  open: boolean
+  output: SoundOutput
+  onBack?: () => void
+}>()
 const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 const { clicks, steadyFrames } = useAdapters()
 const low = useLowScreen()
@@ -181,14 +187,19 @@ function adjust() {
 }
 function keep() {
   props.output.save(delay.value)
-  close()
+  if (props.onBack) props.onBack()
+  else close()
 }
+const back = computed(() =>
+  step.value === 'start' ? props.onBack : () => void go('start'),
+)
 </script>
 
 <template>
   <BottomSheet
     :open="open"
     title="Calibrate sound"
+    :on-back="back"
     @update:open="emit('update:open', $event)"
   >
     <ScrollView>

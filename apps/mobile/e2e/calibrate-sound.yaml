@@ -52,6 +52,13 @@ appId: fi.akash.piano.mobile
           id: 'calibrate-tap'
           waitToSettleTimeoutMs: 300
 - takeScreenshot: calibrate-tap
-# closing changes nothing
+# Back leaves the test, then closes; neither changes the delay
 - back
+- extendedWaitUntil:
+    visible: 'Adjust by hand'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    notVisible: 'Adjust by hand'
+    timeout: 10000
 - assertVisible: '20 ms'

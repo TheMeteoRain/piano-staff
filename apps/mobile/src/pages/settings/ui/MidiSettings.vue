@@ -8,7 +8,7 @@ import { midiAnswer, spell, type SettingHighlight } from '@piano-staff/core'
 import { useMidiKeyboard } from '@/shared/lib/midi-keyboard'
 import { Icon } from '@/shared/ui/icon'
 import { Switch } from '@/shared/ui/switch'
-import SettingsRow from './SettingsRow.vue'
+import { SettingsRow } from '@/shared/ui/settings-row'
 
 type Row = { label: string; help?: string; highlight?: SettingHighlight }
 defineProps<{

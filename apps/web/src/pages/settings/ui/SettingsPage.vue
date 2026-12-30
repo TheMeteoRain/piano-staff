@@ -28,6 +28,7 @@ import {
   updateLine,
 } from '@piano-staff/core'
 import { DrillRows } from '@/features/drill-settings'
+import { PracticeRows } from '@/features/practice-settings'
 import { useAdapters } from '@/shared/adapters'
 import { useAppUpdate } from '@/shared/lib/app-updates'
 import { reporting } from '@/shared/lib/reporting'
@@ -41,7 +42,6 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { SearchField } from '@/shared/ui/search-field'
 import { SettingsRow, settingsView } from '@/shared/ui/settings-row'
-import { Switch } from '@/shared/ui/switch'
 import {
   CATEGORIES,
   MATCH_THEME_LINE,
@@ -58,8 +58,6 @@ import SoundSettings from './SoundSettings.vue'
 
 const onPhone = useOnPhone()
 const barNumbers = usePreference('barNumbers')
-const getReady = usePreference('leadInAfterPause')
-const loopLeadIn = usePreference('loopLeadIn')
 const theme = usePreference('theme')
 const whitePaper = usePreference('whitePaper')
 
@@ -402,12 +400,7 @@ const paper = computed({
             title="Practice"
             :phone-note="PRACTICE_NOTE"
           >
-            <SettingsRow id="countdown-after-a-pause">
-              <Switch v-model="getReady" aria-label="Countdown after a pause" />
-            </SettingsRow>
-            <SettingsRow id="empty-measure-first">
-              <Switch v-model="loopLeadIn" aria-label="Empty measure first" />
-            </SettingsRow>
+            <PracticeRows />
           </SettingsGroup>
 
           <SettingsGroup id="drills" title="Drills">

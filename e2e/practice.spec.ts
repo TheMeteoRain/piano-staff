@@ -1672,9 +1672,71 @@ test('the music stops when the app goes out of sight', async ({ page }) => {
   expect(await playheadX(page)).toBe(stopped)
 })
 
+/** Calibrate, behind the cog. */
+async function openCalibration(page: Page) {
+  await page.getByRole('button', { name: 'Practice settings' }).click()
+  await calibrateAgain(page)
+}
+/** From the settings that Done and Back go back to. */
+const calibrateAgain = (page: Page) =>
+  page
+    .getByRole('dialog', { name: 'Practice settings' })
+    .getByRole('button', { name: 'Calibrate' })
+    .click()
+
+for (const width of [1280, 768, 390])
+  test(`the cog stops the music and has the practice settings, ${width} px wide`, async ({
+    page,
+  }) => {
+    await openPieceToPlay(page)
+    await page.setViewportSize({ width, height: 844 })
+    const play = page.getByTestId('play')
+    await play.click()
+    await expect(play).toHaveAccessibleName('Pause')
+    await page.getByRole('button', { name: 'Practice settings' }).click()
+    const settings = page.getByRole('dialog', { name: 'Practice settings' })
+    const countdown = settings.getByRole('switch', { name: 'Countdown after a pause' })
+    await countdown.click()
+    await expect(countdown).toBeChecked()
+    await expect(settings.getByText('Loops: time to get ready before each round.')).toBeVisible()
+    await expect(settings.getByText('0 ms')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(settings).toHaveCount(0)
+    await expect(play).toHaveAccessibleName('Play')
+    await page.goto('/settings#practice')
+    await expect(page.getByRole('switch', { name: 'Countdown after a pause' })).toBeChecked()
+  })
+
+for (const width of [1280, 390])
+  test(`Back goes from the test to the calibration and on to the settings, ${width} px wide`, async ({
+    page,
+  }) => {
+    await openPieceToPlay(page)
+    await page.setViewportSize({ width, height: 844 })
+    await openCalibration(page)
+    const calibration = page.getByRole('dialog', { name: 'Calibrate sound' })
+    const back = calibration.getByRole('button', { name: 'Back' })
+    for (const way of ['Take the test', 'Adjust by hand']) {
+      await calibration.getByRole('button', { name: way }).click()
+      await expect(calibration.getByRole('button', { name: way })).toHaveCount(0)
+      // the keys that tap in the test still press the button they are on
+      await back.press('Enter')
+      await expect(calibration.getByText('Use the speakers or headphones')).toBeVisible()
+    }
+    await back.click()
+    await expect(calibration).toHaveCount(0)
+    const settings = page.getByRole('dialog', { name: 'Practice settings' })
+    await expect(settings).toBeVisible()
+    // Escape leaves altogether, from the calibration too
+    await calibrateAgain(page)
+    await expect(calibration).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
 test('tapping along finds the sound’s delay, and Done keeps it', async ({ page }) => {
   await openPieceToPlay(page)
-  await (await openMore(page)).getByRole('menuitem', { name: 'Calibrate sound' }).click()
+  await openCalibration(page)
   const game = page.getByTestId('calibrate')
   await game.getByRole('button', { name: 'Take the test' }).click()
   // eight taps at once come equally late, so they agree
@@ -1699,9 +1761,9 @@ test('tapping along finds the sound’s delay, and Done keeps it', async ({ page
   const kept = parseInt((await value.textContent())!)
   await game.getByRole('button', { name: 'Done' }).click()
   await expect(game).toHaveCount(0)
-  // the menu keeps it, to test again or set by hand: the line and the click
+  // the settings keep it, to test again or set by hand: the line and the click
   // go on together, and the line follows each step
-  await (await openMore(page)).getByRole('menuitem', { name: 'Calibrate sound' }).click()
+  await calibrateAgain(page)
   await expect(game).toContainText(`${kept} ms`)
   await game.getByRole('button', { name: 'Adjust by hand' }).click()
   await expect(heading).toHaveText('Match the line to the click')
@@ -1815,13 +1877,11 @@ test.describe('another sound output', () => {
       page.evaluate((u) => (window as unknown as { plug(u: string): void }).plug(u), used)
     const game = page.getByTestId('calibrate')
     const value = game.getByRole('group', { name: 'Sound delay' })
-    const calibrate = async () =>
-      (await openMore(page)).getByRole('menuitem', { name: 'Calibrate sound' }).click()
-    await calibrate()
+    await openCalibration(page)
     await game.getByRole('button', { name: 'Adjust by hand' }).click()
     await value.getByRole('button', { name: 'Increase' }).click()
     await game.getByRole('button', { name: 'Done' }).click()
-    await calibrate()
+    await calibrateAgain(page)
     await game.getByRole('switch', { name: 'Remember this for each device' }).click()
     await expect(game).toContainText('Headphones')
     // asked once, and the microphone let go of

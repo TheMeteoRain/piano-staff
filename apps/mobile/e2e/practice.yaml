@@ -144,6 +144,23 @@ appId: fi.akash.piano.mobile
     timeout: 5000
 - takeScreenshot: practice-long-press
 
+# the cog has the settings of playing, with the sound's calibration
+- tapOn: 'Practice settings'
+- waitForAnimationToEnd
+- assertVisible: 'Countdown after a pause'
+- assertVisible: 'Empty measure first'
+- takeScreenshot: practice-settings
+- tapOn: 'Calibrate'
+- extendedWaitUntil:
+    visible: 'Take the test'
+    timeout: 10000
+- tapOn: 'Back'
+- extendedWaitUntil:
+    visible: 'Empty measure first'
+    timeout: 10000
+- back
+- waitForAnimationToEnd
+
 # falling notes and back
 - tapOn: 'Falling notes'
 - extendedWaitUntil:

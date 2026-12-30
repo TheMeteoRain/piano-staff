@@ -21,6 +21,8 @@ import {
 export interface ModalState {
   open: boolean
   title?: string
+  /** goes back to what was open before it */
+  onBack?: () => void
   /** renders the opener's default slot inside the modal */
   content: () => VNode[] | undefined
 }
@@ -56,7 +58,7 @@ let closed: Promise<unknown> = Promise.resolve()
  * A modal opened while another closes shows once that one has gone.
  */
 export function useModal(
-  props: { open: boolean; title?: string },
+  props: { open: boolean; title?: string; onBack?: () => void },
   emit: (event: 'update:open', open: boolean) => void,
   page: Component,
   options: Partial<ShowModalOptions>,
@@ -65,11 +67,16 @@ export function useModal(
   const state = reactive<ModalState>({
     open: false,
     title: props.title,
+    onBack: props.onBack,
     content: () => slots.default?.(),
   })
   watch(
     () => props.title,
     (title) => (state.title = title),
+  )
+  watch(
+    () => props.onBack,
+    (onBack) => (state.onBack = onBack),
   )
   let shown: Promise<unknown> = Promise.resolve()
   watch(

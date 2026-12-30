@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The phone's floating top bar (Penpot "Phone / Practice · controls"):
 // back, the title with "Bar n of N" centred, the icon-only Sheet | Falling
-// notes toggle and More (zoom and Page/Continuous). The title opens About
+// notes toggle, the cog (Practice settings) and More (zoom and Page/Continuous). The title opens About
 // this score.
 import { Button } from '@/shared/ui/button'
 import { GLYPHS } from '@/shared/ui/icon'
@@ -18,6 +18,7 @@ defineProps<{
 const emit = defineEmits<{
   back: []
   about: []
+  settings: []
   more: []
   'update:view': [view: PracticeView]
 }>()
@@ -33,7 +34,7 @@ const VIEWS = [
 </script>
 
 <template>
-  <GridLayout columns="auto, *, auto, auto" class="topbar">
+  <GridLayout columns="auto, *, auto, auto, auto" class="topbar">
     <Button
       col="0"
       kind="icon-plain"
@@ -74,6 +75,14 @@ const VIEWS = [
     />
     <Button
       col="3"
+      kind="icon-plain"
+      size="touch"
+      icon="settings"
+      label="Practice settings"
+      @press="emit('settings')"
+    />
+    <Button
+      col="4"
       kind="icon-plain"
       size="touch"
       icon="ellipsis"

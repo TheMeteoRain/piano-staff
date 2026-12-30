@@ -2,11 +2,11 @@
 // The floating top bar (DESIGN.md, Practice is immersive): back, the title
 // with "Measure n of N", the centred Sheet | Falling notes toggle, zoom, the
 // layout (Page, Two pages where there is room, Continuous; icons only when it
-// has three), the pin and More at the end: Edit (opens the editor at that
+// has three), the pin, the cog (Practice settings) and More at the end: Edit (opens the editor at that
 // measure), Move to, Add to collection and Page breaks. Tablet keeps it in one row
 // with an icon back button and an icon-only layout; narrow (`phone`) it shows
 // back, the title, the icon-only toggle and its own More (the `more` slot),
-// which holds zoom and the layout too. A score of Shared that isn't in the
+// which holds zoom and the layout too, with the cog before it. A score of Shared that isn't in the
 // Library (no `stage`) has Add to library, and no Edit or Move to.
 import { computed } from 'vue'
 import type { SheetLayout } from '@piano-staff/core'
@@ -36,8 +36,6 @@ const props = defineProps<{
   stages: Choice[]
   /** the Add to collection checklist */
   collections: Choice[]
-  /** the piano is loaded, so the sound can be calibrated */
-  calibratable?: boolean
   adding?: boolean
   addFailed?: boolean
 }>()
@@ -46,7 +44,7 @@ const emit = defineEmits<{
   pageBreaks: []
   edit: []
   add: []
-  calibrate: []
+  settings: []
   about: []
 }>()
 const view = defineModel<PracticeView>('view', { required: true })
@@ -120,12 +118,6 @@ const menu = computed<MenuItem[]>(() => [
         },
       ]
     : []),
-  {
-    icon: 'volume-2' as const,
-    label: 'Calibrate sound',
-    disabled: !props.calibratable,
-    run: () => emit('calibrate'),
-  },
 ])
 const percent = (z: number) => `${z}%`
 </script>
@@ -208,6 +200,13 @@ const percent = (z: number) => `${z}%`
       :class="mode === 'desktop' && 'absolute left-1/2 -translate-x-1/2'"
     />
     <template v-if="mode === 'phone'">
+      <Button
+        kind="icon-plain"
+        size="touch"
+        icon="settings"
+        label="Practice settings"
+        @press="emit('settings')"
+      />
       <slot name="more" />
     </template>
     <template v-else>
@@ -243,6 +242,14 @@ const percent = (z: number) => `${z}%`
       >
         <Icon name="pin" :size="18" />
       </button>
+      <Button
+        kind="icon"
+        icon="settings"
+        label="Practice settings"
+        title="Practice settings"
+        class="pointer-coarse:size-11"
+        @press="emit('settings')"
+      />
       <!-- nothing is in it for a score of Shared in the falling view -->
       <MoreMenu
         v-if="menu.length"

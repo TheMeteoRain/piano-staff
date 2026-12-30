@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// Calibrating the sound (Practice's ⋯ menu and Settings › Sound): how late a sound output is,
+// Calibrating the sound (the cog of an open score and Settings › Sound): how late a sound output is,
 // for the playhead to wait for it, found by a test or set by hand. In the
 // test the learner taps to a click that is heard, then with the sound off to
 // a playhead that is seen; the difference is the delay (core,
 // calibration.ts). Each tap to the click drops a dot on a line in
 // milliseconds. The test ends, and setting by hand begins, with the playhead
 // and the click together, the delay applied, to fine-tune by the Stepper;
-// Done keeps it, closing changes nothing. Taps are the pad, Space or Enter.
+// Done keeps it, closing changes nothing. Back leaves the test or setting by
+// hand for the first step, and from there goes where it was opened from
+// (`onBack`), as Done then does. Taps are the pad, Space or Enter.
 // Where the browser can tell the outputs apart by name, a switch remembers
 // the delay of each.
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
@@ -26,7 +28,7 @@ import { Stepper } from '@/shared/ui/stepper'
 import { Switch } from '@/shared/ui/switch'
 import type { SoundOutput } from '../model/sound-output'
 
-const props = defineProps<{ output: SoundOutput }>()
+const props = defineProps<{ output: SoundOutput; onBack?: () => void }>()
 const open = defineModel<boolean>('open', { required: true })
 const { player } = useAdapters()
 
@@ -54,7 +56,7 @@ function go(to: typeof step.value) {
   silence()
   offsets.value = []
   since = performance.now()
-  if (to !== 'see') track = player.clickTrack?.(BEAT_MS)
+  if (to !== 'see' && to !== 'start') track = player.clickTrack?.(BEAT_MS)
   step.value = to
 }
 /** the time since the first beat: heard as the system says, or seen */
@@ -83,6 +85,9 @@ function tap() {
 // music behind it nor, tapped once too often, press Done
 function onKey(e: KeyboardEvent) {
   if (!open.value || (e.key !== ' ' && e.key !== 'Enter')) return
+  // Back and Close, reached with Tab, keep their keys
+  if (e.target instanceof Element && e.target.matches('[aria-label="Back"], [aria-label="Close"]'))
+    return
   const settling = step.value === 'done' && performance.now() - since < 1200
   if (!tapping.value && !settling) return
   e.preventDefault()
@@ -149,8 +154,12 @@ function adjust() {
 }
 function keep() {
   props.output.save(delay.value)
-  open.value = false
+  if (props.onBack) props.onBack()
+  else open.value = false
 }
+const back = computed(() =>
+  step.value === 'start' ? props.onBack : () => go('start'),
+)
 </script>
 
 <template>
@@ -158,6 +167,7 @@ function keep() {
     v-model:open="open"
     title="Calibrate sound"
     title-class="mb-1 text-title font-bold"
+    :on-back="back"
   >
     <div class="mx-auto max-w-[520px]" data-testid="calibrate">
       <template v-if="step === 'start'">

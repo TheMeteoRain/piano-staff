@@ -3,8 +3,10 @@
 // at the bottom (card, 12pt top corners, grab handle, Raised shadow). A tap
 // on the scrim or a pull down closes it. A sheet too
 // tall for the screen ends below the status bar; a ScrollView in it scrolls.
+import type { AndroidActivityBackPressedEventData } from '@nativescript/core'
 import { getCurrentInstance, watch } from 'nativescript-vue'
 import { fillModalPage, type ModalState } from '../../lib/modal'
+import { Button } from '../button'
 
 const props = defineProps<{ state: ModalState }>()
 const app = getCurrentInstance()!.appContext
@@ -13,6 +15,11 @@ watch(
   () => props.state.open,
   (open) => open || closeModal(),
 )
+function onSystemBack(e: AndroidActivityBackPressedEventData) {
+  if (!props.state.onBack) return
+  e.cancel = true
+  props.state.onBack()
+}
 const Content = () => props.state.content()
 </script>
 
@@ -21,6 +28,7 @@ const Content = () => props.state.content()
     actionBarHidden="true"
     androidOverflowEdge="dont-apply"
     @shownModally="fillModalPage"
+    @activityBackPressed="onSystemBack"
   >
     <GridLayout rows="*, auto" class="sheet-scrim">
       <StackLayout
@@ -37,7 +45,19 @@ const Content = () => props.state.content()
         @pulledAway="closeModal"
       >
         <StackLayout class="sheet-grab" />
-        <Label v-if="state.title" :text="state.title" class="sheet-title" />
+        <GridLayout v-if="state.title" columns="auto, *">
+          <Button
+            v-if="state.onBack"
+            col="0"
+            kind="icon-plain"
+            size="touch"
+            icon="chevron-left"
+            label="Back"
+            class="sheet-back"
+            @press="state.onBack()"
+          />
+          <Label col="1" :text="state.title" class="sheet-title" />
+        </GridLayout>
         <Content />
       </SheetView>
     </GridLayout>
@@ -63,6 +83,9 @@ const Content = () => props.state.content()
   border-radius: 3;
   background-color: var(--hair-strong);
   horizontal-align: center;
+}
+.sheet-back {
+  margin: -8 0 4 -12;
 }
 .sheet-title {
   margin-bottom: 12;

@@ -2,7 +2,7 @@
 // A modal dialog (shadcn-vue Dialog on Reka UI, restyled to DESIGN.md): card,
 // 12px corners, Raised shadow, at most 760px wide (48px from the screen edges
 // from rail width up, so 738 on a portrait tablet), scrim behind. Header with
-// the title and a close button (44px on touch), the body in the default
+// the title, after a back button with `onBack`, and a close button (44px on touch), the body in the default
 // slot (the `dialog` container, for content that lays out by its width),
 // actions in the `footer` slot (in a narrow window its note takes a row of
 // its own), `width` a narrower maximum. Escape,
@@ -29,6 +29,8 @@ defineProps<{
   required?: boolean
   /** a press outside doesn't close it: it holds work */
   stay?: boolean
+  /** goes back to what was open before it */
+  onBack?: () => void
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const shellWidth = useShellWidth()
@@ -51,6 +53,15 @@ const wide = computed(() => shellWidth.value >= RAIL_WIDTH)
         class="fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-32px)] max-w-[760px] flex-col overflow-hidden rounded-card border border-hair bg-card text-ink shadow-raised outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in"
       >
         <header class="flex min-h-[58px] items-center gap-3 pt-[18px] pr-[18px] pl-6">
+          <button
+            v-if="onBack"
+            type="button"
+            aria-label="Back"
+            class="-mr-1.5 -ml-3 grid size-10 shrink-0 place-items-center rounded-control text-ink-2 pointer-coarse:size-11 transition-colors duration-150 pointer-fine:hover:bg-accent-soft pointer-fine:hover:text-ink active:bg-accent-soft active:text-accent"
+            @click="onBack"
+          >
+            <Icon name="chevron-left" :size="20" />
+          </button>
           <DialogTitle
             class="min-w-0 flex-1 text-[20px] leading-[1.2] font-bold tracking-[-0.015em]"
           >

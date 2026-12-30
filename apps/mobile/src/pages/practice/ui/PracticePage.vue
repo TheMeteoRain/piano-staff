@@ -21,6 +21,7 @@
 // Continuous) starts as Page every time.
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   onUnmounted,
@@ -70,6 +71,7 @@ import { showScoreView } from '../model/score-view'
 import AboutPiece from './AboutPiece.vue'
 import LeadInPill from './LeadInPill.vue'
 import PlayerPanel, { type Tool } from './PlayerPanel.vue'
+import PracticeSettings from './PracticeSettings.vue'
 import PracticeTopBar, { type PracticeView } from './PracticeTopBar.vue'
 import FallingNotes from './FallingNotes.vue'
 import FollowChip from './FollowChip.vue'
@@ -295,6 +297,9 @@ const LAYOUTS = [
 
 // --- the sound's delay: what the notice says once the music has stopped
 const calibrating = ref(false)
+const settings = ref(false)
+/** the calibration was opened from the settings, and goes back to them */
+const fromSettings = ref(false)
 const sound = useSoundOutput(() => state.playing)
 const soundNotice = computed(() => {
   const advice = sound.advice.value
@@ -314,7 +319,19 @@ function calibrate() {
   // the heads-up has done its work
   if (sound.advice.value && !sound.advice.value.changed) sound.close()
   if (state.playing) session.value?.pause()
-  openFromMore(calibrating)
+  fromSettings.value = settings.value
+  settings.value = false
+  calibrating.value = true
+}
+/** Opens the settings of playing, with the music stopped. */
+function openSettings() {
+  if (state.playing) session.value?.pause()
+  settings.value = true
+}
+function backToSettings() {
+  calibrating.value = false
+  // a sheet waits only for one that closed before it was asked to open
+  void nextTick(() => (settings.value = true))
 }
 
 // where the playhead is while the learner has scrolled away from it
@@ -427,13 +444,7 @@ const aboutRow = {
   line: 'Composer, key, tempo and your practice',
   open: (): void => openFromMore(about),
 }
-const soundRow = {
-  icon: 'volume-2' as const,
-  title: 'Calibrate sound',
-  line: 'For headphones and speakers that play late',
-  open: calibrate,
-}
-const moreRows = computed(() => !inLibrary.value ? [soundRow, aboutRow] : [
+const moreRows = computed(() => !inLibrary.value ? [aboutRow] : [
   {
     icon: 'pencil' as const,
     title: 'Edit this score',
@@ -452,7 +463,6 @@ const moreRows = computed(() => !inLibrary.value ? [soundRow, aboutRow] : [
     line: inCollections.value.join(', ') || 'Not in a collection',
     open: () => openFromMore(collectSheet),
   },
-  soundRow,
   aboutRow,
 ])
 
@@ -574,6 +584,7 @@ onBeforeUnmount(leave)
         class="practice-top"
         @back="back"
         @about="about = true"
+        @settings="openSettings"
         @more="more = true"
       />
 
@@ -884,7 +895,16 @@ onBeforeUnmount(leave)
           @press="more = false"
         />
       </BottomSheet>
-      <CalibrateSound v-model:open="calibrating" :output="sound" />
+      <PracticeSettings
+        v-model:open="settings"
+        :delay="sound.delay.value"
+        @calibrate="calibrate"
+      />
+      <CalibrateSound
+        v-model:open="calibrating"
+        :output="sound"
+        :on-back="fromSettings ? backToSettings : undefined"
+      />
       <ChoiceSheet
         v-model:open="stageSheet"
         title="Move to"

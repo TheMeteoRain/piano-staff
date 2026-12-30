@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A bottom sheet on a phone (useOnPhone); anywhere else the same content in
 // the app's Dialog, with its title and close button, and the `lead` and
-// `footer` slots (its size, header and title options are the sheet's). The
+// `footer` slots, and `onBack`'s back button before the title (its size, header and title options are the sheet's). The
 // sheet (shadcn-vue Drawer on Reka UI, restyled to DESIGN.md): card, 12px top corners, grab handle, Raised shadow, scrim
 // behind. Swipe down, Escape or the scrim close it. A `full` sheet reaches
 // up to 56px below the screen edge, with a 44px header (Cancel, or the
@@ -24,6 +24,7 @@ import { useKeyboardInset } from '@/shared/lib/keyboard-inset'
 import { useOnPhone } from '@/shared/lib/on-phone'
 import { cn } from '@/shared/lib/utils'
 import { Dialog } from '@/shared/ui/dialog'
+import { Icon } from '@/shared/ui/icon'
 
 const props = defineProps<{
   title?: string
@@ -37,6 +38,8 @@ const props = defineProps<{
   /** the full sheet's header button: "Cancel" by default, which closes */
   cancel?: string
   onCancel?: () => void
+  /** goes back to what was open before it: a short sheet and the dialog */
+  onBack?: () => void
 }>()
 const open = defineModel<boolean>('open', { required: true })
 
@@ -53,7 +56,7 @@ watch(keyboard, async () => {
 </script>
 
 <template>
-  <Dialog v-if="!onPhone" v-model:open="open" :title="title ?? ''" :width="480">
+  <Dialog v-if="!onPhone" v-model:open="open" :title="title ?? ''" :width="480" :on-back="onBack">
     <slot name="lead" />
     <slot />
     <template v-if="$slots.footer" #footer><slot name="footer" /></template>
@@ -110,11 +113,27 @@ watch(keyboard, async () => {
         <template v-else>
           <!-- above the title: an icon tile -->
           <slot name="lead" />
-          <DrawerTitle
+          <div
             v-if="title"
-            :class="cn('mb-3 text-headline', titleClass, center && 'text-center')"
-            >{{ title }}</DrawerTitle
+            :class="
+              cn(
+                'mb-3 flex items-center text-headline',
+                titleClass,
+                center && 'justify-center text-center',
+              )
+            "
           >
+            <button
+              v-if="onBack"
+              type="button"
+              aria-label="Back"
+              class="-my-2.5 -ml-3 grid size-11 shrink-0 place-items-center rounded-control text-ink-2 active:bg-accent-soft active:text-accent"
+              @click="onBack"
+            >
+              <Icon name="chevron-left" :size="20" />
+            </button>
+            <DrawerTitle>{{ title }}</DrawerTitle>
+          </div>
         </template>
         <div
           ref="body"

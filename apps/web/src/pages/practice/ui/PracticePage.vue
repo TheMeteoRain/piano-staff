@@ -84,6 +84,7 @@ import {
 } from '@piano-staff/engine'
 import AboutPiece from './AboutPiece.vue'
 import PlayerBar, { type Control, type Tool } from './PlayerBar.vue'
+import PracticeSettings from './PracticeSettings.vue'
 import PracticeTopBar, { type PracticeView } from './PracticeTopBar.vue'
 import PrintScore from './PrintScore.vue'
 import FallingNotes from './FallingNotes.vue'
@@ -142,6 +143,9 @@ async function addToLibrary() {
 let left = false
 const about = ref(false)
 const calibrating = ref(false)
+const settings = ref(false)
+/** the calibration was opened from the settings, and goes back to them */
+const fromSettings = ref(false)
 
 const onPhone = useOnPhone()
 const shellWidth = useShellWidth()
@@ -727,9 +731,19 @@ function openSheet(title: string) {
 function calibrate() {
   // the heads-up has done its work
   if (sound.advice.value && !sound.advice.value.changed) sound.close()
-  more.value = false
+  fromSettings.value = settings.value
+  settings.value = false
   if (state.playing) session.value?.pause()
   calibrating.value = true
+}
+/** Opens the settings of playing, with the music stopped. */
+function openSettings() {
+  if (state.playing) session.value?.pause()
+  settings.value = true
+}
+function backToSettings() {
+  calibrating.value = false
+  settings.value = true
 }
 
 function back() {
@@ -1069,8 +1083,7 @@ const waitPill = computed(
           @page-breaks="togglePageBreaks"
           @edit="editHere"
           @add="addToLibrary"
-          :calibratable="audioReady"
-          @calibrate="calibrate"
+          @settings="openSettings"
           @about="about = true"
         >
           <template #more>
@@ -1169,25 +1182,6 @@ const waitPill = computed(
                     </button>
                   </component>
                 </template>
-                <button
-                  type="button"
-                  :disabled="!audioReady"
-                  class="-mx-1 flex items-center gap-3 rounded-control px-1 py-2.5 text-left active:bg-accent-soft disabled:opacity-40"
-                  @click="calibrate"
-                >
-                  <span
-                    class="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent"
-                  >
-                    <Icon name="volume-2" :size="18" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block text-body font-semibold">Calibrate sound</span>
-                    <span class="block text-meta text-ink-2"
-                      >Matches the playhead to what you hear</span
-                    >
-                  </span>
-                  <Icon name="chevron-right" :size="18" class="text-ink-2" />
-                </button>
                 <Button
                   v-if="onPhone"
                   kind="ghost"
@@ -1433,7 +1427,17 @@ const waitPill = computed(
         @corrected="correct"
         @editor="editHere"
       />
-      <CalibrateSound v-model:open="calibrating" :output="sound" />
+      <PracticeSettings
+        v-model:open="settings"
+        :delay="sound.delay.value"
+        :calibratable="audioReady"
+        @calibrate="calibrate"
+      />
+      <CalibrateSound
+        v-model:open="calibrating"
+        :output="sound"
+        :on-back="fromSettings ? backToSettings : undefined"
+      />
       <ChoiceSheet
         v-for="row in moreRows"
         :key="row.title"

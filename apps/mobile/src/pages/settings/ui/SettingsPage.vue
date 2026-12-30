@@ -45,10 +45,10 @@ import { Icon } from '@/shared/ui/icon'
 import { NavBar } from '@/shared/ui/nav-bar'
 import { ScreenTitle } from '@/shared/ui/screen-title'
 import { SearchField } from '@/shared/ui/search-field'
+import { SettingsRow } from '@/shared/ui/settings-row'
 import { Switch } from '@/shared/ui/switch'
 import { loadLicences } from '../model/licences'
 import MidiSettings from './MidiSettings.vue'
-import SettingsRow from './SettingsRow.vue'
 
 const DEVELOPMENT_TOOLS = __DEVELOPMENT_TOOLS__
 const adapters = useAdapters()

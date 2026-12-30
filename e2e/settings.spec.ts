@@ -394,6 +394,11 @@ test('Sound calibrates with no score open: the click plays and the delay is kept
   await expect(row).toContainText('0 ms')
   await row.getByRole('button', { name: 'Calibrate' }).click()
   const game = page.getByTestId('calibrate')
+  // nowhere to go back to from the first step here
+  const back = page.getByRole('dialog').getByRole('button', { name: 'Back' })
+  await expect(back).toHaveCount(0)
+  await game.getByRole('button', { name: 'Take the test' }).click()
+  await back.click()
   await game.getByRole('button', { name: 'Adjust by hand' }).click()
   // the line goes by the click's own clock
   const line = () => game.locator('svg g').last().getAttribute('transform')
