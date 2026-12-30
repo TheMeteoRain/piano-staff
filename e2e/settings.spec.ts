@@ -472,7 +472,7 @@ test('the address names the picked category, and opens on it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 })
-  await page.goto('/settings#midi')
+  await page.goto('/settings#midi-keyboard')
   await expect(groups(page)).toHaveText(['MIDI keyboard'])
   await categories(page).getByRole('button', { name: 'Appearance' }).click()
   await expect(page).toHaveURL(/\/settings#appearance$/)

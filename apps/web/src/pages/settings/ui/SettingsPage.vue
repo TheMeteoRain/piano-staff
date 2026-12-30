@@ -9,7 +9,7 @@
 // narrower. One search looks through every setting's label, help line and
 // option labels; typing selects All, and clearing returns to the category
 // picked before. On phone Settings sits under a back link to Profile.
-// The address names the picked category (/settings#midi).
+// The address names the picked category (/settings#midi-keyboard).
 // About › Update log, Privacy and Open-source licences (child routes) show in the content
 // column from the rail width, and in place of the whole page on phone.
 import {
@@ -91,26 +91,26 @@ const { state: update } = useAppUpdate()
 // the rows this device shows, with the text they show now
 const settings = computed(() =>
   SETTINGS.flatMap((s) => {
-    if (s.id === 'install' && !installable.value && !installed.value)
+    if (s.id === 'install-on-this-device' && !installable.value && !installed.value)
       return []
-    if (s.id === 'offline' && !serviceWorker) return []
-    if (s.id === 'reports' && !reporting) return []
+    if (s.id === 'works-offline' && !serviceWorker) return []
+    if (s.id === 'help-improve-musical-sight' && !reporting) return []
     // rows of the phone app, which keeps Maestro on the device
     if (s.id.startsWith('maestro-')) return []
     if (s.id === 'version')
       return [{ ...s, help: __APP_VERSION__ }]
     if (s.id === 'updates')
       return update.value ? [{ ...s, help: updateLine(update.value) }] : []
-    if (s.id === 'stored' && signedIn)
+    if (s.id === 'scores-on-this-device' && signedIn)
       return [{ ...s, help: 'Your online account keeps a copy too.' }]
     // the desktop app
-    if (s.id === 'stored' && systemParts)
+    if (s.id === 'scores-on-this-device' && systemParts)
       return [{ ...s, help: 'Kept on this computer only.' }]
-    if (s.id === 'delete-all' && signedIn)
+    if (s.id === 'delete-local-data' && signedIn)
       return [{ ...s, help: `${s.help} Your online account keeps its copy.` }]
-    if (s.id === 'licences')
+    if (s.id === 'open-source-licences')
       return [{ ...s, keywords: [...(s.keywords ?? []), ...partNames.value] }]
-    if (s.id === 'paper' && !whitePaper.value)
+    if (s.id === 'paper-theme' && !whitePaper.value)
       return [{ ...s, help: MATCH_THEME_LINE }]
     return [s]
   }),
@@ -394,7 +394,7 @@ const paper = computed({
             title="Practice"
             :phone-note="GET_READY_LINE"
           >
-            <SettingsRow id="get-ready">
+            <SettingsRow id="get-ready-after-a-pause">
               <Switch v-model="getReady" aria-label="Get ready after a pause" />
             </SettingsRow>
           </SettingsGroup>
@@ -419,14 +419,14 @@ const paper = computed({
                 :items="THEMES"
               />
             </SettingsRow>
-            <SettingsRow id="paper">
+            <SettingsRow id="paper-theme">
               <SettingChoice
                 v-model="paper"
                 label="Music in dark mode"
                 :items="PAPERS"
               />
             </SettingsRow>
-            <SettingsRow id="bar-numbers">
+            <SettingsRow id="measure-numbers">
               <SettingChoice
                 v-model="barNumbersChoice"
                 label="Measure numbers"

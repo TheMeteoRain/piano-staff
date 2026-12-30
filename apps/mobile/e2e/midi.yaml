@@ -26,13 +26,13 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Profile'
 - tapOn: 'Settings'
 - tapOn:
-    id: 'own-pace'
+    id: 'answer-at-your-own-pace'
 - scrollUntilVisible:
     element: 'Check the connection'
     centerElement: true
 # off until the learner turns it on
 - tapOn:
-    id: 'use-midi'
+    id: 'use-a-midi-keyboard'
 - assertVisible: 'No keyboard connected'
 - assertVisible: 'Last note, none'
 
@@ -58,11 +58,11 @@ appId: fi.akash.piano.mobile
 
 # switched off, the app takes no notes; on again, it does
 - tapOn:
-    id: 'use-midi'
+    id: 'use-a-midi-keyboard'
 - assertNotVisible: 'Test Keyboard'
 - assertVisible: 'Last note, none'
 - tapOn:
-    id: 'use-midi'
+    id: 'use-a-midi-keyboard'
 - assertVisible: 'Test Keyboard'
 - back
 - back

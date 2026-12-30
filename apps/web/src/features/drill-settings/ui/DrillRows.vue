@@ -29,14 +29,14 @@ const timeless = computed(() => kind === 'notes' && ownPace.value)
       :step="5"
     />
   </SettingsRow>
-  <SettingsRow id="weight-misses">
+  <SettingsRow id="ask-my-misses-more-often">
     <Switch v-model="weightMisses" aria-label="Ask my misses more often" />
   </SettingsRow>
   <template v-if="notes">
-    <SettingsRow id="own-pace">
+    <SettingsRow id="answer-at-your-own-pace">
       <Switch v-model="ownPace" aria-label="Answer at your own pace" />
     </SettingsRow>
-    <SettingsRow id="travel">
+    <SettingsRow id="note-travel-time">
       <SettingNumber
         v-model="travel"
         label="Note travel time"
@@ -44,7 +44,7 @@ const timeless = computed(() => kind === 'notes' && ownPace.value)
         v-bind="PREFERENCE_RANGES.noteTravelSeconds"
       />
     </SettingsRow>
-    <SettingsRow id="wait" :dim="ownPace">
+    <SettingsRow id="wait-between-notes" :dim="ownPace">
       <SettingNumber
         v-model="wait"
         label="Wait between notes"
@@ -54,7 +54,7 @@ const timeless = computed(() => kind === 'notes' && ownPace.value)
       />
     </SettingsRow>
   </template>
-  <SettingsRow id="answer-time" :dim="timeless">
+  <SettingsRow id="time-to-answer" :dim="timeless">
     <SettingNumber
       v-model="answerTime"
       label="Time to answer"

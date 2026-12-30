@@ -37,14 +37,19 @@ const rows = computed(() => {
   const R = PREFERENCE_RANGES
   const list: Row[] = [
     { id: 'round-length', number: roundLength, ...R.roundLength, step: 5 },
-    { id: 'weight-misses', on: weightMisses },
+    { id: 'ask-my-misses-more-often', on: weightMisses },
     ...(notes
       ? [
-          { id: 'own-pace', on: ownPace },
-          { id: 'travel', number: travel, ...R.noteTravelSeconds, seconds },
+          { id: 'answer-at-your-own-pace', on: ownPace },
+          {
+            id: 'note-travel-time',
+            number: travel,
+            ...R.noteTravelSeconds,
+            seconds,
+          },
           // with own pace there is no wait and no time limit to set
           {
-            id: 'wait',
+            id: 'wait-between-notes',
             number: wait,
             ...R.noteWaitSeconds,
             seconds,
@@ -53,7 +58,7 @@ const rows = computed(() => {
         ]
       : []),
     {
-      id: 'answer-time',
+      id: 'time-to-answer',
       number: answerTime,
       ...R.noteAnswerSeconds,
       seconds,

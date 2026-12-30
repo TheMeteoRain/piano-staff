@@ -95,7 +95,7 @@ test('a MIDI keyboard stands out until one is connected; the settings are done o
   const steps = page.getByRole('region', { name: 'First steps' })
   const keyboard = steps.getByRole('link', { name: /^Connect a MIDI keyboard/ })
   await keyboard.click()
-  await expect(page).toHaveURL(/\/settings#midi$/)
+  await expect(page).toHaveURL(/\/settings#midi-keyboard$/)
   await expect(page.getByText('Test Keyboard').first()).toBeVisible()
   const notice = page.getByTestId('step-notice')
   await expect(notice).toHaveCount(0)

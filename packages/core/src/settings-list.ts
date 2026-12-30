@@ -8,7 +8,7 @@ export type SettingsCategory =
   | 'practice'
   | 'drills'
   | 'sound'
-  | 'midi'
+  | 'midi-keyboard'
   | 'appearance'
   | 'app'
   | 'about'
@@ -18,7 +18,7 @@ export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
   { id: 'practice', label: 'Practice' },
   { id: 'drills', label: 'Drills' },
   { id: 'sound', label: 'Sound' },
-  { id: 'midi', label: 'MIDI keyboard' },
+  { id: 'midi-keyboard', label: 'MIDI keyboard' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'app', label: 'App' },
   { id: 'about', label: 'About' },
@@ -33,7 +33,7 @@ export const MATCH_THEME_LINE = 'Notation takes the dark theme’s colours.'
 
 export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
   {
-    id: 'get-ready',
+    id: 'get-ready-after-a-pause',
     category: 'practice',
     label: 'Get ready after a pause',
     help: GET_READY_LINE,
@@ -45,30 +45,30 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     help: 'Questions in each drill round.',
   },
   {
-    id: 'weight-misses',
+    id: 'ask-my-misses-more-often',
     category: 'drills',
     label: 'Ask my misses more often',
   },
   {
-    id: 'own-pace',
+    id: 'answer-at-your-own-pace',
     category: 'drills',
     label: 'Answer at your own pace',
     help: 'Note drills: no time limit, answer the next note right away.',
   },
   {
-    id: 'travel',
+    id: 'note-travel-time',
     category: 'drills',
     label: 'Note travel time',
     help: 'How long a note takes to reach the answer line. Lower is harder.',
   },
   {
-    id: 'wait',
+    id: 'wait-between-notes',
     category: 'drills',
     label: 'Wait between notes',
     help: 'Pause after each answer. 0 for none.',
   },
   {
-    id: 'answer-time',
+    id: 'time-to-answer',
     category: 'drills',
     label: 'Time to answer',
     help: 'After this the question counts as missed.',
@@ -87,14 +87,14 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['delay', 'latency', 'bluetooth', 'wireless', 'sync', 'TV'],
   },
   {
-    id: 'use-midi',
-    category: 'midi',
+    id: 'use-a-midi-keyboard',
+    category: 'midi-keyboard',
     label: 'Use a MIDI keyboard',
     help: 'Play to answer exercises, to move through a score in Wait mode, and to add notes in the editor.',
   },
   {
-    id: 'check-midi',
-    category: 'midi',
+    id: 'check-the-connection',
+    category: 'midi-keyboard',
     label: 'Check the connection',
     help: 'Play any key: the note shows here.',
   },
@@ -106,14 +106,14 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     options: ['System', 'Light', 'Dark'],
   },
   {
-    id: 'paper',
+    id: 'paper-theme',
     category: 'appearance',
     label: 'Music in dark mode',
     help: WHITE_PAPER_LINE,
     options: ['White paper', 'Match theme'],
   },
   {
-    id: 'bar-numbers',
+    id: 'measure-numbers',
     category: 'appearance',
     label: 'Measure numbers',
     help: 'At the start of each line, as printed music has them, or over every measure.',
@@ -121,25 +121,25 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['bar'],
   },
   {
-    id: 'install',
+    id: 'install-on-this-device',
     category: 'app',
     label: 'Install on this device',
     help: 'Opens from your dock or home screen, full screen.',
   },
   {
-    id: 'offline',
+    id: 'works-offline',
     category: 'app',
     label: 'Works offline',
     help: 'The app and its piano open without internet.',
   },
   {
-    id: 'stored',
+    id: 'scores-on-this-device',
     category: 'app',
     label: 'Scores on this device',
     help: 'Kept in this browser only. Clearing site data removes them.',
   },
   {
-    id: 'tips',
+    id: 'tips-and-guides',
     category: 'app',
     label: 'Tips and guides',
     help: 'Short help the first time you do something',
@@ -153,7 +153,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['AI model', 'music reader', 'photo', 'PDF', 'scans', 'download'],
   })),
   {
-    id: 'reports',
+    id: 'help-improve-musical-sight',
     category: 'app',
     label: 'Help improve Musical Sight',
     help: 'Sends error reports and usage statistics.',
@@ -174,13 +174,13 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['backup', 'import', 'move'],
   },
   {
-    id: 'reset',
+    id: 'reset-settings',
     category: 'app',
     label: 'Reset settings',
     help: 'Puts every setting on this page back to its default.',
   },
   {
-    id: 'delete-all',
+    id: 'delete-local-data',
     category: 'app',
     label: 'Delete local data',
     help: 'Scores, collections, progress and settings, from this device.',
@@ -212,7 +212,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['data', 'gdpr', 'cookies', 'policy'],
   },
   {
-    id: 'licences',
+    id: 'open-source-licences',
     category: 'about',
     label: 'Open-source licences',
     help: 'The parts this app is built with, and their licences',
@@ -220,7 +220,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['license', 'open source', 'credits'],
   },
   {
-    id: 'notice',
+    id: 'a-note-from-the-developer',
     category: 'about',
     label: 'A note from the developer',
     keywords: ['free', 'price', 'cost', 'paid', 'money', 'ads'],

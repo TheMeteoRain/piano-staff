@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { searchSettings, type SearchableSetting } from '../src'
+import { SETTINGS as ALL, SETTINGS_CATEGORIES, searchSettings, type SearchableSetting } from '../src'
 
 const SETTINGS: SearchableSetting<'drills' | 'sound' | 'appearance'>[] = [
   {
@@ -76,4 +76,14 @@ it('finds a setting by a keyword it does not show, with nothing to highlight', (
   const found = searchSettings(settings, 'pdf')
   expect([...found.matches]).toEqual([['reader-piano', undefined]])
   expect(found.counts).toEqual({ app: 1 })
+})
+
+it('every category and setting is called by its label', () => {
+  const others = [...SETTINGS_CATEGORIES, ...ALL].filter(
+    ({ id, label }) => id !== label.toLowerCase().replaceAll(' ', '-'),
+  )
+  // the paper is what it changes; the label says when
+  expect(others.map(({ id, label }) => [id, label])).toEqual([
+    ['paper-theme', 'Music in dark mode'],
+  ])
 })

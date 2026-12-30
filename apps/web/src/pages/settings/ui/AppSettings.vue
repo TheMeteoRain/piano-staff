@@ -115,21 +115,21 @@ async function deleteEverything() {
     id="app"
     title="App"
     :rows="[
-      'install',
-      'offline',
-      'stored',
-      'tips',
-      'reports',
+      'install-on-this-device',
+      'works-offline',
+      'scores-on-this-device',
+      'tips-and-guides',
+      'help-improve-musical-sight',
       'back-up',
       'restore',
-      'reset',
-      'delete-all',
+      'reset-settings',
+      'delete-local-data',
     ]"
   >
-    <SettingsRow id="install">
+    <SettingsRow id="install-on-this-device">
       <InstallApp />
     </SettingsRow>
-    <SettingsRow id="offline">
+    <SettingsRow id="works-offline">
       <span
         v-if="offline === 'ready'"
         class="flex items-center gap-1.5 text-control font-semibold text-ok"
@@ -140,15 +140,15 @@ async function deleteEverything() {
         offline === 'downloading' ? 'Downloading…' : 'Not available'
       }}</span>
     </SettingsRow>
-    <SettingsRow id="stored">
+    <SettingsRow id="scores-on-this-device">
       <span class="text-body whitespace-nowrap text-ink" data-testid="stored">{{
         stored
       }}</span>
     </SettingsRow>
-    <SettingsRow id="tips">
+    <SettingsRow id="tips-and-guides">
       <Switch v-model="tipsAndGuides" aria-label="Tips and guides" />
     </SettingsRow>
-    <SettingsRow id="reports" described>
+    <SettingsRow id="help-improve-musical-sight" described>
       <Switch v-model="sendReports" aria-label="Help improve Musical Sight" />
     </SettingsRow>
     <SettingsRow id="back-up">
@@ -177,7 +177,7 @@ async function deleteEverything() {
         @press="restorer?.choose()"
       />
     </SettingsRow>
-    <SettingsRow id="reset">
+    <SettingsRow id="reset-settings">
       <Button
         kind="ghost"
         label="Reset…"
@@ -185,7 +185,7 @@ async function deleteEverything() {
         @press="confirming = true"
       />
     </SettingsRow>
-    <SettingsRow id="delete-all">
+    <SettingsRow id="delete-local-data">
       <Button
         kind="ghost"
         label="Delete…"
@@ -200,7 +200,13 @@ async function deleteEverything() {
   <SettingsGroup
     id="about"
     title="About"
-    :rows="['version', 'update-log', 'updates', 'privacy', 'licences']"
+    :rows="[
+      'version',
+      'update-log',
+      'updates',
+      'privacy',
+      'open-source-licences',
+    ]"
   >
     <SettingsRow id="version" described />
     <SettingsRow id="update-log" to="/settings/updates">
@@ -223,7 +229,7 @@ async function deleteEverything() {
     <SettingsRow id="privacy" to="/settings/privacy">
       <Icon name="chevron-right" :size="16" class="text-ink-2" />
     </SettingsRow>
-    <SettingsRow id="licences" to="/settings/licences">
+    <SettingsRow id="open-source-licences" to="/settings/licences">
       <Icon name="chevron-right" :size="16" class="text-ink-2" />
     </SettingsRow>
   </SettingsGroup>
@@ -231,7 +237,7 @@ async function deleteEverything() {
   <SettingsGroup
     id="about"
     anchor="notice"
-    :rows="['notice']"
+    :rows="['a-note-from-the-developer']"
     title="A note from the developer"
   >
     <div class="max-w-[65ch] space-y-3 py-4 text-body leading-[1.6] text-ink">

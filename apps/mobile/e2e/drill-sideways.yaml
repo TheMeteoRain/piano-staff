@@ -18,7 +18,7 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Profile'
 - tapOn: 'Settings'
 - tapOn:
-    id: 'own-pace'
+    id: 'answer-at-your-own-pace'
 - back
 - tapOn: 'Exercises'
 

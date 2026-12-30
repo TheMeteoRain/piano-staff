@@ -28,13 +28,13 @@ watch(wanted, () => (lastNote.value = ''))
   <StackLayout>
     <Label text="MIDI keyboard" class="group-title" />
     <StackLayout class="group">
-      <SettingsRow v-if="row('use-midi')" :row="row('use-midi')!">
+      <SettingsRow v-if="row('use-a-midi-keyboard')" :row="row('use-a-midi-keyboard')!">
         <Label v-if="!supported" text="Not supported" class="row-value" />
         <Switch
           v-else
           :model-value="wanted"
           accessibilityLabel="Use a MIDI keyboard"
-          testID="use-midi"
+          testID="use-a-midi-keyboard"
           @update:model-value="wanted = $event"
         />
       </SettingsRow>
@@ -64,9 +64,9 @@ watch(wanted, () => (lastNote.value = ''))
         </template>
       </template>
       <SettingsRow
-        v-if="row('check-midi')"
-        :row="row('check-midi')!"
-        :divider="!searching || !!row('use-midi')"
+        v-if="row('check-the-connection')"
+        :row="row('check-the-connection')!"
+        :divider="!searching || !!row('use-a-midi-keyboard')"
         :dim="!supported || !wanted"
       >
         <StackLayout

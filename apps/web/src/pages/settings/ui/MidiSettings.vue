@@ -87,7 +87,7 @@ const UNAVAILABLE = {
 
 <template>
   <SettingsGroup
-    id="midi"
+    id="midi-keyboard"
     title="MIDI keyboard"
     :note="
       state === 'ready'
@@ -100,7 +100,7 @@ const UNAVAILABLE = {
         : 'Pair Bluetooth keyboards in your device’s settings first.'
     "
   >
-    <SettingsRow id="use-midi">
+    <SettingsRow id="use-a-midi-keyboard">
       <span
         v-if="state === 'unsupported'"
         class="text-control font-semibold whitespace-nowrap text-ink-2"
@@ -164,7 +164,7 @@ const UNAVAILABLE = {
         <span class="text-body text-ink-2 @rail/shell:hidden">None</span>
       </SettingsRow>
     </template>
-    <SettingsRow id="check-midi" :dim="state !== 'ready'">
+    <SettingsRow id="check-the-connection" :dim="state !== 'ready'">
       <span
         role="status"
         class="inline-flex h-8 items-center gap-2 rounded-control bg-thumb px-2.5 text-meta text-ink-2"

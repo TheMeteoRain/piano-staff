@@ -17,7 +17,7 @@ const ICONS: Record<CategoryId, IconName> = {
   practice: 'music',
   drills: 'target',
   sound: 'volume-2',
-  midi: 'keyboard-music',
+  'midi-keyboard': 'keyboard-music',
   appearance: 'contrast',
   app: 'smartphone',
   about: 'info',

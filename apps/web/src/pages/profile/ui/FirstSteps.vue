@@ -110,7 +110,7 @@ function place(id: string): RouteLocationRaw {
     [...g.basics, ...g.optional].some((s) => s.id === id),
   )!.id
   if (id === 'shared') return { name: 'shared' }
-  if (id === 'midi') return { name: 'settings', hash: '#midi' }
+  if (id === 'midi') return { name: 'settings', hash: '#midi-keyboard' }
   if (group === 'settings') return { name: 'settings' }
   if (group === 'exercises') return { name: 'exercises' }
   if (group === 'scores') return { name: 'library' }

@@ -73,30 +73,30 @@ const speeds = {
 // the rows the phone has: no installing and no service worker
 const PHONE_ROWS = new Set([
   'round-length',
-  'weight-misses',
-  'own-pace',
-  'travel',
-  'get-ready',
-  'wait',
-  'answer-time',
+  'ask-my-misses-more-often',
+  'answer-at-your-own-pace',
+  'note-travel-time',
+  'get-ready-after-a-pause',
+  'wait-between-notes',
+  'time-to-answer',
   'note-sounds',
   'calibrate-sound',
-  'use-midi',
-  'check-midi',
+  'use-a-midi-keyboard',
+  'check-the-connection',
   'theme',
-  'paper',
-  'bar-numbers',
-  'stored',
-  'tips',
+  'paper-theme',
+  'measure-numbers',
+  'scores-on-this-device',
+  'tips-and-guides',
   'back-up',
   'restore',
-  'reset',
-  'delete-all',
+  'reset-settings',
+  'delete-local-data',
   'version',
   'update-log',
   'privacy',
-  'licences',
-  'notice',
+  'open-source-licences',
+  'a-note-from-the-developer',
   ...(DEVELOPMENT_TOOLS ? ['developer-pages'] : []),
 ])
 // search finds Open-source licences by any part's name too
@@ -109,22 +109,22 @@ loadLicences()
   .catch(() => undefined)
 const rows = computed(() =>
   SETTINGS.filter((s) => PHONE_ROWS.has(s.id)).map((s) => {
-    if (s.id === 'stored')
+    if (s.id === 'scores-on-this-device')
       return {
         ...s,
         help: user.value
           ? 'Your online account keeps a copy too.'
           : 'Kept on this phone only. Uninstalling the app removes them.',
       }
-    if (s.id === 'delete-all' && user.value)
+    if (s.id === 'delete-local-data' && user.value)
       return { ...s, help: `${s.help} Your online account keeps its copy.` }
     if (s.id === 'version')
       return { ...s, help: __APP_VERSION__ }
     if (s.id === 'developer-pages')
       return { ...s, help: 'UI kit and notation proof' }
-    if (s.id === 'licences')
+    if (s.id === 'open-source-licences')
       return { ...s, keywords: [...(s.keywords ?? []), ...partNames.value] }
-    if (s.id === 'paper' && !whitePaper.value)
+    if (s.id === 'paper-theme' && !whitePaper.value)
       return { ...s, help: MATCH_THEME_LINE }
     return s
   }),
@@ -231,19 +231,19 @@ async function chooseRounds() {
 // the note drills' speeds, in whole seconds
 const SPEEDS = [
   {
-    id: 'travel',
+    id: 'note-travel-time',
     key: 'noteTravelSeconds',
     label: 'Note travel time',
     paced: false,
   },
   {
-    id: 'wait',
+    id: 'wait-between-notes',
     key: 'noteWaitSeconds',
     label: 'Wait between notes',
     paced: true,
   },
   {
-    id: 'answer-time',
+    id: 'time-to-answer',
     key: 'noteAnswerSeconds',
     label: 'Time to answer',
     // chord drills always have one
@@ -364,16 +364,16 @@ async function deleteEverything() {
 
 const DRILL_ROWS = [
   'round-length',
-  'weight-misses',
-  'own-pace',
-  'travel',
-  'wait',
-  'answer-time',
+  'ask-my-misses-more-often',
+  'answer-at-your-own-pace',
+  'note-travel-time',
+  'wait-between-notes',
+  'time-to-answer',
   'note-sounds',
 ]
-const APP_ROWS = ['stored', 'tips']
-const APPEARANCE_ROWS = ['theme', 'paper', 'bar-numbers']
-const DATA_ROWS = ['back-up', 'restore', 'reset', 'delete-all']
+const APP_ROWS = ['scores-on-this-device', 'tips-and-guides']
+const APPEARANCE_ROWS = ['theme', 'paper-theme', 'measure-numbers']
+const DATA_ROWS = ['back-up', 'restore', 'reset-settings', 'delete-local-data']
 // as the web's Settings says it, without its donation link: Google Play
 // allows no other way to pay
 const NOTE = [
@@ -387,7 +387,7 @@ const ABOUT = {
   version: undefined,
   'update-log': 'updates',
   privacy: 'privacy',
-  licences: 'licences',
+  'open-source-licences': 'licences',
 }
 const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
 </script>
@@ -450,11 +450,11 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
             <template v-if="shows('practice')">
               <Label text="Practice" class="group-title" />
               <StackLayout class="group">
-                <SettingsRow v-if="row('get-ready')" :row="row('get-ready')!">
+                <SettingsRow v-if="row('get-ready-after-a-pause')" :row="row('get-ready-after-a-pause')!">
                   <Switch
                     v-model="getReady"
                     accessibilityLabel="Get ready after a pause"
-                    testID="get-ready"
+                    testID="get-ready-after-a-pause"
                   />
                 </SettingsRow>
               </StackLayout>
@@ -481,7 +481,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     <Icon name="chevron-right" :size="16" class="row-chevron" />
                   </SettingsRow>
                   <SettingsRow
-                    v-else-if="id === 'weight-misses'"
+                    v-else-if="id === 'ask-my-misses-more-often'"
                     :row="row(id)!"
                     :divider="i > 0"
                   >
@@ -491,14 +491,14 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     />
                   </SettingsRow>
                   <SettingsRow
-                    v-else-if="id === 'own-pace'"
+                    v-else-if="id === 'answer-at-your-own-pace'"
                     :row="row(id)!"
                     :divider="i > 0"
                   >
                     <Switch
                       v-model="ownPace"
                       accessibilityLabel="Answer at your own pace"
-                      testID="own-pace"
+                      testID="answer-at-your-own-pace"
                     />
                   </SettingsRow>
                   <SettingsRow
@@ -561,7 +561,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
               />
             </template>
 
-            <StackLayout v-if="shows('midi')" @loaded="onMidi">
+            <StackLayout v-if="shows('midi-keyboard')" @loaded="onMidi">
               <MidiSettings :row="row" :searching="searching" />
             </StackLayout>
 
@@ -580,7 +580,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     <Icon name="chevron-right" :size="16" class="row-chevron" />
                   </SettingsRow>
                   <SettingsRow
-                    v-else-if="id === 'paper'"
+                    v-else-if="id === 'paper-theme'"
                     :row="row(id)!"
                     :divider="i > 0"
                     :button="`Music in dark mode, ${labelOf(PAPERS, whitePaper)}`"
@@ -625,13 +625,13 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                 v-if="shown([...APP_ROWS, ...DATA_ROWS]).length > 0"
                 class="group"
               >
-                <SettingsRow v-if="row('stored')" :row="row('stored')!">
+                <SettingsRow v-if="row('scores-on-this-device')" :row="row('scores-on-this-device')!">
                   <Label :text="stored" class="row-value row-ink" />
                 </SettingsRow>
                 <SettingsRow
-                  v-if="row('tips')"
-                  :row="row('tips')!"
-                  :divider="!!row('stored')"
+                  v-if="row('tips-and-guides')"
+                  :row="row('tips-and-guides')!"
+                  :divider="!!row('scores-on-this-device')"
                 >
                   <Switch
                     v-model="tipsAndGuides"
@@ -660,9 +660,9 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                   <Button
                     v-else
                     kind="ghost"
-                    :label="id === 'reset' ? 'Reset…' : 'Delete…'"
+                    :label="id === 'reset-settings' ? 'Reset…' : 'Delete…'"
                     class="reset-button"
-                    @press="id === 'reset' ? reset() : askDelete()"
+                    @press="id === 'reset-settings' ? reset() : askDelete()"
                   />
                 </SettingsRow>
               </StackLayout>
@@ -690,7 +690,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
               </StackLayout>
             </template>
 
-            <template v-if="shows('about') && row('notice')">
+            <template v-if="shows('about') && row('a-note-from-the-developer')">
               <Label text="A note from the developer" class="group-title" />
               <StackLayout class="group settings-note">
                 <Label
