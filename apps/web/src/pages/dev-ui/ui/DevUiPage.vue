@@ -148,7 +148,7 @@ const NOTES = [
       <div class="flex flex-wrap items-center gap-4">
         <SegmentedControl
           v-model="paper"
-          aria-label="Music in dark mode"
+          aria-label="Paper theme"
           :items="[
             { value: 'white', label: 'White paper' },
             { value: 'match', label: 'Match theme' },
@@ -182,7 +182,7 @@ const NOTES = [
         />
         <SegmentedControl
           :model-value="'white'"
-          aria-label="Music in dark mode (disabled)"
+          aria-label="Paper theme (disabled)"
           disabled
           :items="[
             { value: 'white', label: 'White paper' },

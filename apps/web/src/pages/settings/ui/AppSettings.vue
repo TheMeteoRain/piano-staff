@@ -21,6 +21,7 @@ import { InstallApp } from '@/features/install-app'
 import { useAdapters } from '@/shared/adapters'
 import { useAppUpdate } from '@/shared/lib/app-updates'
 import { usePreference } from '@/shared/lib/preferences'
+import { reporting } from '@/shared/lib/reporting'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Icon } from '@/shared/ui/icon'
@@ -121,7 +122,7 @@ async function deleteEverything() {
       'tips-and-guides',
       'help-improve-musical-sight',
       'back-up',
-      'restore',
+      'restore-a-backup',
       'reset-settings',
       'delete-local-data',
     ]"
@@ -169,7 +170,7 @@ async function deleteEverything() {
         @press="saveBackup(adapters)"
       />
     </SettingsRow>
-    <SettingsRow id="restore">
+    <SettingsRow id="restore-a-backup">
       <Button
         kind="ghost"
         label="Choose a file…"
@@ -280,8 +281,9 @@ async function deleteEverything() {
 
   <Dialog v-model:open="confirming" title="Reset settings?">
     <p class="text-ink-2">
-      Every setting on this page goes back to its default. Your scores, progress
-      and profile stay.
+      Every setting on this page goes back to its default{{
+        reporting ? ', except Help improve Musical Sight' : ''
+      }}. Your scores, progress and profile stay.
     </p>
     <template #footer>
       <Button kind="ghost" label="Cancel" @press="confirming = false" />

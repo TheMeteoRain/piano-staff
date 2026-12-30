@@ -18,7 +18,7 @@ import {
 } from '@nativescript/core'
 import { computed, ref, watch } from 'nativescript-vue'
 import {
-  GET_READY_LINE,
+  COUNTDOWN_LINE,
   deleteAllData,
   deleteAllLine,
   libraryStorageLabel,
@@ -76,7 +76,7 @@ const PHONE_ROWS = new Set([
   'ask-my-misses-more-often',
   'answer-at-your-own-pace',
   'note-travel-time',
-  'get-ready-after-a-pause',
+  'countdown-after-a-pause',
   'wait-between-notes',
   'time-to-answer',
   'note-sounds',
@@ -89,7 +89,7 @@ const PHONE_ROWS = new Set([
   'scores-on-this-device',
   'tips-and-guides',
   'back-up',
-  'restore',
+  'restore-a-backup',
   'reset-settings',
   'delete-local-data',
   'version',
@@ -264,7 +264,7 @@ async function chooseTheme() {
   if (c) theme.value = c.value
 }
 async function choosePaper() {
-  const c = await choose('Music in dark mode', PAPERS)
+  const c = await choose('Paper theme', PAPERS)
   if (c) whitePaper.value = c.value
 }
 async function chooseBarNumbers() {
@@ -373,7 +373,7 @@ const DRILL_ROWS = [
 ]
 const APP_ROWS = ['scores-on-this-device', 'tips-and-guides']
 const APPEARANCE_ROWS = ['theme', 'paper-theme', 'measure-numbers']
-const DATA_ROWS = ['back-up', 'restore', 'reset-settings', 'delete-local-data']
+const DATA_ROWS = ['back-up', 'restore-a-backup', 'reset-settings', 'delete-local-data']
 // as the web's Settings says it, without its donation link: Google Play
 // allows no other way to pay
 const NOTE = [
@@ -450,17 +450,17 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
             <template v-if="shows('practice')">
               <Label text="Practice" class="group-title" />
               <StackLayout class="group">
-                <SettingsRow v-if="row('get-ready-after-a-pause')" :row="row('get-ready-after-a-pause')!">
+                <SettingsRow v-if="row('countdown-after-a-pause')" :row="row('countdown-after-a-pause')!">
                   <Switch
                     v-model="getReady"
-                    accessibilityLabel="Get ready after a pause"
-                    testID="get-ready-after-a-pause"
+                    accessibilityLabel="Countdown after a pause"
+                    testID="countdown-after-a-pause"
                   />
                 </SettingsRow>
               </StackLayout>
               <Label
                 v-if="!searching"
-                :text="GET_READY_LINE"
+                :text="COUNTDOWN_LINE"
                 textWrap="true"
                 class="group-note"
               />
@@ -583,7 +583,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     v-else-if="id === 'paper-theme'"
                     :row="row(id)!"
                     :divider="i > 0"
-                    :button="`Music in dark mode, ${labelOf(PAPERS, whitePaper)}`"
+                    :button="`Paper theme, ${labelOf(PAPERS, whitePaper)}`"
                     @tap="choosePaper"
                   >
                     <Label
@@ -609,7 +609,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
               </StackLayout>
               <Label
                 v-if="!searching"
-                text="System follows your device’s light or dark setting. With White paper, all notation stays black on white, like printed music."
+                text="System follows your device’s light or dark setting. With White paper, all notation stays black on white in dark mode too, like printed music."
                 textWrap="true"
                 class="group-note"
               />
@@ -652,7 +652,7 @@ const ABOUT_ROWS = Object.keys(ABOUT) as (keyof typeof ABOUT)[]
                     @press="backupSheets?.save()"
                   />
                   <Button
-                    v-else-if="id === 'restore'"
+                    v-else-if="id === 'restore-a-backup'"
                     kind="ghost"
                     label="Choose a file…"
                     @press="backupSheets?.choose()"

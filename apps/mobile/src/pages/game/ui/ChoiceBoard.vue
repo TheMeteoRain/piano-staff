@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The choice board of the key-signature and chord drills on the phone: the
-// question, the staff on white paper (Settings › Music in dark mode), four answers in a 2×2 grid and a
+// question, the staff on white paper (Settings › Paper theme), four answers in a 2×2 grid and a
 // fixed-height line under them: the tally while asking, then the right
 // answer with what it is made of, and the connected MIDI keyboard's name.
 // Held sideways, the staff is on the left and the rest on the right.

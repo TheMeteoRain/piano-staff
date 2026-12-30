@@ -9,7 +9,7 @@
 // In wait mode the notes rest on the hit line, the keys to play take the
 // correct tint and ring, a pill above the hit line names them, and a wrong
 // key lights in ember while it is held.
-// Playback from the very start (and, with Get ready after a pause on, from
+// Playback from the very start (and, with Countdown after a pause on, from
 // anywhere, or every round of a loop) first plays the lead-in measure (DESIGN.md, Lead-in measure):
 // the lane runs a bar ahead of the playhead, empty and unnumbered, keys
 // unlit, and a pill above the hit line counts its beats down; at rest at

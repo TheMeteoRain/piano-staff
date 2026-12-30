@@ -15,7 +15,7 @@ test('the cog pauses the round and shows what changes that drill', async ({
   await expect(
     settings.getByText('Note drills: no time limit, answer the next note right away.'),
   ).toBeVisible()
-  await expect(settings.getByText('Get ready after a pause')).toHaveCount(0)
+  await expect(settings.getByText('Countdown after a pause')).toHaveCount(0)
   // longer than the 5 s to answer: nothing was missed meanwhile
   await later(page, 6_000)
   await settings.getByRole('switch', { name: 'Answer at your own pace' }).click()

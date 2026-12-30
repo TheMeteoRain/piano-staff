@@ -29,7 +29,7 @@ appId: fi.akash.piano.mobile
 - assertVisible: 'Drills'
 
 # falling notes count a measure in after every pause
-- tapOn: 'Get ready after a pause'
+- tapOn: 'Countdown after a pause'
 - tapOn: 'Ask my misses more often'
 
 # rounds and the note drills' speeds
@@ -50,9 +50,9 @@ appId: fi.akash.piano.mobile
 - tapOn: 'Theme, System'
 - tapOn: 'Dark'
 - assertVisible: 'Theme, Dark'
-- tapOn: 'Music in dark mode, White paper'
+- tapOn: 'Paper theme, White paper'
 - tapOn: 'Match theme'
-- assertVisible: 'Music in dark mode, Match theme'
+- assertVisible: 'Paper theme, Match theme'
 - tapOn: 'Measure numbers, Each line'
 - tapOn: 'Every measure'
 - assertVisible: 'Measure numbers, Every measure'
@@ -102,7 +102,7 @@ appId: fi.akash.piano.mobile
 - tapOn:
     id: 'chip-appearance'
 - assertVisible: 'Theme, Dark'
-- assertVisible: 'Music in dark mode, Match theme'
+- assertVisible: 'Paper theme, Match theme'
 - assertNotVisible: 'Round length, 10'
 # the chip row scrolls sideways
 - swipe:

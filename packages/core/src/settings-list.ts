@@ -26,17 +26,19 @@ export const SETTINGS_CATEGORIES: { id: SettingsCategory; label: string }[] = [
 ]
 
 export const WHITE_PAPER_LINE =
-  'All notation stays black on white, like printed music.'
-export const GET_READY_LINE =
-  'Falling notes: one empty measure with a countdown before playing on.'
-export const MATCH_THEME_LINE = 'Notation takes the dark theme’s colours.'
+  'In dark mode, notation stays black on white, like printed music.'
+export const COUNTDOWN_LINE =
+  'Falling notes: one empty measure before the music goes on.'
+export const MATCH_THEME_LINE =
+  'In dark mode, notation takes the dark theme’s colours.'
 
 export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
   {
-    id: 'get-ready-after-a-pause',
+    id: 'countdown-after-a-pause',
     category: 'practice',
-    label: 'Get ready after a pause',
-    help: GET_READY_LINE,
+    label: 'Countdown after a pause',
+    help: COUNTDOWN_LINE,
+    keywords: ['get ready', 'count in'],
   },
   {
     id: 'round-length',
@@ -59,13 +61,13 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     id: 'note-travel-time',
     category: 'drills',
     label: 'Note travel time',
-    help: 'How long a note takes to reach the answer line. Lower is harder.',
+    help: 'Note drills: how long a note takes to reach the answer line. Lower is harder.',
   },
   {
     id: 'wait-between-notes',
     category: 'drills',
     label: 'Wait between notes',
-    help: 'Pause after each answer. 0 for none.',
+    help: 'Note drills: pause after each answer. 0 for none.',
   },
   {
     id: 'time-to-answer',
@@ -108,7 +110,7 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
   {
     id: 'paper-theme',
     category: 'appearance',
-    label: 'Music in dark mode',
+    label: 'Paper theme',
     help: WHITE_PAPER_LINE,
     options: ['White paper', 'Match theme'],
   },
@@ -167,9 +169,9 @@ export const SETTINGS: SearchableSetting<SettingsCategory>[] = [
     keywords: ['backup', 'save', 'export', 'copy'],
   },
   {
-    id: 'restore',
+    id: 'restore-a-backup',
     category: 'app',
-    label: 'Restore',
+    label: 'Restore a backup',
     help: 'Adds what is in a backup to this device. Nothing is removed.',
     keywords: ['backup', 'import', 'move'],
   },

@@ -53,7 +53,7 @@ test('White paper keeps a drill staff white in dark mode; Match theme darkens it
   expect(await card.evaluate(fill)).not.toBe('rgb(255, 255, 255)')
 
   await page.goto('/settings')
-  await choice(page, 'Music in dark mode', 'Match theme').click()
+  await choice(page, 'Paper theme', 'Match theme').click()
   expect(await staffFill()).not.toBe('rgb(255, 255, 255)')
   // and the notation turns light, whatever colour the engraving names
   const ink = await page
@@ -68,7 +68,7 @@ test.describe('a score in dark mode with Match theme', () => {
   test('is drawn light on the dark paper', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/settings')
-    await choice(page, 'Music in dark mode', 'Match theme').click()
+    await choice(page, 'Paper theme', 'Match theme').click()
     await openPiece(page)
     const sheet = page.locator('.score-page:has(svg)').first()
     const [ink, filter] = await sheet.evaluate((el) => [
@@ -450,11 +450,11 @@ test('search finds Measure numbers by bar', async ({ page }) => {
   await expect(groups(page)).toHaveText(['Appearance'])
 })
 
-test('Get ready after a pause is off at first, found by search, kept and reset', async ({
+test('Countdown after a pause is off at first, found by search, kept and reset', async ({
   page,
 }) => {
   await page.goto('/settings')
-  const getReady = page.getByRole('switch', { name: 'Get ready after a pause' })
+  const getReady = page.getByRole('switch', { name: 'Countdown after a pause' })
   await expect(getReady).not.toBeChecked()
   await search(page).fill('countdown')
   await expect(groups(page)).toHaveText(['Practice'])

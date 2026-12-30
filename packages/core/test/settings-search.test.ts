@@ -30,7 +30,8 @@ const SETTINGS: SearchableSetting<'drills' | 'sound' | 'appearance'>[] = [
   {
     id: 'paper',
     category: 'appearance',
-    label: 'Music in dark mode',
+    label: 'Paper theme',
+    help: 'Notation in dark mode.',
     options: ['White paper', 'Match theme'],
   },
 ]
@@ -79,11 +80,6 @@ it('finds a setting by a keyword it does not show, with nothing to highlight', (
 })
 
 it('every category and setting is called by its label', () => {
-  const others = [...SETTINGS_CATEGORIES, ...ALL].filter(
-    ({ id, label }) => id !== label.toLowerCase().replaceAll(' ', '-'),
-  )
-  // the paper is what it changes; the label says when
-  expect(others.map(({ id, label }) => [id, label])).toEqual([
-    ['paper-theme', 'Music in dark mode'],
-  ])
+  for (const { id, label } of [...SETTINGS_CATEGORIES, ...ALL])
+    expect(id).toBe(label.toLowerCase().replaceAll(' ', '-'))
 })

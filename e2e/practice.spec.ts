@@ -500,12 +500,12 @@ test('falling notes count in one empty measure from the start', async ({
   await expect(pill).toBeVisible()
 })
 
-test('with Get ready after a pause on, a resume counts in one measure', async ({
+test('with Countdown after a pause on, a resume counts in one measure', async ({
   page,
   browserName,
 }) => {
   await page.goto('/settings')
-  await page.getByRole('switch', { name: 'Get ready after a pause' }).click()
+  await page.getByRole('switch', { name: 'Countdown after a pause' }).click()
   await openPieceToPlay(page)
   await page.getByRole('radio', { name: 'Falling notes' }).click()
   await page.getByTestId('play').click()

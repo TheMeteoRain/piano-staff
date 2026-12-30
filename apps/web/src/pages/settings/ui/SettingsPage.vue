@@ -23,7 +23,7 @@ import {
 } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
-  GET_READY_LINE,
+  COUNTDOWN_LINE,
   searchSettings,
   updateLine,
 } from '@piano-staff/core'
@@ -108,6 +108,13 @@ const settings = computed(() =>
       return [{ ...s, help: 'Kept on this computer only.' }]
     if (s.id === 'delete-local-data' && signedIn)
       return [{ ...s, help: `${s.help} Your online account keeps its copy.` }]
+    if (s.id === 'reset-settings' && reporting)
+      return [
+        {
+          ...s,
+          help: 'Puts every setting on this page back to its default, except Help improve Musical Sight.',
+        },
+      ]
     if (s.id === 'open-source-licences')
       return [{ ...s, keywords: [...(s.keywords ?? []), ...partNames.value] }]
     if (s.id === 'paper-theme' && !whitePaper.value)
@@ -392,10 +399,10 @@ const paper = computed({
           <SettingsGroup
             id="practice"
             title="Practice"
-            :phone-note="GET_READY_LINE"
+            :phone-note="COUNTDOWN_LINE"
           >
-            <SettingsRow id="get-ready-after-a-pause">
-              <Switch v-model="getReady" aria-label="Get ready after a pause" />
+            <SettingsRow id="countdown-after-a-pause">
+              <Switch v-model="getReady" aria-label="Countdown after a pause" />
             </SettingsRow>
           </SettingsGroup>
 
@@ -410,7 +417,7 @@ const paper = computed({
           <SettingsGroup
             id="appearance"
             title="Appearance"
-            phone-note="System follows your device’s light or dark setting. With White paper, all notation stays black on white, like printed music."
+            phone-note="System follows your device’s light or dark setting. With White paper, all notation stays black on white in dark mode too, like printed music."
           >
             <SettingsRow id="theme">
               <SettingChoice
@@ -422,7 +429,7 @@ const paper = computed({
             <SettingsRow id="paper-theme">
               <SettingChoice
                 v-model="paper"
-                label="Music in dark mode"
+                label="Paper theme"
                 :items="PAPERS"
               />
             </SettingsRow>

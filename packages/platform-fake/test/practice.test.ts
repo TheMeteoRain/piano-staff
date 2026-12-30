@@ -464,7 +464,7 @@ describe('lead-in measure', () => {
     expect(leadIn(score, 3400)).toEqual(leadIn(score))
   })
 
-  it('comes before every Play from a pause with Get ready after a pause on', async () => {
+  it('comes before every Play from a pause with Countdown after a pause on', async () => {
     const { player, p, wait } = await leading()
     p.setLeadIn(true, true)
     p.seekBar(4)

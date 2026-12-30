@@ -12,7 +12,7 @@
 // Held upright, the keyboard keeps the four octaves with the most notes: a
 // note outside them falls as a chevron at the lane's edge on its side, and a
 // hint (which can be closed) says that turning the phone shows every key.
-// Playback from the very start (and, with Get ready after a pause on, from
+// Playback from the very start (and, with Countdown after a pause on, from
 // anywhere) first plays the lead-in measure (DESIGN.md, Lead-in measure):
 // the lane runs a bar ahead of the playhead, empty up to it, keys unlit,
 // and a pill above the hit line counts its beats down; at rest at the start
