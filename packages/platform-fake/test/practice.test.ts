@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fakePlayer } from '../src'
 import {
   barAt,
@@ -219,11 +219,13 @@ describe('practice', () => {
 })
 
 describe('lead-in measure', () => {
-  async function leading() {
+  async function leading(soundDelayMs = 0) {
     const player = fakePlayer()
     await player.load(score)
     let clock = 0
-    const p = practice(player, score, undefined, () => clock)
+    const p = practice(player, score, undefined, () => clock, {
+      soundDelayMs: () => soundDelayMs,
+    })
     p.setLeadIn(true)
     const wait = (ms: number) => {
       clock += ms
@@ -462,6 +464,37 @@ describe('lead-in measure', () => {
     })
     expect(leadIn(changing, 5200)).toEqual({ beats: 2, beatMs: 500, ms: 1000 })
     expect(leadIn(score, 3400)).toEqual(leadIn(score))
+  })
+
+  it('starts the music as much before its end as the sound comes late', async () => {
+    const { player, p, wait } = await leading(180.1)
+    const countIn = vi.spyOn(player, 'countIn')
+    const play = vi.spyOn(player, 'play')
+    p.setTempo(0.5)
+    p.play()
+    // every beat clicks, the first at once
+    expect(countIn).toHaveBeenLastCalledWith(2, 1000, 0)
+    expect(p.state.leadInMs).toBeCloseTo(1090.05)
+    wait(1990)
+    expect(player.playing()).toBe(false)
+    wait(20)
+    expect(player.playing()).toBe(true)
+    // it goes on down to where the music is heard
+    expect(p.state.leadInMs).toBeCloseTo(85.05)
+    wait(100)
+    wait(80)
+    expect(p.state.leadInMs).toBe(0)
+    expect(play).toHaveBeenCalledOnce()
+  })
+
+  it('in wait mode starts the music at its end, where it may stop at once', async () => {
+    const { player, p, wait } = await leading(180)
+    p.setWait(true)
+    p.play()
+    wait(990)
+    expect(player.playing()).toBe(false)
+    wait(10)
+    expect(player.playing()).toBe(true)
   })
 
   it('comes before every Play with Countdown after a pause on, from the start of its measure', async () => {

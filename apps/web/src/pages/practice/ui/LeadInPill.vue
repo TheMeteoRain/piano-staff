@@ -6,11 +6,11 @@ import { leadIn, type PlaybackScore, type PracticeState } from '@piano-staff/cor
 import { vTick } from './tick'
 
 const props = defineProps<{ score: PlaybackScore; state: PracticeState }>()
-const beatsLeft = computed(() =>
-  Math.ceil(
-    props.state.leadInMs / leadIn(props.score, props.state.positionMs).beatMs,
-  ),
-)
+// it starts a moment before its first beat is heard
+const beatsLeft = computed(() => {
+  const { beats, beatMs } = leadIn(props.score, props.state.positionMs)
+  return Math.min(beats, Math.ceil(props.state.leadInMs / beatMs))
+})
 </script>
 
 <template>

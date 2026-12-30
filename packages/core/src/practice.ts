@@ -329,6 +329,10 @@ export function practice(
   let loopLeadIn = false
   // the clock's reading when the lead-in was last counted down
   let leadInAt = 0
+  // how late the lead-in is heard, in score time: it counts what is heard,
+  // so the music starts this long before it ends
+  let leadInLate = 0
+  let leadInOver = false
 
   /** at the start of a loop whose rounds start with the lead-in */
   const atRound = () =>
@@ -349,7 +353,11 @@ export function practice(
   /** Plays the lead-in, or what a pause left of it. */
   function startLeadIn() {
     const lead = leadIn(score, state.positionMs)
-    const left = state.leadInMs || lead.ms
+    // wait mode stops the music by what is heard: it starts at the end
+    leadInLate = waitOn() ? 0 : heardLateMs() * state.tempo
+    leadInOver = false
+    const goesOn = state.leadInMs > 0 && state.leadInMs < lead.ms
+    const left = goesOn ? state.leadInMs : lead.ms + leadInLate
     player.pause()
     player.seek(state.positionMs)
     state.leadInMs = left
@@ -359,7 +367,7 @@ export function practice(
     player.countIn(
       lead.beats,
       lead.beatMs / state.tempo,
-      (lead.ms - left) / state.tempo,
+      goesOn ? (lead.ms - left + leadInLate) / state.tempo : 0,
     )
   }
 
@@ -423,6 +431,9 @@ export function practice(
   }
 
   const waitOn = () => state.wait && !state.waitPaused
+
+  /** How long after the player starts a sound it is heard, in real time. */
+  const heardLateMs = () => soundDelayMs() + (player.reportedDelay?.() ?? 0)
 
   function applyHands() {
     state.muted = handsMuted(state.hands, state.wait)
@@ -629,7 +640,10 @@ export function practice(
           state.leadInMs - (at - leadInAt) * state.tempo,
         )
         leadInAt = at
-        if (state.leadInMs === 0) player.play(state.positionMs)
+        if (!leadInOver && state.leadInMs <= leadInLate) {
+          leadInOver = true
+          player.play(state.positionMs)
+        }
         return
       }
       if (player.playing()) {
@@ -639,7 +653,7 @@ export function practice(
           waitFrom = loopRange(score, state.loop).startMs
         state.positionMs = at
         const stop = waitOn() ? upcoming() : undefined
-        const lead = waitLeadMs + soundDelayMs() + (player.reportedDelay?.() ?? 0)
+        const lead = waitLeadMs + heardLateMs()
         if (stop && at + lead * state.tempo >= stop.timeMs) {
           const played = early?.timeMs === stop.timeMs ? early.played : []
           stop.played = played
