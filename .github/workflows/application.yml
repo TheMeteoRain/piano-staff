@@ -27,7 +27,20 @@ jobs:
   install:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: write
     steps:
+      # GitHub doesn't show a run started this way on the pull request, so it
+      # says there itself how it goes (the last job, result)
+      - name: Show the run on the pull request
+        if: github.event_name == 'workflow_dispatch'
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA"
+          -f context="$GITHUB_WORKFLOW" -f state=pending -f description="Running"
+          -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v7
       - uses: ./.github/actions/mise-setup
       - uses: ./.github/actions/pnpm
@@ -199,3 +212,24 @@ jobs:
           name: e2e-report
           path: playwright-report
           retention-days: 14
+
+  result:
+    needs: [build, lint, test, e2e]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Show the result on the pull request
+        run: |
+          state=success
+          for result in $RESULTS; do
+            [ "$result" = success ] || state=failure
+          done
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f context="$GITHUB_WORKFLOW" -f state=$state -f description="Finished: $state" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}

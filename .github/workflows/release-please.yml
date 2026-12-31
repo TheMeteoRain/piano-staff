@@ -63,7 +63,7 @@ jobs:
           git commit --amend --no-edit
           git push --force-with-lease
 
-      # its checks, shown on the pull request
+      # the run shows its result on the pull request
       - name: Test the release
         run: gh workflow run application.yml --ref "$BRANCH"
         env:
