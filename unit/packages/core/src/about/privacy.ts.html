@@ -32,7 +32,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/2</span>
+                <span class='fraction'>0/4</span>
             </div>
         
             
@@ -162,7 +162,8 @@
 <a name='L97'></a><a href='#L97'>97</a>
 <a name='L98'></a><a href='#L98'>98</a>
 <a name='L99'></a><a href='#L99'>99</a>
-<a name='L100'></a><a href='#L100'>100</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -191,9 +192,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -272,7 +274,7 @@ export interface PrivacySection {
   blocks: (string | string[])[]
 }
 &nbsp;
-export const PRIVACY_CHANGED = <span class="cstat-no" title="statement not covered" >'Last changed 27 December 2026'</span>
+export const PRIVACY_CHANGED = <span class="cstat-no" title="statement not covered" >'Last changed 29 December 2026'</span>
 &nbsp;
 /** The page's last words: the address is a link. */
 export const PRIVACY_CONTACT = <span class="cstat-no" title="statement not covered" >{</span>
@@ -283,11 +285,9 @@ export const PRIVACY_CONTACT = <span class="cstat-no" title="statement not cover
 }
 &nbsp;
 const REPORTS: PrivacySection = <span class="cstat-no" title="statement not covered" >{</span>
-  title: 'Finding faults and counting use',
+  title: 'What the app reports',
   blocks: [
-    'At piano.akash.fi and on a computer, the app reports errors, how fast it loads, which of its pages are opened and what kind of browser and device it runs on. A random number kept in the app ties the reports of one visit together. They don’t hold your name, email or music. We use them to keep the app working.',
-    'The app also counts how often its parts are used: the pages in its navigation, importing, Shared, searching and filtering, practising with its tools, exercises, exporting and backing up. A count says what was used, such as “Loop” or “PDF”, and never what you typed, played or scored. It doesn’t hold the random number, so it isn’t tied to your visit. We use the counts to decide what to improve.',
-    'Both go to Grafana Cloud, which like any website also sees your IP address, and are deleted after 90 days. Keeping the app working and improving it is our legitimate interest.',
+    'Musical Sight reports errors, how fast it loads, which of its pages and tools are used and what kind of browser and device it runs on. We use this to keep the app working and to improve it. You can turn this off in Settings › App › Help improve Musical Sight.',
   ],
 }
 &nbsp;
@@ -319,7 +319,7 @@ export const <span class="cstat-no" title="statement not covered" ><span class="
   {
     title: 'Cookies',
     blocks: [
-      'Only signing in uses cookies. One keeps you signed in for up to 90 days. Two more last at most 30 minutes, while you come back from Google or Apple.',
+      'Only signing in uses cookies. One keeps you signed in until you sign out, or until you haven’t used the app for 400 days. Two more last at most 30 minutes, while you come back from Google or Apple.',
     ],
   },
   ...(monitored ? [REPORTS] : []),
@@ -334,6 +334,9 @@ export const <span class="cstat-no" title="statement not covered" ><span class="
         '**Google** also makes the scanner that takes photos in the Android app. It gets technical data when you use it, such as the phone’s model, the app’s version, a number for the installation and how fast the scanner ran.',
         '**Have I Been Pwned** tells whether a new password is known from a leak. It gets the first 5 characters of a scrambled form of the password, never the password or who you are.',
         '**GitHub** serves the desktop app and its updates, and sees your IP address then.',
+        ...(monitored
+          ? ['**Grafana Cloud** gets the reports, and sees your IP address.']
+          : []),
       ],
       'Some of them handle data outside the EU, with safeguards such as the EU’s standard contractual clauses where the law asks for them.',
       'Our server also uses your IP address, for 15 minutes, to stop people guessing passwords, and web servers note addresses in their logs. That keeps the service running and safe, which is our legitimate interest.',
@@ -343,7 +346,7 @@ export const <span class="cstat-no" title="statement not covered" ><span class="
     title: 'Deleting your account',
     id: 'deleting-your-account', // the link Google Play shows
     blocks: [
-      'In the app or at piano.akash.fi, sign in and choose Profile › Delete account. It removes your account, what you synced and any photos still waiting, at once. If you can’t sign in, write to us from the account’s email address. Unfinished sign-in forms and sent mails are gone within two days. The database’s recovery copies hold deleted data for a limited time after that. The music on your devices stays until you delete it there.',
+      'In Musical Sight, sign in and choose Profile › Delete account. It removes your account, what you synced and any photos still waiting, at once. If you can’t sign in, write to us from the account’s email address. Unfinished sign-in forms and sent mails are gone within two days. The database’s recovery copies hold deleted data for a limited time after that. The music on your devices stays until you delete it there.',
     ],
   },
   {
@@ -367,7 +370,7 @@ export const <span class="cstat-no" title="statement not covered" ><span class="
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-28T16:28:37.112Z
+                at 2026-12-31T12:21:38.372Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

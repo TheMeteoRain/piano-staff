@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/100</span>
+                <span class='fraction'>0/101</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/39</span>
+                <span class='fraction'>0/37</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/90</span>
+                <span class='fraction'>0/89</span>
             </div>
         
             
@@ -555,14 +555,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -617,6 +609,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -635,16 +634,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -657,6 +646,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -685,6 +675,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -747,7 +747,7 @@
 // Settings › App and About. App: installing (where it can be),
 // whether the app works offline (its service worker is in place),
 // how many scores the device keeps and their size, the helper guides
-// (Tips and guides, Show tips again: disabled until one was closed), saving a
+// (Tips and guides), saving a
 // backup and restoring one, putting the settings back to their defaults,
 // deleting everything on the device (asked first, with what there is and a
 // way to save a backup). About: the update log with the
@@ -758,7 +758,6 @@ import {
   deleteAllData,
   deleteAllLine,
   libraryStorageLabel,
-  resetGuides,
   resetSettings,
   updateLine,
 } from '@piano-staff/core'
@@ -767,6 +766,7 @@ import { InstallApp } from '@/features/install-app'
 import { useAdapters } from '@/shared/adapters'
 import { useAppUpdate } from '@/shared/lib/app-updates'
 import { usePreference } from '@/shared/lib/preferences'
+import { reporting } from '@/shared/lib/reporting'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { Icon } from '@/shared/ui/icon'
@@ -780,8 +780,8 @@ const { scores, preferences } = <span class="cstat-no" title="statement not cove
 const { busy: backingUp, made } = <span class="cstat-no" title="statement not covered" >useBackupMade()</span>
 const { state: update, restart } = <span class="cstat-no" title="statement not covered" >useAppUpdate()</span>
 const tipsAndGuides = <span class="cstat-no" title="statement not covered" >usePreference('tipsAndGuides')</span>
-const seenGuides = <span class="cstat-no" title="statement not covered" >usePreference('seenGuides')</span>
-const offline = <span class="cstat-no" title="statement not covered" >ref&lt;'saving' | 'ready' | 'not-saved'&gt;('saving')</span>
+const sendReports = <span class="cstat-no" title="statement not covered" >usePreference('sendReports')</span>
+const offline = <span class="cstat-no" title="statement not covered" >ref&lt;'downloading' | 'ready' | 'unavailable'&gt;('downloading')</span>
 const stored = <span class="cstat-no" title="statement not covered" >ref('')</span>
 const confirming = <span class="cstat-no" title="statement not covered" >ref(false)</span>
 const restorer = <span class="cstat-no" title="statement not covered" >useTemplateRef('restorer')</span>
@@ -792,7 +792,7 @@ const restorer = <span class="cstat-no" title="statement not covered" >useTempla
     // the browser refused it, for example for the site's certificate
 <span class="cstat-no" title="statement not covered" >    setTimeout(<span class="fstat-no" title="function not covered" >async () =&gt; {</span></span>
 <span class="cstat-no" title="statement not covered" >      if (!(await navigator.serviceWorker.getRegistration()))</span>
-<span class="cstat-no" title="statement not covered" >        offline.value = 'not-saved'</span>
+<span class="cstat-no" title="statement not covered" >        offline.value = 'unavailable'</span>
     }, 5000)
   }
 <span class="cstat-no" title="statement not covered" >  await readStored()</span>
@@ -861,21 +861,21 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
     id="app"
     title="App"
     :rows="[
-      'install',
-      'offline',
-      'stored',
-      'tips',
-      'tips-again',
+      'install-on-this-device',
+      'works-offline',
+      'scores-on-this-device',
+      'tips-and-guides',
+      'help-improve-musical-sight',
       'back-up',
-      'restore',
-      'reset',
-      'delete-all',
+      'restore-a-backup',
+      'reset-settings',
+      'delete-local-data',
     ]"
   &gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="install"&gt;</span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="install-on-this-device"&gt;</span>
       &lt;InstallApp /&gt;
     &lt;/SettingsRow&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="offline"&gt;</span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="works-offline"&gt;</span>
 <span class="fstat-no" title="function not covered" >      &lt;span</span>
         v-if="<span class="cstat-no" title="statement not covered" ><span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="if path not taken" >I</span>offline === 'ready'"</span></span>
         class="flex items-center gap-1.5 text-control font-semibold text-ok"
@@ -883,27 +883,19 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
         &lt;Icon name="check" :size="16" /&gt;Ready
       &lt;/span&gt;<span class="cstat-no" title="statement not covered" ></span>
       &lt;span v-else class="text-control text-ink-2"&gt;{{
-        offline === 'saving' ? 'Saving…' : 'Not saved'
+        offline === 'downloading' ? 'Downloading…' : 'Not available'
       }}&lt;/span&gt;
     &lt;/SettingsRow&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="stored"&gt;</span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="scores-on-this-device"&gt;</span>
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;span c</span>lass="text-body whitespace-nowrap text-ink" data-testid="stored"&gt;{{</span>
         stored
       }}&lt;/span&gt;<span class="cstat-no" title="statement not covered" ></span>
     &lt;/SettingsRow&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="tips"&gt;</span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="tips-and-guides"&gt;</span>
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Switch v-model="<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >t</span>ipsAndGuides"</span> a</span>ria-label="Tips and guides" /&gt;<span class="cstat-no" title="statement not covered" ></span></span>
     &lt;/SettingsRow&gt;
-    &lt;!-- the dimmed row fades its button once, as a stepper's row does --&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow i</span>d="tips-again" :dim="!tipsAndGuides"&gt;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Button</span></span>
-        kind="ghost"
-        label="Show again"
-        class="pointer-coarse:h-11"
-        :class="!tipsAndGuides &amp;&amp; 'disabled:opacity-100!'"
-        :disabled="!tipsAndGuides || !seenGuides"
-        @<span class="fstat-no" title="function not covered" >press=</span>"<span class="cstat-no" title="statement not covered" >resetGuides(preferences)"</span>
-      /&gt;<span class="cstat-no" title="statement not covered" ></span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow i</span>d="help-improve-musical-sight" described&gt;
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Switch v-model="<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >s</span>endReports"</span> a</span>ria-label="Help improve Musical Sight" /&gt;<span class="cstat-no" title="statement not covered" ></span></span>
     &lt;/SettingsRow&gt;
 <span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="back-up"&gt;</span>
       &lt;!-- once one was saved, its name; what went wrong, at every width --&gt;
@@ -923,7 +915,7 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
         @<span class="fstat-no" title="function not covered" >press=</span>"<span class="cstat-no" title="statement not covered" >saveBackup(adapters)"</span>
       /&gt;<span class="cstat-no" title="statement not covered" ></span>
     &lt;/SettingsRow&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="restore"&gt;</span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="restore-a-backup"&gt;</span>
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Button</span></span>
         kind="ghost"
         label="Choose a file…"
@@ -931,7 +923,7 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
         @<span class="fstat-no" title="function not covered" >press=</span>"<span class="cstat-no" title="statement not covered" >restorer?.choose()"</span>
       /&gt;<span class="cstat-no" title="statement not covered" ></span>
     &lt;/SettingsRow&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="reset"&gt;</span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="reset-settings"&gt;</span>
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Button</span></span>
         kind="ghost"
         label="Reset…"
@@ -939,7 +931,7 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
         @<span class="fstat-no" title="function not covered" >press=</span>"<span class="cstat-no" title="statement not covered" >confirming = true"</span>
       /&gt;<span class="cstat-no" title="statement not covered" ></span>
     &lt;/SettingsRow&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="delete-all"&gt;</span>
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="delete-local-data"&gt;</span>
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Button</span></span>
         kind="ghost"
         label="Delete…"
@@ -954,9 +946,16 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
 <span class="fstat-no" title="function not covered" >  &lt;SettingsGroup</span>
     id="about"
     title="About"
-    :rows="['version', 'updates', 'privacy', 'licences']"
+    :rows="[
+      'version',
+      'update-log',
+      'updates',
+      'privacy',
+      'open-source-licences',
+    ]"
   &gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow i</span>d="version" to="/settings/updates"&gt;
+    &lt;SettingsRow id="version" described /&gt;
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow i</span>d="update-log" to="/settings/updates"&gt;
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Icon n</span>ame="chevron-right" :size="16" class="text-ink-2" /&gt;<span class="cstat-no" title="statement not covered" ></span></span>
     &lt;/SettingsRow&gt;
 <span class="fstat-no" title="function not covered" >    &lt;SettingsRow <span class="cstat-no" title="statement not covered" >i</span>d="updates"&gt;</span>
@@ -976,7 +975,7 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
 <span class="fstat-no" title="function not covered" >    &lt;SettingsRow i</span>d="privacy" to="/settings/privacy"&gt;
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Icon n</span>ame="chevron-right" :size="16" class="text-ink-2" /&gt;<span class="cstat-no" title="statement not covered" ></span></span>
     &lt;/SettingsRow&gt;
-<span class="fstat-no" title="function not covered" >    &lt;SettingsRow i</span>d="licences" to="/settings/licences"&gt;
+<span class="fstat-no" title="function not covered" >    &lt;SettingsRow i</span>d="open-source-licences" to="/settings/licences"&gt;
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      &lt;Icon n</span>ame="chevron-right" :size="16" class="text-ink-2" /&gt;<span class="cstat-no" title="statement not covered" ></span></span>
     &lt;/SettingsRow&gt;
   &lt;/SettingsGroup&gt;
@@ -984,7 +983,7 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
 <span class="fstat-no" title="function not covered" >  &lt;SettingsGroup</span>
     id="about"
     anchor="notice"
-    :rows="['notice']"
+    :rows="['a-note-from-the-developer']"
     title="A note from the developer"
   &gt;
 <span class="cstat-no" title="statement not covered" >    &lt;div class="max-w-[65ch] space-y-3 py-4 text-body leading-[1.6] text-ink"&gt;</span>
@@ -1026,9 +1025,10 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
   &lt;/SettingsGroup&gt;
 &nbsp;
 <span class="fstat-no" title="function not covered" >  &lt;Dialog v-model:o</span>pen="<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >confirming"</span> t</span>itle="Reset settings?"&gt;
-    &lt;p class="text-ink-2"&gt;
-      Every setting on this page goes back to its default. Your scores, progress
-      and profile stay.
+<span class="cstat-no" title="statement not covered" >    &lt;p class="text-ink-2"&gt;</span>
+      Every setting on this page goes back to its default{{
+        reporting ? ', except Help improve Musical Sight' : ''
+      }}. Your scores, progress and profile stay.
     &lt;/p&gt;
     &lt;template #footer<span class="fstat-no" title="function not covered" >&gt;</span>
 <span class="cstat-no" title="statement not covered" >      &lt;Button kind="ghost" label="Cancel" @<span class="fstat-no" title="function not covered" >press=</span>"<span class="cstat-no" title="statement not covered" >confirming = false" /&gt;</span></span>
@@ -1090,7 +1090,7 @@ async function <span class="fstat-no" title="function not covered" >deleteEveryt
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-28T16:28:37.112Z
+                at 2026-12-31T12:21:38.372Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

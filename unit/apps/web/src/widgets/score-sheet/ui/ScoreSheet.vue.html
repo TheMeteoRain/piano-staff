@@ -32,21 +32,21 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/871</span>
+                <span class='fraction'>0/872</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/155</span>
+                <span class='fraction'>0/154</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">3% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>23/766</span>
+                <span class='fraction'>23/765</span>
             </div>
         
             
@@ -2214,8 +2214,7 @@
 <a name='L2149'></a><a href='#L2149'>2149</a>
 <a name='L2150'></a><a href='#L2150'>2150</a>
 <a name='L2151'></a><a href='#L2151'>2151</a>
-<a name='L2152'></a><a href='#L2152'>2152</a>
-<a name='L2153'></a><a href='#L2153'>2153</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L2152'></a><a href='#L2152'>2152</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2523,9 +2522,8 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -4444,7 +4442,7 @@ import {
   watchPostEffect,
 } from 'vue'
 import {
-  CHORD_MS,
+  notesOfStop,
   handsFaded,
   learnerPlays,
   loopBetween,
@@ -4674,21 +4672,20 @@ const faded = <span class="cstat-no" title="statement not covered" ><span class=
 const awaited = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >computed(() =&gt; {</span></span>
   const stop = <span class="cstat-no" title="statement not covered" >state.value.waiting</span>
 <span class="cstat-no" title="statement not covered" >  if (!stop || !props.score) <span class="cstat-no" title="statement not covered" >return []</span></span>
-<span class="cstat-no" title="statement not covered" >  return props.score.onsets</span>
-    .<span class="fstat-no" title="function not covered" >filter((o</span>) =&gt; <span class="cstat-no" title="statement not covered" >Math.abs(o.timeMs - stop.timeMs) &lt; CHORD_MS)</span>
-    .<span class="fstat-no" title="function not covered" >flatMap((o</span>) =&gt; <span class="cstat-no" title="statement not covered" >o.notes)</span>
+<span class="cstat-no" title="statement not covered" >  return notesOfStop(props.score.onsets, stop.timeMs)</span>
 })
 <span class="cstat-no" title="statement not covered" >watch([awaited, drawn], <span class="fstat-no" title="function not covered" >async () =&gt; {</span></span>
 <span class="cstat-no" title="statement not covered" >  await nextTick()</span>
   const root = <span class="cstat-no" title="statement not covered" >content.value</span>
 <span class="cstat-no" title="statement not covered" >  if (!root) <span class="cstat-no" title="statement not covered" >return</span></span>
+  const noHands = <span class="cstat-no" title="statement not covered" >props.score?.parts.<span class="fstat-no" title="function not covered" >every((p</span>) =&gt; <span class="cstat-no" title="statement not covered" >p === 'other')</span></span>
 <span class="cstat-no" title="statement not covered" >  for (const note of root.querySelectorAll('.awaited'))</span>
 <span class="cstat-no" title="statement not covered" >    note.classList.remove('awaited')</span>
 <span class="cstat-no" title="statement not covered" >  for (const id of awaited.value) {</span>
     const note = <span class="cstat-no" title="statement not covered" >document.getElementById(id)</span>
     const staff = <span class="cstat-no" title="statement not covered" >note?.closest&lt;SVGGElement&gt;('g.staff')?.dataset.n</span>
     const part = <span class="cstat-no" title="statement not covered" >staff &amp;&amp; props.score?.parts[Number(staff) - 1]</span>
-<span class="cstat-no" title="statement not covered" >    if (note &amp;&amp; part &amp;&amp; learnerPlays(part, state.value.muted))</span>
+<span class="cstat-no" title="statement not covered" >    if (note &amp;&amp; part &amp;&amp; (noHands || learnerPlays(part, state.value.muted)))</span>
 <span class="cstat-no" title="statement not covered" >      note.classList.add('awaited')</span>
   }
 })
@@ -6526,7 +6523,7 @@ function <span class="fstat-no" title="function not covered" >nudge(e</span>: Ke
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-28T16:28:37.112Z
+                at 2026-12-31T12:21:38.372Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

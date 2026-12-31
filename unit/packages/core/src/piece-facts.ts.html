@@ -30,9 +30,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">92.85% </span>
+                <span class="strong">93.18% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>39/42</span>
+                <span class='fraction'>41/44</span>
             </div>
         
             
@@ -184,7 +184,8 @@
 <a name='L119'></a><a href='#L119'>119</a>
 <a name='L120'></a><a href='#L120'>120</a>
 <a name='L121'></a><a href='#L121'>121</a>
-<a name='L122'></a><a href='#L122'>122</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -209,15 +210,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">102x</span>
+<span class="cline-any cline-yes">106x</span>
 <span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">102x</span>
+<span class="cline-any cline-yes">106x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">102x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">106x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -227,11 +225,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">102x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">161x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">102x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">168x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">106x</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -254,6 +255,7 @@
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -314,8 +316,8 @@ import { maestroName } from './photo-import'
 import { pieceArranger, type ScoreCredits } from './piece-details'
 import { durationLabel } from './drill-result'
 import type { Piece, PieceFacts, PieceSource } from './piece'
-import { playedMsTotal, practisedLabel, type PracticeRecord } from './practice-record'
-import { practiceTimeLabel } from './progress'
+import { practisedLabel, type PracticeRecord } from './practice-record'
+import { playedDaysLabel, practiceTimeLabel, PROGRESS_DAYS, recentPlayedMs } from './progress'
 import { SHARED_SOURCES, type SharedPiece, type SharedVersion } from './shared'
 &nbsp;
 export interface Fact {
@@ -341,7 +343,7 @@ const TERMS = [
   'Measures', 'Key', 'Time',
   'Tempo', 'Level', 'Style',
   'Stage', 'Reached', 'Last practised',
-  'Time practised', 'Last loop', 'Collections',
+  'Time practised', 'By day', 'Last loop', 'Collections',
   'From', 'Updated', 'Added',
   'Saved edits', 'Rights',
 ] as const
@@ -373,7 +375,7 @@ export function pieceFacts(
   const shared =
     typeof piece.source === 'object' &amp;&amp; 'shared' in piece.source ? piece.source : undefined
   const added = addedLabel(piece.createdAt, now).replace('Added ', '')
-  const played = record ? playedMsTotal(record) : 0
+  const played = record ? recentPlayedMs(record, now) : 0
   return listed({
     Title: piece.title,
     Composer: piece.composer,
@@ -390,7 +392,8 @@ export function pieceFacts(
     Stage: stageLabel(piece.stage),
     Reached: record &amp;&amp; `Measure ${record.bar} of ${record.lastBar}`,
     'Last practised': record &amp;&amp; practisedLabel(record.practisedAt, now),
-    'Time practised': played &gt; 0 &amp;&amp; practiceTimeLabel(played),
+    'Time practised': played &gt; 0 &amp;&amp; `${practiceTimeLabel(played)} in the last ${PROGRESS_DAYS} days`,
+    'By day': record &amp;&amp; playedDaysLabel(record, now),
     'Last loop': record?.loop &amp;&amp; `Measures ${record.loop.label}`,
     Collections: collections.join(', '),
     From: fromLabel(piece.source),
@@ -433,7 +436,7 @@ export function sharedFacts(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-28T16:28:37.112Z
+                at 2026-12-31T12:21:38.372Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

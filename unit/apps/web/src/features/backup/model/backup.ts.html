@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/25</span>
+                <span class='fraction'>0/21</span>
             </div>
         
             
@@ -39,14 +39,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/3</span>
+                <span class='fraction'>0/2</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/22</span>
+                <span class='fraction'>0/18</span>
             </div>
         
             
@@ -107,16 +107,7 @@
 <a name='L42'></a><a href='#L42'>42</a>
 <a name='L43'></a><a href='#L43'>43</a>
 <a name='L44'></a><a href='#L44'>44</a>
-<a name='L45'></a><a href='#L45'>45</a>
-<a name='L46'></a><a href='#L46'>46</a>
-<a name='L47'></a><a href='#L47'>47</a>
-<a name='L48'></a><a href='#L48'>48</a>
-<a name='L49'></a><a href='#L49'>49</a>
-<a name='L50'></a><a href='#L50'>50</a>
-<a name='L51'></a><a href='#L51'>51</a>
-<a name='L52'></a><a href='#L52'>52</a>
-<a name='L53'></a><a href='#L53'>53</a>
-<a name='L54'></a><a href='#L54'>54</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L45'></a><a href='#L45'>45</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -134,15 +125,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -188,15 +170,6 @@ const made = <span class="cstat-no" title="statement not covered" >ref&lt;{ save
 /** Whether a backup is being made, and how the last one ended. */
 export const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >useBackupMade = () =&gt; (<span class="cstat-no" title="statement not covered" >{</span> busy, made })</span></span>
 &nbsp;
-const appVersion = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >async () =&gt; {</span></span>
-<span class="cstat-no" title="statement not covered" >  try {</span>
-<span class="cstat-no" title="statement not covered" >    return ((await (await fetch('/version.json')).json()) as { version: string })</span>
-      .version
-  } catch {
-<span class="cstat-no" title="statement not covered" >    return undefined</span>
-  }
-}
-&nbsp;
 /** Makes a backup and saves it where the learner chooses, or as a download
  * where the platform can't ask. Cancelling makes none. */
 export async function <span class="fstat-no" title="function not covered" >saveBackup(</span>
@@ -210,7 +183,7 @@ export async function <span class="fstat-no" title="function not covered" >saveB
     const { exporter } = <span class="cstat-no" title="statement not covered" >adapters</span>
     const place = <span class="cstat-no" title="statement not covered" >await exporter.choosePlace?.(backupName(new Date()))</span>
 <span class="cstat-no" title="statement not covered" >    if (exporter.choosePlace &amp;&amp; !place) <span class="cstat-no" title="statement not covered" >return</span></span>
-    const backup = <span class="cstat-no" title="statement not covered" >await makeBackup(adapters, { appVersion: await appVersion() })</span>
+    const backup = <span class="cstat-no" title="statement not covered" >await makeBackup(adapters, { appVersion: __APP_VERSION__ })</span>
 <span class="cstat-no" title="statement not covered" >    await (place ?? exporter).save(backup.file)</span>
 <span class="cstat-no" title="statement not covered" >    adapters.countUsage('backed-up')</span>
     const { saved, leftOut } = <span class="cstat-no" title="statement not covered" >madeLines(backup, place?.name)</span>
@@ -229,7 +202,7 @@ export async function <span class="fstat-no" title="function not covered" >saveB
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-28T16:28:37.112Z
+                at 2026-12-31T12:21:38.372Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

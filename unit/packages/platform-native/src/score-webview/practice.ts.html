@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/274</span>
+                <span class='fraction'>0/275</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/138</span>
+                <span class='fraction'>0/139</span>
             </div>
         
             
@@ -687,15 +687,14 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1050,6 +1049,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1091,7 +1091,7 @@
 // follows again).
 import {
   barAt,
-  CHORD_MS,
+  notesOfStop,
   PAPER_VIEW,
   type LoadedScore,
   type LoopRange,
@@ -1193,15 +1193,14 @@ export function <span class="fstat-no" title="function not covered" >practiceShe
 <span class="cstat-no" title="statement not covered" >    for (const note of sheet.querySelectorAll('.awaited'))</span>
 <span class="cstat-no" title="statement not covered" >      note.classList.remove('awaited')</span>
     const at = <span class="cstat-no" title="statement not covered" >marks.waitingMs</span>
+    const noHands = <span class="cstat-no" title="statement not covered" >score.parts.<span class="fstat-no" title="function not covered" >every((p</span>) =&gt; <span class="cstat-no" title="statement not covered" >p === 'other')</span></span>
 <span class="cstat-no" title="statement not covered" >    for (const id of at === null</span>
       ? []
-      : score.onsets
-          .<span class="fstat-no" title="function not covered" >filter((o</span>) =&gt; <span class="cstat-no" title="statement not covered" >Math.abs(o.timeMs - at) &lt; CHORD_MS)</span>
-          .<span class="fstat-no" title="function not covered" >flatMap((o</span>) =&gt; <span class="cstat-no" title="statement not covered" >o.notes)</span>) {
+      : notesOfStop(score.onsets, at)) {
       const note = <span class="cstat-no" title="statement not covered" >document.getElementById(id)</span>
       const staff = <span class="cstat-no" title="statement not covered" >note?.closest&lt;SVGGElement&gt;('g.staff')?.dataset.n</span>
       const part = <span class="cstat-no" title="statement not covered" >staff &amp;&amp; score.parts[Number(staff) - 1]</span>
-<span class="cstat-no" title="statement not covered" >      if (part &amp;&amp; part !== 'other' &amp;&amp; !isFaded(part))</span>
+<span class="cstat-no" title="statement not covered" >      if (part &amp;&amp; (noHands || (part !== 'other' &amp;&amp; !isFaded(part))))</span>
 <span class="cstat-no" title="statement not covered" >        note!.classList.add('awaited')</span>
     }
 <span class="cstat-no" title="statement not covered" >    overlay.replaceChildren()</span>
@@ -1562,6 +1561,7 @@ export function <span class="fstat-no" title="function not covered" >practiceShe
 <span class="fstat-no" title="function not covered" >    setMuted: (p</span>art: Part, muted: boolean) =&gt; <span class="cstat-no" title="statement not covered" >player.setMuted(part, muted),</span>
 <span class="fstat-no" title="function not covered" >    setMetronome: (c</span>licks: Metronome) =&gt; <span class="cstat-no" title="statement not covered" >player.setMetronome(clicks),</span>
 <span class="fstat-no" title="function not covered" >    setAppSound: (o</span>n: boolean) =&gt; <span class="cstat-no" title="statement not covered" >player.setAppSound(on),</span>
+<span class="fstat-no" title="function not covered" >    setSoundDelay: (m</span>s: number) =&gt; <span class="cstat-no" title="statement not covered" >player.setSoundDelay!(ms),</span>
 <span class="fstat-no" title="function not covered" >    countIn: (.</span>..count: Parameters&lt;typeof player.countIn&gt;) =&gt;
 <span class="cstat-no" title="statement not covered" >      player.countIn(...count),</span>
     /** Where the playhead is and whether it plays, for the app's clock. */
@@ -1591,7 +1591,7 @@ function <span class="fstat-no" title="function not covered" >div(c</span>lassNa
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-28T16:28:37.112Z
+                at 2026-12-31T12:21:38.372Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
