@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { crates } from './crates'
 import {
   licenceParts,
   packageDir,
@@ -159,4 +160,16 @@ describe('licences/parts.json', () => {
     for (const [name, path] of Object.entries(file.packageTexts))
       expect(existsSync(resolve(dirname(partsFile), path)), name).toBe(true)
   })
+
+  // each system links other crates, and only a release builds for them all;
+  // Cargo may first have to download them
+  it.each(['x86_64-unknown-linux-gnu', 'x86_64-pc-windows-msvc', 'universal-apple-darwin'])(
+    'has the licence of every crate in the desktop app for %s',
+    { timeout: 120_000 },
+    (target) => {
+      const cargo = fileURLToPath(new URL('../apps/desktop/src-tauri/Cargo.toml', import.meta.url))
+      const found = crates(cargo, target)
+      expect(licenceParts([], file, dirname(partsFile), found).length).toBeGreaterThan(found.length)
+    },
+  )
 })

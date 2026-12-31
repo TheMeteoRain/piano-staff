@@ -67,6 +67,7 @@
     "smplr": "smplr-MIT.txt",
     "verovio": "verovio-LGPL-3.0.txt",
     "alloc-stdlib": "alloc-no-stdlib-BSD-3-Clause.txt",
+    "dasp_sample": "Apache-2.0.txt",
     "dlopen2": "dlopen2-MIT.txt",
     "libappindicator-sys": "Apache-2.0.txt",
     "selectors": "MPL-2.0.txt",

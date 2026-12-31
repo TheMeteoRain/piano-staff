@@ -284,7 +284,8 @@ jobs:
           if-no-files-found: 'error'
 
       - name: Remember the version code
-        run: git push origin "HEAD:refs/tags/android-$VERSION_CODE"
+        # without the pre-push checks: this job can't compile the desktop app
+        run: git push --no-verify origin "HEAD:refs/tags/android-$VERSION_CODE"
 
   desktop-release:
     needs: [get-tag, desktop]
