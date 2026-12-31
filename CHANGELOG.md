@@ -5,66 +5,6 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [1.1.0-beta5](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta5...v1.1.0-beta5) (2026-12-31)
-
-
-### Features
-
-* a cog in an open score has the practice settings and Calibrate sound ([b3817ba](https://github.com/TheMeteoRain/piano-staff/commit/b3817ba7e6b16bc018a0a17993a7aa68fd61788c))
-* an import takes at most 10 photos or pages ([785bc8d](https://github.com/TheMeteoRain/piano-staff/commit/785bc8d77d94dff2daef4e1c3fec753ce75fd0da))
-* Countdown after a pause goes on from the start of the measure ([c88d837](https://github.com/TheMeteoRain/piano-staff/commit/c88d83717c25bdc91d2cacb6ef0fe3249a5e8342))
-* Import says that photos can be misread and what it takes ([2ce406c](https://github.com/TheMeteoRain/piano-staff/commit/2ce406c3f1e739d5bb44193cad1f63937eaf5a86))
-* Settings has Empty measure first, as the Loop tool does ([1b7e658](https://github.com/TheMeteoRain/piano-staff/commit/1b7e65864780b9631f4d04715e75fae43432d922))
-* Settings has Practice and Drills as sections of their own ([4698bef](https://github.com/TheMeteoRain/piano-staff/commit/4698bef21154d513156000de778e615f66b6f0d5))
-* **site:** the Windows download says how to get past the first-run warning ([30c0f80](https://github.com/TheMeteoRain/piano-staff/commit/30c0f805a0e351894819b2eac690babaeabac929))
-* the playhead can wait for a late sound output, found by tapping along ([785e07f](https://github.com/TheMeteoRain/piano-staff/commit/785e07fdbcff33f84a460df1948cdc881c521a20))
-* Version has a row of its own in About ([87567a9](https://github.com/TheMeteoRain/piano-staff/commit/87567a962cec7eb99a27b4c0ca1d0526d4e314bc))
-* Wait mode is a setting, and a refused permission can be asked for again ([ca80678](https://github.com/TheMeteoRain/piano-staff/commit/ca806787ed9d55fc3981395cd0fc38e155e5de2e))
-* **web:** a card says when a new version is ready, and reports can be turned off ([0efa07f](https://github.com/TheMeteoRain/piano-staff/commit/0efa07fbbb64bf55b1bf5c8694eae4bd9507a057))
-* **web:** the dev server can send reports, told apart as development ([ccf3b24](https://github.com/TheMeteoRain/piano-staff/commit/ccf3b242552c1ba346597ceeb9e50699c66e3d04))
-* **web:** the reports switch says what it is for ([375c37e](https://github.com/TheMeteoRain/piano-staff/commit/375c37e5dbd3b268d531ab90993b68485004a3de))
-* **web:** what is used shows as user actions of the visit in Grafana ([a68c508](https://github.com/TheMeteoRain/piano-staff/commit/a68c50809f615c0f05b62baaf5eb4d35ffd3ca36))
-
-
-### Bug Fixes
-
-* a drill waits while the app is out of sight and keeps the answers of a round left early ([f6e51d4](https://github.com/TheMeteoRain/piano-staff/commit/f6e51d4b89780812687e69629d427181aaa184ad))
-* a lost storage connection is opened again, and blocked storage no longer leaves the app blank ([82c63bd](https://github.com/TheMeteoRain/piano-staff/commit/82c63bd0b6316fdc31ab46483535dfddb3928805))
-* a score opens with its last tempo and hands ([c0de8c4](https://github.com/TheMeteoRain/piano-staff/commit/c0de8c4c1bbb2ca2b413fca0126f03739c8feebc))
-* a score's time and a drill's results cover the last 14 days, like the rest of Progress ([30c7070](https://github.com/TheMeteoRain/piano-staff/commit/30c7070ab01cfa323cbd09c601cb54fb098a9aac))
-* a second repeat goes back to the end of the first, not to the beginning ([21eb96f](https://github.com/TheMeteoRain/piano-staff/commit/21eb96f8633ff38a9e095dc7c118a5b6db973126))
-* **api:** a Google sign-in's codes work only once ([f3cf88d](https://github.com/TheMeteoRain/piano-staff/commit/f3cf88ddfaf90ea1951ca4561e2f7863fce9c265))
-* clearer names and descriptions in Settings ([5bc93a7](https://github.com/TheMeteoRain/piano-staff/commit/5bc93a7810e4063358801d8f0704689eb3ba8974))
-* **desktop:** the app talks to its own server only ([33b2bc0](https://github.com/TheMeteoRain/piano-staff/commit/33b2bc0d5d210d63b80e36f2402bdbcf9affd45a))
-* every movement of a score plays, with its own da capo, and wait mode takes a rolled chord as one ([f7a44d1](https://github.com/TheMeteoRain/piano-staff/commit/f7a44d19cda31240cc03e5ef2d65862a1d183f49))
-* **mobile:** the Android app no longer links to a donation page ([38bdfb5](https://github.com/TheMeteoRain/piano-staff/commit/38bdfb5d67df8ed73c5a9df50f866453101b5f1c))
-* on a new device the Library shows scores as they arrive ([2d99c0f](https://github.com/TheMeteoRain/piano-staff/commit/2d99c0f98d133cc4af76c5edb8b853dc1d64de9b))
-* photos that can't be opened are named, and cut-off score files refused ([231e82c](https://github.com/TheMeteoRain/piano-staff/commit/231e82cb9dc7a90bab8550bf300dd495935c4845))
-* practice time from every device adds up, and each score's time shows by day ([a5c5173](https://github.com/TheMeteoRain/piano-staff/commit/a5c51730b87d030373ff3ce230f490647db0a879))
-* Settings keeps the time to answer open for chord drills with your own pace on ([0e63355](https://github.com/TheMeteoRain/piano-staff/commit/0e63355c7462568075615f58f65be1bd6449bbda))
-* Settings names the version that is running, and phones show it too ([48357f6](https://github.com/TheMeteoRain/piano-staff/commit/48357f67540590cca93e7a9064d25b689fc13983))
-* Settings says whether the app is downloaded for offline use, and Show tips again is gone ([1aa8abc](https://github.com/TheMeteoRain/piano-staff/commit/1aa8abcedea9b94347c59bd9a49b47511ab6fac6))
-* Shared lists all measures of Kinderszenen, and its level ([5df9cb7](https://github.com/TheMeteoRain/piano-staff/commit/5df9cb7f980d4568625a55044134f5b2316fb50d))
-* Shared's levels are up to date, and four scores that can't play are left out ([16f5dcf](https://github.com/TheMeteoRain/piano-staff/commit/16f5dcfe93cfb5bf352d99f734ba78459488f1cb))
-* **site:** the notes between the devices appear and vanish behind them on wide screens ([69c75bc](https://github.com/TheMeteoRain/piano-staff/commit/69c75bc6fcc512011d32853a11887514c515211f))
-* the countdown shows the rest of a note paused in the middle ([18bc11c](https://github.com/TheMeteoRain/piano-staff/commit/18bc11c090cb42d9d3494ba4da8dbc2e6e3afe1b))
-* the metronome keeps to the bar lines, and wait mode works in every score ([62feec0](https://github.com/TheMeteoRain/piano-staff/commit/62feec0553243baaede82cb8086adedf55912e4f))
-* the notes no longer stop for a moment when the countdown ends ([0445cc6](https://github.com/TheMeteoRain/piano-staff/commit/0445cc6c623dbd333246d41e14743f82da479259))
-* **web:** Add to library stays whole beside a long title ([2fbfce3](https://github.com/TheMeteoRain/piano-staff/commit/2fbfce3592de72e06f69f5ef0c5f0a941045d030))
-* **web:** Profile and Progress no longer jump while they load ([d9b9c33](https://github.com/TheMeteoRain/piano-staff/commit/d9b9c3375238331709a7295d7291f53d65e11ed4))
-* **web:** requests for piano sounds are logged at debug only, and a missing one is not found ([4e5c53f](https://github.com/TheMeteoRain/piano-staff/commit/4e5c53f21c3d97493cf9f2a1c8b1d80825b463ea))
-* **web:** the back button closes an open sheet or window first ([46190d3](https://github.com/TheMeteoRain/piano-staff/commit/46190d31d10a04d97f2028891f32275ba66f7712))
-* **web:** the playhead waits for headphones in Safari ([435bcb2](https://github.com/TheMeteoRain/piano-staff/commit/435bcb2c943e405b00a9d8ce6775b1c6a51e6db8))
-* **web:** the reporter's code loads only while Help improve Musical Sight is on ([a38e367](https://github.com/TheMeteoRain/piano-staff/commit/a38e367fda39e41ae6918109ba27691c78ce02db))
-* **web:** time asleep is no practice time ([170aec6](https://github.com/TheMeteoRain/piano-staff/commit/170aec626cda7701d7ef619b39f8d657c8890697))
-* you stay signed in until you sign out ([484bfe5](https://github.com/TheMeteoRain/piano-staff/commit/484bfe5a5bab9454eba6d11ec77ddec52f0b7213))
-
-
-### Performance Improvements
-
-* a score and a drill decode only the piano sounds they need ([ef8c6c3](https://github.com/TheMeteoRain/piano-staff/commit/ef8c6c3969bf83b39a5958efb5d4d7b53296bffd))
-* **web:** the first screen no longer waits for the reporter's code ([e2f2aa9](https://github.com/TheMeteoRain/piano-staff/commit/e2f2aa91278ae7f3fc654673b6531b99294ace81))
-
 ## [1.0.0-beta5](https://github.com/TheMeteoRain/piano-staff/compare/v1.0.0-beta4...v1.0.0-beta5) (2026-12-28)
 
 
