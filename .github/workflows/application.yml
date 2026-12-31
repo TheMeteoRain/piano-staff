@@ -1,10 +1,21 @@
 name: Application jobs
 
+# The tests run once, on the release's pull request: release-please.yml starts
+# them for it after each push to main. Started by GitHub itself they would wait
+# for an approval, and twice, so its files are left out here.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
   pull_request:
+    paths-ignore:
+      - .release-please-manifest.json
+      - CHANGELOG.md
+      - package.json
+      - apps/web/public/version.json
+
+# a newer push replaces the run of the one before
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # for the phone app only
@@ -14,10 +25,6 @@ env:
 # (build); every other job reuses them.
 jobs:
   install:
-    # a release changes only version numbers and the changelog, and what it
-    # releases was tested when it was pushed: neither its pull request nor its
-    # merge is tested again (every other job needs this one)
-    if: ${{ !contains(github.head_ref, 'release-please--') && !(startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release-please--')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -104,7 +111,7 @@ jobs:
           echo "COVERAGE_DIR=$(pwd)/coverage" >> "$GITHUB_OUTPUT"
 
       - name: Deploy coverage report to GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release-please--')
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

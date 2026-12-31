@@ -33,6 +33,9 @@ jobs:
     # regenerates the release commit on every push, so re-amend it each time or
     # the updates get overwritten
     if: ${{ needs.release-please.outputs.pr }}
+    permissions:
+      contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,3 +62,10 @@ jobs:
           git add apps/web/public/version.json
           git commit --amend --no-edit
           git push --force-with-lease
+
+      # its checks, shown on the pull request
+      - name: Test the release
+        run: gh workflow run application.yml --ref "$BRANCH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJson(needs.release-please.outputs.pr).headBranchName }}
